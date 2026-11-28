@@ -5089,3 +5089,25 @@ Result of t166-food-prior (28 November 2026). Only food differs from t165-inform
 - Against t162: pooled Brier +0.00077 [-0.00043, +0.00230]; folds +0.00616 (gain), +0.00010, -0.00106, **-0.00029 (2013-19, loss)**, **-0.00199 (2020-22, loss)**. Food 2020-22 -0.02407 [-0.03494, -0.01203]. **Fails the fold rule.**
 - **The question t166 was registered to answer: with the weights channel cut, the prior still loses 2020-22.** Food's weights are the same as t165's through 2010 and close after (2020: all 0.65 / exposure 0.32 against 0.75 / 0.24). The loss runs through the level: food's mean p at 2020-22 falls from 0.184 (t162 and t165) to 0.137, against a high rate in those years. The early prior's effect reaches 2020 through what the models learned, not through the weights. The 26 November reading ("channel: averaging weights") was partly wrong.
 - As decided before this result, food's weights are not tuned further. bnm-56c.26 stays open as a known bug. t162 stays the base. Adoption is the user's.
+
+### Sovereign defaults on a consistent target: GMD throughout (A) and the BoC-BoE database (C) (bnm-7yg.8.11 step 2, registered 28 November 2026, before any onset was counted)
+
+Chosen by the user ("A and C") after the target audit, which found the catalogue dated by GMD alone from 2018 at 4.4 times the earlier rate. data/derived/econ-events.csv is hash-locked by the ledger and is not changed. The new catalogues are written beside it.
+
+**Catalogues, fixed now:**
+- **A, GMD throughout:** onsets are the first years of the Global Macro Database's sovereign crisis runs (data/derived/fiscal.csv, `gmd_sovereign`), for every country it covers, 1970-2023; known-lag 18 as now.
+- **C, BoC-BoE:** the BoC-BoE Sovereign Default Database, 2026 edition (1960-2025; data/raw/slow/boc-boe-2026/, downloaded 28 November 2026 with its SOURCE.txt; Bank of Canada Valet DEBT_2026). An onset is the first year of a run of years with foreign-currency bank loans or bonds in default (FC_BANK_LOANS + FC_BONDS > 0): external commercial default, the definition closest to Laeven & Valencia's and Reinhart & Rogoff's. Coverage 1960-2025. Country names are mapped to ISO codes by a table written and tested before counting; unmatched names are listed.
+
+**Step 2a, no run.** Per catalogue (current, A, C):
+- onsets per year 1975-2025;
+- the rate at 2004-2017 against 2018-2025;
+- agreement within a year: A and C each against the established pair (Laeven & Valencia or Reinhart & Rogoff) over 1975-2016, where all are present, and A against C over 2018-2023.
+
+The catalogue to carry forward is the one that agrees with the established pair before 2017 and has no break in its rate at 2018. If both pass, C is preferred, as an independent source with a definition fixed by its authors.
+
+**Step 2b, runs (registered now, made after 2a).**
+- `--sovereign-catalogue gmd|boc` in bnm.world-run, tested; it swaps only the sovereign catalogue.
+- Runs t167-sov-gmd and t168-sov-boc: t162's command plus the option, `--kinds sovereign_default` (sovereign's inputs read the other catalogues, which do not change).
+- Scored on each run's own target (the targets differ, so as t163): docs/studies/scorecard.py alone, with log skill against its causal climatology, pooled and within-origin AUC, level r and p/rate; and the same against t162's forecasts rescored on the new target.
+
+Adoption of a new sovereign target is the user's decision.
