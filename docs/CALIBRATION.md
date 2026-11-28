@@ -5177,3 +5177,18 @@ Requested by the user ("continue with the fixes") after R4. R0.3's treatment, am
 - `--release-known true`: an event's known month no earlier than its source's release (bnm.onsets/release-known). Conflict and war onsets: October of the year after the onset, the lattice's release calendar. Banking onsets: 18 months on, the convention data/slow/events.tsv gives Laeven & Valencia's onsets, now also the ESRB's 50, which it writes known the day they start. Other kinds unchanged. The longest lag per kind, which sets when a row's outcome is resolved for training, follows.
 - `--real-lags true`: the named model's series database read at bnm.named/real-lags' publication lags (world food prices at 2 months, not 1).
 Run kind by kind as r7 (`--kinds <kind> --name r8-pit/kinds/<kind> --threads 3`), one process at a time, in r7's order (conflict, war, protest, violence, coup, banking); preds.tsv and onsets.txt concatenated in that order. Expected: protest, violence and coup rows equal r7's in the history and base models, and differ in the named family only through real-lags.
+
+**t169-pit, the shadow (registered 28 November 2026, after fixes 2-5 were built and before any run).** t168-sov-boc's command (bnm.ledger/command) with `--known r8-pit` in place of r7-at-fx, and:
+- `--wdi-editions true` (PIT 2): every WDI annual series at its first archived edition, now in the kind theories' tables and the derived real rate too (bnm.world-run/theory-db-opts, bnm.named/wdi-derived);
+- `--pit-sources true` (PIT 3): the BIS's quarterly series at 6 months; the Extended PWT no later than PWT's read year; the OECD's house valuation two quarters back; IRR's coding at its releases (resources/bnm/releases.tsv, six releases dated from the papers and Wayback snapshots, the later end of each window taken);
+- `--pit-calendar true` (PIT 4): banking onsets known 18 months on; the release calendar of conflict and war onsets carried to the labels (bnm.lattice-banking/label-known-at), the aftermath kernels, the benchmarks and the hard rows (published-through);
+- `--pit-releases true` (PIT 5): Maddison, NMC and PWT read as nothing before their first release.
+Each option is tested. Without them the base's code paths are unchanged: every option is off by default, and the ledger tests pin t168-sov-boc's command. Run after r8-pit, one run at a time. Scored as registered above. Every kind is expected to differ from t168-sov-boc, since WDI and the BIS reach most kinds.
+
+Not fixed, and why (each stays on the record):
+- Audit 15, the recession flag from first-print GDP: data/slow/series.tsv holds one revised vintage of WDI's growth, so no first print is on disk. Fixing it needs WDI's archived editions' values (a download, its own registration).
+- Audits 11 and 12, single revised vintages (GMD, V-Dem, WID, Maddison 2023, JST, BVX, MV): no earlier vintages on disk. Documented as not real time.
+- Audit 17, the ex-post risk set: a label definition, not a feature. No fix needed.
+- Audit 18, a partial final month dated as a whole one (live issues only): fixed in scripts/global-monthly.py (tested). data/derived/global-monthly.tsv is pinned by the ledger and is not regenerated now; the next data refresh writes it.
+- Audits 19 and 20: not on t168's path, or row existence only. Low, left.
+- Audit 21, options chosen on the evaluation period: not a data leak. Backtest skill is read as in-sample; forward issues judge.

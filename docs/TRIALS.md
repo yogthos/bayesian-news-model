@@ -343,7 +343,7 @@ for this file.
 | t167-sov-gmd | 2026-11-28 | t162 plus `--sovereign-catalogue gmd` (target A, GMD throughout) | sovereign on its own target (others reported) | on A: log skill vs clim +0.0034 (t162 rescored +0.0014), within-origin 0.613 (0.671), p/rate 0.97 (1.64); only growth_collapse moves elsewhere | user's choice | Sovereign target dated by GMD alone from 2018 |
 | t168-sov-boc | 2026-11-28 | t162 plus `--sovereign-catalogue boc` (target C, BoC-BoE external commercial default) | sovereign on its own target (others reported) | on C: log skill vs clim +0.0043 (t162 rescored -0.0012), within-origin 0.674 (0.597), p/rate 0.86 (1.45); only growth_collapse moves elsewhere | yes (user, 28 Nov; base of record) | Sovereign target dated by GMD alone from 2018 |
 | R4-decision | 2026-11-28 | study on t168-sov-boc: alert thresholds per kind and pooled fitted 2003-12 against p >= 0.2, wave alerts, watch lists; tested once on 2013-22 | 13 | p >= 0.2 stays (fitted per kind 0.260, pooled 0.257 vs 0.253); waves 11/33 caught; watch list 5% recall 0.320 vs own 0.153 | no change | Decision layer of the combining plan (bnm-7yg.8) |
-| t169-pit | 2026-11-28 | t168-sov-boc plus the point-in-time fixes (options registered before the run) and `--known r8-pit` (r7's named run with known dates at release and real-lags) | 13 | (pending) | user's | Point-in-time audit R0.3 (bnm-7yg.8.3) |
+| t169-pit | 2026-11-28 | t168-sov-boc plus `--known r8-pit --wdi-editions true --pit-sources true --pit-calendar true --pit-releases true` (the point-in-time fixes) | 13 | (pending) | user's | Point-in-time audit R0.3 (bnm-7yg.8.3) |
 
 ### Registered and not run
 
