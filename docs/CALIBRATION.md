@@ -5111,3 +5111,10 @@ The catalogue to carry forward is the one that agrees with the established pair 
 - Scored on each run's own target (the targets differ, so as t163): docs/studies/scorecard.py alone, with log skill against its causal climatology, pooled and within-origin AUC, level r and p/rate; and the same against t162's forecasts rescored on the new target.
 
 Adoption of a new sovereign target is the user's decision.
+
+Result of step 2a (28 November 2026; docs/studies/sovereign_catalogues.py, full output in docs/studies/results/sovereign-catalogues-2026-11-28.txt).
+- Name matching: two fixes were made while running, before any table was read: the database's spellings (Côte d'Ivoire's curly apostrophe, both Congos, the Gambia, USSR/Russia, eSwatini, North Korea, each tested), and countries outside A's coverage list (e.g. ANT) skipped when writing. Unmatched: Czechoslovakia and Yugoslavia (pre-1992).
+- Onsets per year, 2004-2017 against 2018-2025: current 1.57 -> 4.25 (2.70 times); **A (GMD) 1.93 -> 4.75 (2.46 times)**; **C (BoC-BoE) 2.64 -> 2.75 (1.04 times)**. In 2020: current 14, A 16, C 3. In 2022: 8, 8, 10. C has no onset in 2024 or 2025.
+- Agreement within a year with Laeven & Valencia or Reinhart & Rogoff, 1975-2016. **A: 0.72 of its onsets are in LV/RR, and 0.78 of LV/RR's are in A.** C: 0.53 and 0.57. C's definition (foreign-currency bank loans and bonds only) leaves out the official-debt defaults and restructurings LV/RR count.
+- 2018-2023, A against C: 9 of A's 38 onsets are in C; 9 of C's 22 are in A.
+- **The registered rule does not choose.** A agrees with the established pair but breaks at 2018 (its own rate rises 2.46 times, most of it 2020). C has no break but agrees less with the pair. Neither passes both, so the choice is the user's. Step 2b's runs (both catalogues, scored on their own targets) go ahead as registered: they show how each target scores, not which is right.
