@@ -512,3 +512,12 @@
            (wr/sovereign-outcomes cats "boc" (fn [nm] (is (= "boc" nm)) d))))
     (is (= d (get (wr/sovereign-outcomes cats "gmd" (fn [nm] (is (= "gmd" nm)) d)) "sovereign_default")))
     (is (thrown? Exception (wr/sovereign-outcomes cats "imf" (fn [_] d))))))
+
+(deftest the-theory-tables-take-the-wdi-editions
+  ;; PIT 2 (bnm-7yg.8.3.2): --wdi-editions reaches the kind theories' tables,
+  ;; not only the lattice's; real lags stay the slow table's alone
+  (let [eds {2002 100}]
+    (is (= {:vars #{"x"} :real-lags true :wdi-editions eds} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} true eds)))
+    (is (= {:vars #{"x"} :wdi-editions eds} (wr/theory-db-opts "data/derived/rer-annual.tsv" #{"x"} true eds)))
+    (is (= {:vars #{"x"}} (wr/theory-db-opts "data/derived/rer-annual.tsv" #{"x"} true nil)))
+    (is (= {:vars #{"x"} :real-lags false} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} false nil)) "the base's options, unchanged")))

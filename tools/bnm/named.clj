@@ -133,6 +133,12 @@
      (into {} (for [l (rest (line-seq r)) :let [[y m] (str/split l #"\t")]]
                 [(parse-long y) (st/month-of (str m "-01"))])))))
 
+(def wdi-derived
+  "Derived series built from WDI annual series, dated with them under
+  :wdi-editions (PIT 2, bnm-7yg.8.3.2): scripts/rer-annual.py's real rate
+  from WDI's exchange rate and inflation."
+  #{"derived/rer_usd"})
+
 (defn- wdi-annual?
   "A WDI annual series, by data/slow/variables.tsv's source and frequency."
   [{:keys [source freq]}]
@@ -154,7 +160,7 @@
   (let [want (or (:vars opts) vars)
         _ (check-real-time want vintage)
         tr (into {} (for [v variables] [(:name v) (:transform v)]))
-        wdi (if wdi-editions (set (map :name (filter wdi-annual? variables))) #{})
+        wdi (if wdi-editions (into wdi-derived (map :name) (filter wdi-annual? variables)) #{})
         acc (java.util.HashMap.)]
     (with-open [r (io/reader series-path)]
       (doseq [line (line-seq r)

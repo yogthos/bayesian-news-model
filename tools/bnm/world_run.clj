@@ -943,13 +943,23 @@
                 (throw (ex-info (str "bnm.world-run: --raw-prior: no kind theory for " k) {:kind k})))
               ks))))
 
+(defn theory-db-opts
+  "bnm.named/load-series' options for the theory table at `path`: the slow
+  table with its real lags; every table with `wdi-editions` when given
+  (PIT 2, bnm-7yg.8.3.2: WDI annual series and those built from them)."
+  [path vars real-lags wdi-editions]
+  (cond-> {:vars vars}
+    (= path "data/slow/series.tsv") (assoc :real-lags real-lags)
+    wdi-editions (assoc :wdi-editions wdi-editions)))
+
 (defn- theory-db
   "The theory layers' table: every path in bnm.kind-theory/series-paths,
-  read for `vars`, the slow table with its real lags."
-  [vars real-lags]
-  (let [vs (st/read-variables "data/slow/variables.tsv")]
-    (apply merge (for [p (kt/paths-for vars)]
-                   (nm/load-series p vs (cond-> {:vars vars} (= p "data/slow/series.tsv") (assoc :real-lags real-lags)))))))
+  read for `vars` (`theory-db-opts`)."
+  ([vars real-lags] (theory-db vars real-lags nil))
+  ([vars real-lags wdi-editions]
+   (let [vs (st/read-variables "data/slow/variables.tsv")]
+     (apply merge (for [p (kt/paths-for vars)]
+                    (nm/load-series p vs (theory-db-opts p vars real-lags wdi-editions)))))))
 
 (defn global-shapes-choice
   "--global-shapes kind,... (t117): the global layer's inputs shaped
@@ -1202,6 +1212,11 @@
   of publication at the Dec 2003-04 origins. Off by default."
   [opts]
   (flag-choice opts :wdi-editions))
+
+(defn- theory-wdi-editions
+  "The WDI editions table under --wdi-editions, else nil."
+  [opts]
+  (when (wdi-editions-choice opts) (nm/read-wdi-editions)))
 
 (defn next-quarter-choice
   "--next-quarter true (bnm-56c.38, recursive step 4b): the issuing
@@ -1654,7 +1669,7 @@
                 end)
     finer-where-fresh
     (#(if-let [ks (kind-theory-choice opts)]
-        (kt/with-kind-theory % ks (theory-db (kt/vars ks) (real-lags-choice opts))
+        (kt/with-kind-theory % ks (theory-db (kt/vars ks) (real-lags-choice opts) (theory-wdi-editions opts))
                             (kind-theory-add opts) (impute-choice opts) (shapes-choice opts) (raw-prior-choice opts)
                             (into {} (for [k (theory-decay-choice opts)]
                                        [k (onset-decay (:onsets (cats k)) (:known-lag (cats k) 0))]))
@@ -1663,7 +1678,7 @@
                              :levels (theory-half-life-level-choice opts)})
         %))
     (#(if-let [ks (global-theory-choice opts)]
-        (kt/with-global-theory % ks (theory-db (kt/decl-vars kt/global) (real-lags-choice opts)) (impute-choice opts) (global-shapes-choice opts) (global-raw-prior-choice opts) (global-driver-precision-choice opts))
+        (kt/with-global-theory % ks (theory-db (kt/decl-vars kt/global) (real-lags-choice opts) (theory-wdi-editions opts)) (impute-choice opts) (global-shapes-choice opts) (global-raw-prior-choice opts) (global-driver-precision-choice opts))
         %))
     (with-bloc-theory (bloc-theory-choice opts)
       (when (bloc-theory-choice opts)
@@ -1681,7 +1696,7 @@
     ;; last: its gauges wrap whatever gauges the earlier steps left
     (with-aftermath-gauges (aftermath-gauges-choice opts ks) cats (some-> (:gauge-std opts) keyword))
     (#(if-let [gks (global-gauges-choice opts ks)]
-        (with-global-gauges % gks (:row (sg/assemble (theory-db (kt/decl-vars kt/global) (real-lags-choice opts)) kt/global))
+        (with-global-gauges % gks (:row (sg/assemble (theory-db (kt/decl-vars kt/global) (real-lags-choice opts) (theory-wdi-editions opts)) kt/global))
           (count kt/global) (some-> (:gauge-std opts) keyword))
         %))
     (#(if-let [yks (year-decay-choice opts ks)]

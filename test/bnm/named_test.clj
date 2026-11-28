@@ -249,3 +249,15 @@
     (is (< (Math/abs (- -1.5 (:baa3 (at 110)))) 1e-9))
     (is (= 0.0 (:vix-off-peak12 (at 110))))
     (is (nil? (:baa3 (at 200))) "a quote a quarter stale is a stopped series")))
+
+(deftest wdi-editions-reach-the-real-rate-built-from-wdi
+  ;; PIT 2 (bnm-7yg.8.3.2, audit 4): derived/rer_usd is built from WDI's
+  ;; exchange rate and inflation, so --wdi-editions dates it too
+  (let [f (java.io.File/createTempFile "bnm-rer" ".tsv")
+        _ (spit f (apply str (for [y [2001 2002]] (str "AAA\tderived/rer_usd\ta\t" y "-12-31\t" (inc y) "-09-30\t" (double y) "\n"))))
+        o {:vars #{"derived/rer_usd"}}
+        eds {2002 (+ 3 (* 12 2004))}
+        at (fn [db t] (some-> (db ["AAA" "derived/rer_usd"]) (sk/value t)))
+        dec03 (+ 11 (* 12 2003))]
+    (is (= 2002.0 (at (nm/load-series (.getPath f) [] o) dec03)))
+    (is (= 2001.0 (at (nm/load-series (.getPath f) [] (assoc o :wdi-editions eds)) dec03)))))
