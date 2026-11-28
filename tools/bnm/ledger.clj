@@ -60,7 +60,7 @@
             [clojure.pprint]
             [clojure.string :as str]))
 
-(def base "t162")
+(def base "t168-sov-boc")
 (def base-end "The base of record's last origin, December 2025." (+ (* 12 2025) 11))
 (def ledger-dir "registered/ledger/")
 (def inputs-root "Where each issue's inputs are archived, read-only." "data/ledger-inputs/")
@@ -75,6 +75,7 @@
   ["data/derived/econ-coverage.csv" "data/derived/econ-events.csv" "data/derived/fiscal.csv"
    "data/derived/global-monthly.tsv" "data/derived/rer-annual.tsv" "data/fast/series.tsv"
    "data/derived/onset-history.tsv" "data/derived/fiscal-series.tsv"
+   "data/derived/sovereign-boc.csv" "data/derived/sovereign-boc-coverage.csv"
    "data/derived/jst-credit-gap.csv" "data/derived/lattice-annual.csv" "data/derived/lattice-quarterly.csv"
    "data/derived/political-annual.csv" "data/derived/political-long.csv" "data/derived/political-states.csv"
    "data/raw/slow/jst/jst.csv" "data/raw/slow/kaopen/kaopen.csv" "data/raw/slow/pwt/pwt110-full.csv"
@@ -82,8 +83,13 @@
    "data/slow/series.tsv" "data/slow/variables.tsv"])
 
 (def base-files
-  "The base of record's forecasts, data/runs/t162/<kind>/
-  forecasts.tsv (27 November 2026, the twenty-fifth note to L1: t161's
+  "The base of record's forecasts, data/runs/t168-sov-boc/<kind>/
+  forecasts.tsv (28 November 2026, the twenty-seventh note to L1: t162's
+  command with sovereign defaults' catalogue from the BoC-BoE database,
+  external commercial default (--sovereign-catalogue boc, t168), chosen by
+  the user after step 2b, which had no adoption rule; growth collapses,
+  which read the catalogue, t168's; the other eleven t162's).
+  t162 (27 November 2026, the twenty-fifth note to L1: t161's
   command with sovereign defaults' theory intercept from the full
   history's rate, t162's, adopted by the user over a fail on the fold
   rule against t161; the other twelve t161's).
@@ -146,11 +152,11 @@
    "currency_crisis" "a34827ccd2cb820757e7a2013af38e0bf264761e433c155df8fbc4f19ccce317"
    "fiscal_consolidation" "bee45ac2b7b9463f296ee484e77ef188fa25b31b81aaa0496c7e9178fda17c0a"
    "food_price_shock" "c09a133570f0ad87ed4064aab300e72787c18a2211e60bdcca7476c066e0cdc6"
-   "growth_collapse" "564185daaea97148940a7dfad27b3a1d0e58941b17a177d380eb793b304aaf4d"
+   "growth_collapse" "3f5c8951f0fcfcf84867230f26eef2930fd101051ce0c34bd9da886f3ec47aa2"
    "inflation_crisis" "0013aef32c3b6e35da62abedffdd17bff3ad60ff61d46ce2394f6199adf72b3c"
    "market_crash" "61908a866b1942375ee9fe179786d6ee1f5909b9f7cd3247bb559fcb1b16dd26"
    "protest_surge" "8a8f8e2b0bc087a4e4e811a89701566d164d5186a7d2cc674d4fe3086f1e5c9d"
-   "sovereign_default" "2f38f831f585495083ed109f33c06508677f9077a4af62c0b878f82688d93a6e"
+   "sovereign_default" "a8bbb0f402dbec24e05ad49102caa9ee80607cda86f41d18dbce90d1aed4ed70"
    "violence_surge" "4ad439a5f0ad1e05c3aa4d29836a7d14839d708b1eeaba64d7653f38a38b15ea"
    "war_onset" "9c6f24bb523e9ce0743a951fccd5af0d191b9a939ea8e650064a023514ecbd5a"})
 
@@ -169,6 +175,8 @@
    "data/derived/rer-annual.tsv" "55897b6656b92272fdcc1e943782fe9c4a2a468643fb8ec8829aec270b9d8ed0"
    "data/derived/onset-history.tsv" "f6aa7491f6d6da849e1d97e227c0d3c621aed64e617352520b38f8d1bdf274b6"
    "data/derived/fiscal-series.tsv" "a9f63ae68d5a32dc6da723da1de8f1591576a620ba5750379c12f546444f960b"
+   "data/derived/sovereign-boc.csv" "fcc32d803e8379ee79e67654dcf800271af373b31d3a103096fdb74d57092c3a"
+   "data/derived/sovereign-boc-coverage.csv" "8cc15c5ae0b80e50dfda944156da87d63f49c8b09a7078a12b41045cbea1a080"
    "data/fast/series.tsv" "26dd587a4336b833b4bde8c50d75b6e210bb7a8d989c01c423362024b458a970"
    "data/derived/political-annual.csv" "8bc657fcc49bd69d52382a8237ad1f98f2ccb7237aa992a2551b243fd4108591"
    "data/derived/political-long.csv" "06a537c9f442aea6e1010a9ec7614ab44483b4917c5b283474704cad4f877563"
@@ -485,7 +493,9 @@
   "r7-at-fx")
 
 (defn command
-  "The base's bnm.world-run arguments, t162's (twenty-fifth note to L1):
+  "The base's bnm.world-run arguments, t168's (twenty-seventh note to L1):
+  t162's with sovereign defaults' catalogue from the BoC-BoE database
+  (--sovereign-catalogue boc, t168). t162's (twenty-fifth note to L1):
   t161's with sovereign defaults' theory intercept set from the full
   history's rate under the half-life's slopes
   (--theory-half-life-level sovereign_default, t162). t161's
@@ -574,7 +584,8 @@
    "--set" "{:learn-offsets :mixture :flow-std-from :resolved :clim-learn :current :frailty {} :discount-from :data :flow-std :stable :evidence-at :issue-joint}"
    "--kind-set" "{\"banking_crisis\" {:frailty {:rhos [0.0]} :up-net-of-downscale true} \"currency_crisis\" {:forget-half-life 10} \"violence_surge\" {:forget-half-life 10 :up-net-of-downscale true} \"conflict_onset\" {:forget-half-life 5 :up-net-of-downscale true} \"coup\" {:up-net-of-downscale true} \"war_onset\" {:up-net-of-downscale true}}"
    "--release-calendar" "conflict_onset,war_onset" "--recalibrate-intercept" "inflation_crisis"
-   "--theory-half-life" "sovereign_default:10" "--theory-half-life-level" "sovereign_default"])
+   "--theory-half-life" "sovereign_default:10" "--theory-half-life-level" "sovereign_default"
+   "--sovereign-catalogue" "boc"])
 
 (defn- with-kind-stack
   "The base's arguments with `stack` (bnm.lattice :stack) at each of `kinds`."

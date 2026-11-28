@@ -128,14 +128,27 @@
     (is (not-any? #{"data/runs/r6-at/preds.tsv" "data/runs/r6-at-8ul/preds.tsv" "data/runs/r6-at-fx/preds.tsv"} lg/inputs)
         "r6-at was fit on the pre-fix catalogues, r6-at-8ul and r6-at-fx on leaky series.tsv")))
 
-(deftest the-base-of-record-is-t162-with-sovereign-defaults'-level-from-the-full-history
+(deftest the-base-of-record-is-t168-with-the-boc-boe-sovereign-target
+  ;; twenty-seventh note to L1, 28 November 2026: t162's command with
+  ;; sovereign defaults' catalogue from the BoC-BoE database, external
+  ;; commercial default (--sovereign-catalogue boc, t168; chosen by the user
+  ;; after step 2b, which had no adoption rule); growth collapses, which
+  ;; read the catalogue, t168's; the other eleven t162's.
+  (is (= "t168-sov-boc" lg/base))
+  (is (= "a8bbb0f402dbec24e05ad49102caa9ee80607cda86f41d18dbce90d1aed4ed70" (lg/base-files "sovereign_default")) "t168's sovereign defaults")
+  (is (= "3f5c8951f0fcfcf84867230f26eef2930fd101051ce0c34bd9da886f3ec47aa2" (lg/base-files "growth_collapse")) "t168's growth collapses")
+  (is (some #{"data/derived/sovereign-boc.csv"} lg/inputs))
+  (is (some #{"data/derived/sovereign-boc-coverage.csv"} lg/inputs))
+  (is (= "boc" (second (drop-while #(not= "--sovereign-catalogue" %) (lg/command "ledger-x" 24323))))))
+
+(deftest the-base-before-was-t162-with-sovereign-defaults'-level-from-the-full-history
   ;; twenty-fifth note to L1, 27 November 2026: t161's command with
   ;; sovereign defaults' theory intercept from the full history's rate
   ;; (--theory-half-life-level sovereign_default, t162; adopted by the user
   ;; over a fail on the fold rule against t161, pooled AUC 0.569 -> 0.641);
   ;; the other twelve t161's.
-  (is (= "t162" lg/base))
-  (is (= "2f38f831f585495083ed109f33c06508677f9077a4af62c0b878f82688d93a6e" (lg/base-files "sovereign_default")) "t162's sovereign defaults")
+  (is (str/starts-with? lg/base "t1"))
+  (is (not= "2f38f831f585495083ed109f33c06508677f9077a4af62c0b878f82688d93a6e" (lg/base-files "sovereign_default")) "t162's, replaced by t168's")
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
     (is (= "sovereign_default" (opt "--theory-half-life-level")))
