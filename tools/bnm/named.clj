@@ -161,6 +161,31 @@
   [{:keys [source freq]}]
   (and (= "a" freq) (some? source) (str/starts-with? source "World Bank WDI")))
 
+(defn- availability-rules
+  "load-series' dating rules for `opts`, each (fn [[unit var] period month])
+  -> the month the value is available, or nil when it never is; only the
+  options given."
+  [variables {:keys [real-lags first-published wdi-editions pit-sources]}]
+  (let [names (fn [pred] (set (map :name (filter pred variables))))
+        wdi (when wdi-editions (into wdi-derived (names wdi-annual?)))
+        bis (when pit-sources (names bis-quarterly?))
+        irr (when pit-sources (names irr?))
+        rels (when (seq irr) (rel/read-releases))
+        at-least (fn [a m] (if m (max a (long m)) a))]
+    (cond-> []
+      real-lags (conj (fn [k p a] (at-least a (some->> (real-lag k) (+ p)))))
+      first-published (conj (fn [k p a] (at-least a (get-in first-published [k p]))))
+      wdi (conj (fn [[_ v] p a] (at-least a (when (wdi v) (get wdi-editions (quot p 12))))))
+      bis (conj (fn [[_ v] p a] (at-least a (when (bis v) (+ p bis-quarterly-lag)))))
+      ;; IRR's year at the first release holding it; in none, never
+      irr (conj (fn [[_ v] p a] (if (irr v) (some->> (rel/first-release rels "irr" (quot p 12)) (at-least a)) a))))))
+
+(defn- available
+  "The month value `k`'s period `p`, stored available at `a`, is read under
+  `rules`; nil when never."
+  [rules k p a]
+  (reduce (fn [a rule] (or (rule k p a) (reduced nil))) a rules))
+
 (defn load-series
   "{[unit var] series} for `vars`, values transformed as data/slow/variables.tsv says.
   opts: :real-lags true, each series available no earlier than its true
@@ -175,14 +200,11 @@
   at the first release holding it (resources/bnm/releases.tsv); :vars, the variables to read in place of `vars`, none
   of them `not-real-time` unless :vintage names its vintage."
   ([series-path variables] (load-series series-path variables {}))
-  ([series-path variables {:keys [real-lags vintage first-published wdi-editions pit-sources] :as opts}]
+  ([series-path variables {:keys [vintage] :as opts}]
   (let [want (or (:vars opts) vars)
         _ (check-real-time want vintage)
         tr (into {} (for [v variables] [(:name v) (:transform v)]))
-        wdi (if wdi-editions (into wdi-derived (map :name) (filter wdi-annual? variables)) #{})
-        bis (if pit-sources (set (map :name (filter bis-quarterly? variables))) #{})
-        irr (if pit-sources (set (map :name (filter irr? variables))) #{})
-        rels (when (seq irr) (rel/read-releases))
+        rules (availability-rules variables opts)
         acc (java.util.HashMap.)]
     (with-open [r (io/reader series-path)]
       (doseq [line (line-seq r)
@@ -191,15 +213,9 @@
         (let [x (parse-double value)
               z (case (tr v) "log" (Math/log (Math/max x 1e-12)) "log1p" (Math/log1p (Math/max x 0.0)) x)
               k [unit v]
-              p (st/month-of pend)
-              a (st/month-of avail)
-              a (if-let [l (and real-lags (real-lag k))] (max a (+ p (long l))) a)
-              a (if-let [f (and first-published (get-in first-published [k p]))] (max a (long f)) a)
-              a (if-let [e (and (wdi v) (get wdi-editions (quot p 12)))] (max a (long e)) a)
-              a (if (bis v) (max a (+ p bis-quarterly-lag)) a)
-              ;; IRR's year at the first release holding it; in none, not read
-              a (if (irr v) (some->> (rel/first-release rels "irr" (quot p 12)) long (max a)) a)]
-          (when a (.put acc k (conj (or (.get acc k) []) [p a z]))))))
+              p (st/month-of pend)]
+          (when-let [a (available rules k p (st/month-of avail))]
+            (.put acc k (conj (or (.get acc k) []) [p a z]))))))
     (into {} (for [[k es] acc] [k (sk/series es)])))))
 
 (defn- getter
