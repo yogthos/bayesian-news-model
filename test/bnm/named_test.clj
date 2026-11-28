@@ -278,3 +278,18 @@
     (is (= 100.0 (at (nm/load-series (.getPath f) vars (assoc o :pit-sources true)) "finance/credit_gdp" sep)))
     (is (= 5.0 (at (nm/load-series (.getPath f) vars (assoc o :pit-sources true)) "finance/policy_rate" (+ 2 (* 12 2003))))
         "the BIS's monthly series unchanged")))
+
+(deftest pit-3-irr-years-read-at-their-release
+  ;; PIT 3 (audit 6): series.tsv dates IRR's coding 12 months on; under
+  ;; :pit-sources a year waits for the first release holding it
+  (let [f (java.io.File/createTempFile "bnm-irr" ".tsv")
+        _ (spit f (apply str (for [y [2001 2005 2026]] (str "AAA\tfinance/fx_peg\ta\t" y "-12-31\t" (inc y) "-12-31\t" (double y) "\n"))))
+        vars [{:name "finance/fx_peg" :transform "id" :freq "a" :source "Ilzetzki, Reinhart & Rogoff coarse classification"}]
+        o {:vars #{"finance/fx_peg"}}
+        at (fn [db t] (some-> (db ["AAA" "finance/fx_peg"]) (sk/value t)))
+        m (fn [y mo] (+ (* 12 y) (dec mo)))
+        pit (nm/load-series (.getPath f) vars (assoc o :pit-sources true))]
+    (is (= 2005.0 (at (nm/load-series (.getPath f) vars o) (m 2007 1))) "the base: 2005 at December 2006")
+    (is (= 2001.0 (at pit (m 2007 1))) "2005 waited for September 2008")
+    (is (= 2005.0 (at pit (m 2008 9))))
+    (is (= 2005.0 (at pit (m 2028 1))) "2026: in no release, never read")))

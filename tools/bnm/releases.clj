@@ -36,6 +36,12 @@
   [rels source t]
   (some->> (get rels source) (filter #(<= (:published %) t)) seq (map :last-year) (reduce max)))
 
+(defn first-release
+  "The month the first tabulated release of `source` holding data year `y`
+  came out, nil when none does."
+  [rels source y]
+  (some #(when (>= (long (:last-year %)) (long y)) (:published %)) (get rels source)))
+
 (defn introduced
   "The month the release that first published `column` of `source` came
   out, nil when the table names none."

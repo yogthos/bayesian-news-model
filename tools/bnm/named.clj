@@ -26,6 +26,7 @@
             [augur.changepoint :as cp]
             [bnm.geo :as geo]
             [bnm.mix :as mix]
+            [bnm.releases :as rel]
             [bnm.ties :as ties]
             [bnm.signals :as sg]
             [bnm.stocks :as sk]
@@ -150,6 +151,11 @@
   [{:keys [source freq]}]
   (and (= "q" freq) (some? source) (str/starts-with? source "BIS")))
 
+(defn- irr?
+  "An Ilzetzki, Reinhart & Rogoff series, by data/slow/variables.tsv's source."
+  [{:keys [source]}]
+  (and (some? source) (str/starts-with? source "Ilzetzki")))
+
 (defn- wdi-annual?
   "A WDI annual series, by data/slow/variables.tsv's source and frequency."
   [{:keys [source freq]}]
@@ -165,7 +171,8 @@
   :wdi-editions {year month}, every WDI annual series' year available no
   earlier than the first archived WDI edition holding it (`read-wdi-editions`,
   --wdi-editions; also `wdi-derived`); :pit-sources, every BIS quarterly
-  series `bis-quarterly-lag` months after its quarter; :vars, the variables to read in place of `vars`, none
+  series `bis-quarterly-lag` months after its quarter and every IRR year
+  at the first release holding it (resources/bnm/releases.tsv); :vars, the variables to read in place of `vars`, none
   of them `not-real-time` unless :vintage names its vintage."
   ([series-path variables] (load-series series-path variables {}))
   ([series-path variables {:keys [real-lags vintage first-published wdi-editions pit-sources] :as opts}]
@@ -174,6 +181,8 @@
         tr (into {} (for [v variables] [(:name v) (:transform v)]))
         wdi (if wdi-editions (into wdi-derived (map :name) (filter wdi-annual? variables)) #{})
         bis (if pit-sources (set (map :name (filter bis-quarterly? variables))) #{})
+        irr (if pit-sources (set (map :name (filter irr? variables))) #{})
+        rels (when (seq irr) (rel/read-releases))
         acc (java.util.HashMap.)]
     (with-open [r (io/reader series-path)]
       (doseq [line (line-seq r)
@@ -187,8 +196,10 @@
               a (if-let [l (and real-lags (real-lag k))] (max a (+ p (long l))) a)
               a (if-let [f (and first-published (get-in first-published [k p]))] (max a (long f)) a)
               a (if-let [e (and (wdi v) (get wdi-editions (quot p 12)))] (max a (long e)) a)
-              a (if (bis v) (max a (+ p bis-quarterly-lag)) a)]
-          (.put acc k (conj (or (.get acc k) []) [p a z])))))
+              a (if (bis v) (max a (+ p bis-quarterly-lag)) a)
+              ;; IRR's year at the first release holding it; in none, not read
+              a (if (irr v) (some->> (rel/first-release rels "irr" (quot p 12)) long (max a)) a)]
+          (when a (.put acc k (conj (or (.get acc k) []) [p a z]))))))
     (into {} (for [[k es] acc] [k (sk/series es)])))))
 
 (defn- getter

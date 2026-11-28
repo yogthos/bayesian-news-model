@@ -30,3 +30,9 @@ pwt	11.0	2025-10	2023		ALFRED
 faostat_cp	CP March 2023 update	2023-07	2023		FAO data release 20 July 2023 (General and food consumer price indices inflation rates. March 2023 update); monthly indices published quarterly; newest month taken as named	2023-03
 faostat_cp	CP March 2025 update	2025-06	2025		FAO highlights 18 June 2025 (March 2025 update); newest month taken as named	2025-03
 faostat_cp	bulk download 16 October 2026	2026-10	2026		data/raw/slow/faostat/cpi.zip as downloaded: 198 of 204 areas end March 2026, so April 2026 was not out 6.5 months on (FAO calendar: March 2026 release delayed)	2026-03
+irr	Reinhart & Rogoff, QJE 119(1)	2004-02	2001		QJE February 2004 (NBER w8963 May 2002; data files online by April 2006, the earliest Wayback capture); taken at the QJE, so the table errs stale	
+irr	IRR background material (first update)	2008-09	2007		Reinhart UMD page: absent in the 5 Dec 2006 Wayback capture, present 5 Sep 2008	
+irr	IRR update to 2010	2011-11	2010		Ilzetzki LSE data page: 1945-2009 on 9 Aug 2011, 1945-2010 on 7 Nov 2011	
+irr	IRR 2016 data	2017-10	2016		NBER w23134 Feb 2017; files on carmenreinhart.com between 10 Sep and 21 Oct 2017	
+irr	IRR 2019 regime file	2022-03	2019		ilzetzki.com: anchors to 2019 in Nov 2021, the regime file to 2019 first in the 25 Mar 2022 capture	
+irr	IRR beta, October 2026	2026-10	2025		ilzetzki.com Beta Version October 2026 (Wayback: absent 16 Sep 2026, present 12 Oct 2026); the files in data/raw/slow/irr	

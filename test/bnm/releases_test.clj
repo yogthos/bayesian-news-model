@@ -21,3 +21,15 @@
     (is (= 2010 (rel/read-year rs "maddison" dec2014 2012)) "the fixed offset's 2012 was not out")
     (is (= 2018 (rel/read-year rs "maddison" (+ 11 (* 12 2020)) 2018)) "already published: the offset stands")
     (is (= 1988 (rel/read-year rs "nmc" (+ 11 (* 12 1990)) 1988)) "before the table: the offset")))
+
+(deftest first-release-is-the-month-a-year-was-first-published
+  (let [rs (rel/read-releases)
+        m (fn [y mo] (+ (* 12 y) (dec mo)))]
+    ;; IRR (PIT 3, bnm-7yg.8.3.3, audit 6): QJE Feb 2004 to 2001, Sep 2008 to
+    ;; 2007, Nov 2011 to 2010, Oct 2017 to 2016, Mar 2022 to 2019, Oct 2026 to 2025
+    (is (= (m 2004 2) (rel/first-release rs "irr" 1990)))
+    (is (= (m 2008 9) (rel/first-release rs "irr" 2002)))
+    (is (= (m 2017 10) (rel/first-release rs "irr" 2011)))
+    (is (= (m 2026 10) (rel/first-release rs "irr" 2025)))
+    (is (nil? (rel/first-release rs "irr" 2026)) "not yet published")
+    (is (nil? (rel/first-release rs "nobody" 2000)))))
