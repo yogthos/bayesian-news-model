@@ -325,3 +325,15 @@
     (is (= {:known-lag 12} (out "coup")))
     (is (= ["AAA"] (keys (get-in (ee/with-discretionary-fiscal cats (assoc-in d [:from "ZZZ"] 0)) ["fiscal_consolidation" :from])))
         "a unit the current catalogue does not cover is left out")))
+
+(deftest catalogues-read-from-other-files
+  ;; bnm-7yg.8.11: read-catalogues takes an events and a coverage file
+  (let [dir (str (System/getProperty "java.io.tmpdir") "/bnm-ee-" (System/currentTimeMillis))
+        ev (str dir "-ev.csv") cov (str dir "-cov.csv")]
+    (spit ev "kind,iso,month,busy\nsovereign_default,AAA,24000,12\n")
+    (spit cov "kind,iso,from,through\nsovereign_default,AAA,23640,24299\nsovereign_default,BBB,23640,24299\n")
+    (let [c (get (ee/read-catalogues ev cov) "sovereign_default")]
+      (is (= (sorted-set 24000) (get-in c [:onsets "AAA"])))
+      (is (= (sorted-set) (get-in c [:onsets "BBB"])) "a covered place with no onset")
+      (is (= 23640 (get-in c [:from "BBB"])))
+      (is (= 18 (:known-lag c))))))

@@ -460,6 +460,17 @@
                                (fn [c] (reduce (fn [c' k] (update c' k select-keys us)) c [:onsets :busy :from :through]))))
     (throw (ex-info (str "bnm.world-run: --growth-outcomes takes quarterly, not " choice) {}))))
 
+(defn sovereign-outcomes
+  "`cats` under --sovereign-catalogue (bnm-7yg.8.11 step 2b): gmd, the
+  Global Macro Database's crisis runs throughout; boc, the BoC-BoE
+  database's foreign-currency defaults; nil, the base's catalogue. `read`
+  gives the named catalogue (data/derived/sovereign-<name>.csv)."
+  [cats choice read]
+  (case choice
+    nil cats
+    ("gmd" "boc") (assoc cats "sovereign_default" (read choice))
+    (throw (ex-info (str "bnm.world-run: --sovereign-catalogue takes gmd or boc, not " choice) {}))))
+
 (defn fiscal-outcomes
   "`cats` under --fiscal-outcomes: discretionary, fiscal consolidations on
   the discretionary label D2 (t163, bnm.economic-events/discretionary-fiscal:
@@ -1162,6 +1173,10 @@
     (cond-> (-> (food-outcomes (kinds/catalogues) cat-db (:food-outcomes opts))
                 ;; bnm-56c.38: the merge of growth-q left this out of run-catalogues
                 (growth-outcomes (:growth-outcomes opts) #(ee/quarterly-growth % cat-db))
+                (sovereign-outcomes (:sovereign-catalogue opts)
+                                    #(get (ee/read-catalogues (str "data/derived/sovereign-" % ".csv")
+                                                              (str "data/derived/sovereign-" % "-coverage.csv"))
+                                          "sovereign_default"))
                 (fiscal-outcomes (:fiscal-outcomes opts)
                                  #(ee/discretionary-fiscal % (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv"))))
                 (at-risk cat-db (:food-outcomes opts) (:at-risk opts) (:growth-outcomes opts)))

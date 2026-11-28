@@ -291,12 +291,14 @@
 
 (defn read-catalogues
   "{kind lattice catalogue} from data/derived/econ-events.csv and
-  econ-coverage.csv."
-  []
-  (let [ev (with-open [r (io/reader "data/derived/econ-events.csv")]
+  econ-coverage.csv, or from `events` and `coverage` files in their form
+  (bnm-7yg.8.11's sovereign catalogues)."
+  ([] (read-catalogues "data/derived/econ-events.csv" "data/derived/econ-coverage.csv"))
+  ([events coverage]
+  (let [ev (with-open [r (io/reader events)]
              (reduce (fn [acc l] (let [[k u m b] (str/split l #",")] (update-in acc [k u] (fnil conj []) [(parse-long m) (parse-long b)])))
                      {} (rest (line-seq r))))
-        cov (with-open [r (io/reader "data/derived/econ-coverage.csv")]
+        cov (with-open [r (io/reader coverage)]
               (reduce (fn [acc l] (let [[k u a b] (str/split l #",")] (assoc-in acc [k u] [(parse-long a) (parse-long b)])))
                       {} (rest (line-seq r))))]
     (into {} (for [k kinds]
@@ -304,7 +306,7 @@
                    :busy (into {} (for [[u _] (cov k)] [u (into (sorted-set) (mapcat (fn [[m b]] (range m (+ m b))) (get-in ev [k u])))]))
                    :from (into {} (for [[u [a _]] (cov k)] [u a]))
                    :through (into {} (for [[u [_ b]] (cov k)] [u b]))
-                   :known-lag 18}]))))
+                   :known-lag 18}])))))
 
 (defn- by-year
   "{year value} of a db series, each year's last observation, in the series'

@@ -500,3 +500,15 @@
     (is (= cats (wr/fiscal-outcomes cats nil (fn [_] (throw (ex-info "read" {}))))))
     (is (= d (get (wr/fiscal-outcomes cats "discretionary" (fn [c] (is (= cats c)) d)) "fiscal_consolidation")))
     (is (thrown? Exception (wr/fiscal-outcomes cats "cyclical" (fn [_] d))))))
+
+(deftest sovereign-catalogue-option
+  ;; bnm-7yg.8.11 step 2b: --sovereign-catalogue gmd|boc swaps in that
+  ;; sovereign catalogue (data/derived/sovereign-<name>.csv) and only it;
+  ;; without it nothing is read; any other value is refused
+  (let [cats {"sovereign_default" {:from {"AAA" 0} :known-lag 18} "coup" {:known-lag 12}}
+        d {:onsets {"AAA" (sorted-set 24000)} :from {"AAA" 0} :through {"AAA" 24200} :known-lag 18}]
+    (is (= cats (wr/sovereign-outcomes cats nil (fn [_] (throw (ex-info "read" {}))))))
+    (is (= {"sovereign_default" d "coup" {:known-lag 12}}
+           (wr/sovereign-outcomes cats "boc" (fn [nm] (is (= "boc" nm)) d))))
+    (is (= d (get (wr/sovereign-outcomes cats "gmd" (fn [nm] (is (= "gmd" nm)) d)) "sovereign_default")))
+    (is (thrown? Exception (wr/sovereign-outcomes cats "imf" (fn [_] d))))))
