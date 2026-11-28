@@ -238,15 +238,34 @@
    ["violence_surge" "SYR" "2011-04"] ["violence_surge" "LBY" "2011-02"] ["market_crash" "USA" "2008-10"]
    ["market_crash" "DEU" "2001-07"] ["banking_crisis" "GBR" "2007-08"] ["banking_crisis" "GRC" "2010-05"]])
 
+(defn release-known
+  "The month an onset of `kind` dated `date` (a month index) is known, no
+  earlier than its source's release (PIT 1, bnm-7yg.8.3.1): UCDP's conflict
+  and war onsets in October of the next year (the lattice's
+  --release-calendar), banking onsets 18 months on (Laeven & Valencia's
+  convention, which data/slow/events.tsv gives its own onsets; the ESRB's
+  are written known the day they start). Other kinds keep `known`."
+  ^long [kind ^long date ^long known]
+  (case kind
+    ("conflict_onset" "war_onset") (max known (+ (* 12 (inc (quot date 12))) 9))
+    "banking_crisis" (max known (+ date 18))
+    known))
+
 (defn read-event-sets
   "data/slow/events.tsv as bnm.onset/event-sets: each onset's earliest
-  quarter, every quarter it could be, and the quarter it became known."
-  [path]
-  (let [q #(quot (st/month-of %) 3)]
-    (with-open [r (io/reader path)]
-      (o/event-sets (for [line (line-seq r)
-                          :let [[kind unit date _ latest known] (str/split line #"\t" -1)]]
-                      [kind unit (q date) (q (or latest date)) (q (or known date))])))))
+  quarter, every quarter it could be, and the quarter it became known;
+  with :release-known, known no earlier than the source's release
+  (`release-known`)."
+  ([path] (read-event-sets path {}))
+  ([path opts]
+   (let [q #(quot (long %) 3)
+         m st/month-of]
+     (with-open [r (io/reader path)]
+       (o/event-sets (for [line (line-seq r)
+                           :let [[kind unit date _ latest known] (str/split line #"\t" -1)
+                                 k (m (or known date))]]
+                       [kind unit (q (m date)) (q (m (or latest date)))
+                        (q (if (:release-known opts) (release-known kind (m date) k) k))]))))))
 
 (defn read-events [path]
   (with-open [r (io/reader path)]
@@ -810,13 +829,21 @@
 
 (defn- f3 [x] (if x (format "%.3f" (double x)) "  -  "))
 
-(defn run [{:keys [name from rows kinds models groups delay threads] event-run :events}]
+(defn run-options
+  "PIT 1 (bnm-7yg.8.3.1): the event and series readers' options from the
+  CLI's --release-known and --real-lags (each off unless \"true\")."
+  [{:keys [release-known real-lags]}]
+  {:events {:release-known (= "true" release-known)}
+   :series {:real-lags (= "true" real-lags)}})
+
+(defn run [{:keys [name from rows kinds models groups delay threads] event-run :events :as opts}]
   (let [run-name (or name "onsets")
         from (parse-long (or from "1985"))
         score-from (first tune-years)
         dir (str "data/runs/" run-name)
         _ (io/make-parents (str dir "/x"))
-        event-sets (read-event-sets "data/slow/events.tsv")
+        pit (run-options opts)
+        event-sets (read-event-sets "data/slow/events.tsv" (:events pit))
         events (:onsets event-sets)
         coverage-q (read-coverage "data/slow/coverage.tsv")
         ;; base is always fitted: it is the reference for Brier skill
@@ -831,7 +858,7 @@
                           (write-rows (str dir "/rows.tsv") rows labels)
                           [rows labels]))
         all-units (set (map :unit rows))
-        db (nm/load-series "data/slow/series.tsv" variables)
+        db (nm/load-series "data/slow/series.tsv" variables (:series pit))
         months (distinct (map #(+ 2 (* 3 (:q %))) rows))
         [fl fv] (nm/vectorizer #(nm/financial db (nm/world-credit db all-units months)) (nm/presence :financial))
         [pl pv] (nm/vectorizer #(nm/political db) (nm/presence :political))
