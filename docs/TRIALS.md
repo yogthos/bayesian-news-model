@@ -339,7 +339,7 @@ for this file.
 | R1-combination | 2026-11-28 | study on t162's tap: pools, causal stack, reference logit against the averaging's choice | 13 | combination at conflict, war, growth; selection holds at eight | no (diagnosis) | R1 result (bnm-7yg.8.6) |
 | R2-hierarchical | 2026-11-28 | study: the hierarchical challenger, judged once by R3 | conflict, war, growth | conflict pass, war fail, growth fail (badly); the stack carried at conflict and war | shadow only: the stack at conflict and war in 2027-Q1 | R2 and R3 result |
 | t165-informed | 2026-11-28 | `:evidence-from :informed` at every kind (uninformed rows not scored for the weights; augur v0.25.0) | 13 (all change) | fail: pooled 2010-12 and 2013-19 lost; banking, violence, war lose | no | Food's uninformed rows out of the weights' evidence |
-| t166-food-prior | 2026-11-28 | t165-informed plus `--clim-prior food_price_shock` | 13 | registered | pending | Food's uninformed rows out of the weights' evidence |
+| t166-food-prior | 2026-11-28 | t165-informed plus `--clim-prior food_price_shock` | food (others = t165) | fail: 2003-06 +0.080 but 2020-22 -0.024 even with the weights channel cut | no | Food's uninformed rows out of the weights' evidence |
 
 ### Registered and not run
 

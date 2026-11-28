@@ -5077,3 +5077,15 @@ Result of the target audit (28 November 2026; docs/studies/target_audit.py, full
 4. **Input coverage is not the split R1 used.** The share of non-zero inputs has median 0.983 (currency) and 0.984 (sovereign); no row is under 0.3. R1's "data-rich / data-poor" halves split rows at 0.98, so they do not separate covered from uncovered rows. The target/coverage flags at currency and sovereign rest on that halves rule, and say nothing about source presence.
 
 Reading: the sovereign problem is the target, not the inputs. Its last six years are a different catalogue at four times the rate, which bears on t160-t162's sovereign work (the level and the 2020-22 fold) and on the halves flag. At currency crises neither the target nor the inputs show a gap. R1's halves-based flag there is weak evidence, since the halves do not measure coverage. Step 2 as planned (scoring by source presence) has nothing to split on at either kind and is not registered. Next, if the user agrees: a sovereign target decision (how 2018-2023 is dated), registered before any run.
+
+Result of t166-food-prior (28 November 2026). Only food differs from t165-informed, as it should.
+- Against t165 (the uninformed evidence cut in both, only the prior differs), food by fold:
+  - **2003-06 +0.08004 [+0.02604, +0.12803]**, mean p 0.493 -> 0.186;
+  - **2007-09 +0.00236 [+0.00094, +0.00403]**;
+  - 2010-12 +0.00082;
+  - 2013-19 -0.00105;
+  - **2020-22 -0.02358 [-0.03461, -0.01117]**.
+  - Pooled food Brier +0.01381 [-0.00121, +0.03076]. All kinds pooled: +0.00106 [-0.00005, +0.00259], with 2020-22 lost (-0.00181).
+- Against t162: pooled Brier +0.00077 [-0.00043, +0.00230]; folds +0.00616 (gain), +0.00010, -0.00106, **-0.00029 (2013-19, loss)**, **-0.00199 (2020-22, loss)**. Food 2020-22 -0.02407 [-0.03494, -0.01203]. **Fails the fold rule.**
+- **The question t166 was registered to answer: with the weights channel cut, the prior still loses 2020-22.** Food's weights are the same as t165's through 2010 and close after (2020: all 0.65 / exposure 0.32 against 0.75 / 0.24). The loss runs through the level: food's mean p at 2020-22 falls from 0.184 (t162 and t165) to 0.137, against a high rate in those years. The early prior's effect reaches 2020 through what the models learned, not through the weights. The 26 November reading ("channel: averaging weights") was partly wrong.
+- As decided before this result, food's weights are not tuned further. bnm-56c.26 stays open as a known bug. t162 stays the base. Adoption is the user's.
