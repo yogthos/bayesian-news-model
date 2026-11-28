@@ -1,0 +1,11 @@
+# bnm-7yg.8.11 step 3: python3 -I docs/studies/latest_value.py . t168-sov-boc
+
+== currency_crisis: base rows 3149, issued by the baseline 2419 (0.768), onsets there 97
+   base          log -0.14837  Brier 0.03626  AUC 0.788  within 0.782  p/rate 1.29
+   latest value  log -0.17346  Brier 0.03907  AUC 0.469  within 0.684  p/rate 1.50
+   latest value minus base: log -0.02509 [-0.03471, -0.01608], Brier gain -0.00281; beats the base: no
+
+== sovereign_default: base rows 3222, issued by the baseline 2303 (0.715), onsets there 88
+   base          log -0.15919  Brier 0.03658  AUC 0.628  within 0.658  p/rate 0.85
+   latest value  log -0.16342  Brier 0.03696  AUC 0.605  within 0.622  p/rate 1.51
+   latest value minus base: log -0.00424 [-0.00955, +0.00132], Brier gain -0.00038; beats the base: no
