@@ -32,7 +32,7 @@
   (`lags`, {kind months}), the rule the year node's own history gauges
   read (docs/CALIBRATION.md t133)."
   [onsets lags kind kinds countries]
-  (let [known (fn [k ms t] (let [c (- t (get lags k 0))] (filter #(<= % c) ms)))
+  (let [known (fn [k ms t] (let [c (if (fn? lags) (lags k t) (- t (get lags k 0)))] (filter #(<= % c) ms)))
         others (remove #{kind} kinds)
         n (double (count countries))
         world (memoize (fn [t h] (/ (reduce + 0.0 (map #(kernel (known kind (get-in onsets [kind %]) t) t h) countries)) n)))]

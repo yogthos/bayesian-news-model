@@ -180,6 +180,26 @@
     (+ r (* 12 (inc (quot m 12))))
     (+ m (get cat :known-lag known-lag))))
 
+(defn published-through
+  "The last onset month of `cat` published at month t: t less its
+  :known-lag (0 when none); under :pit-calendar (PIT 4, bnm-7yg.8.3.4) a
+  catalogue published once a year in month r (:release) has published
+  through December of the year before from month r, else through the
+  December before that."
+  [cat t]
+  (let [t (long t)]
+    (if-let [r (and (:pit-calendar cat) (get-in cat [:release :month]))]
+      (if (>= (mod t 12) (long r)) (dec (* 12 (quot t 12))) (- (* 12 (quot t 12)) 13))
+      (- t (long (get cat :known-lag 0))))))
+
+(defn label-known-at
+  "The month a window ending `hi` resolves: its :known-lag after (the
+  lattice's `known-lag` when none); under :pit-calendar no earlier than the
+  release of hi's onsets (PIT 4, audit 9)."
+  [cat hi]
+  (let [k (+ (long hi) (long (get cat :known-lag known-lag)))]
+    (if (and (:pit-calendar cat) (:release cat)) (max k (long (known-month cat hi))) k)))
+
 (defn known-onsets
   "`unit`'s onsets of `cat` known by month t, in order (`known-month` rises
   with the onset, so they are a prefix)."
@@ -888,7 +908,7 @@
         year-scale (first (filter #(= :year (:name %)) scales))
         year-target (fn [u t] (let [{:keys [offset horizon]} year-scale
                                      lo (+ t offset) hi (+ t offset horizon)]
-                                 (when-some [y (onset-in? cat u t lo hi)] {:y y :known-at (+ hi known-lag)})))
+                                 (when-some [y (onset-in? cat u t lo hi)] {:y y :known-at (label-known-at cat hi)})))
         ;; the theory's inputs (fn [place origin]), kept in the spec for diagnosis
         theory-inputs-of (when theory-offset
                            (theory-row (fn [u t] (when-let [v (get-in table [:year [u (if (and recession? (theory-held? recession-mode)) (held-origin recession? u t) t)]])] ((std :year) t v)))
@@ -937,7 +957,7 @@
                (let [{:keys [offset horizon]} (first (filter #(= scale (:name %)) scales))
                      lo (+ t offset) hi (+ t offset horizon)
                      ys (keep #(onset-in? cat % t lo hi) (members place))]
-                 (when (seq ys) {:y (boolean (some true? ys)) :known-at (+ hi known-lag)})))
+                 (when (seq ys) {:y (boolean (some true? ys)) :known-at (label-known-at cat hi)})))
      :gauges gauges
      :gauge-width widths
      :gauge-groups {:quarter-lead quarter-groups :quarter-w2 quarter-groups
@@ -953,7 +973,7 @@
      ;; aggregate has an onset somewhere most of the time, so never
      :resolutions (fn [place]
                     (when (sub place)
-                      (into (sorted-set) (map #(+ % known-lag) (get-in cat [:onsets place])))))
+                      (into (sorted-set) (map #(known-month cat %) (get-in cat [:onsets place])))))
      :exposure (let [ex (memoize (fn [u t] (exposure-of db regimes u t)))]
                  (fn [_ place t]
                    (let [vs (map #(ex % t) (members place))]

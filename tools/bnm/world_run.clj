@@ -1174,6 +1174,20 @@
   [cats ks]
   (reduce (fn [acc k] (assoc-in acc [k :release] (release-calendars k))) cats ks))
 
+(defn pit-calendar-choice
+  "--pit-calendar true (PIT 4, bnm-7yg.8.3.4): banking onsets known 18
+  months on (the catalogue's convention, not 12), and the release calendar
+  carried to the labels, the aftermath kernels and the benchmarks (each
+  catalogue's :pit-calendar). Off by default."
+  [opts]
+  (flag-choice opts :pit-calendar))
+
+(defn with-pit-calendar
+  "`cats` under --pit-calendar."
+  [cats]
+  (cond-> (update-vals cats #(assoc % :pit-calendar true))
+    (cats lb/kind) (assoc-in [lb/kind :known-lag] 18)))
+
 (defn run-catalogues
   "The catalogues a run with `opts` fits and scores on: --food-outcomes,
   --at-risk and --catalogue-through applied to bnm.kinds/catalogues. The
@@ -1194,7 +1208,8 @@
       (= "true" (:catalogue-through opts)) catalogues-through
       (banking-spans-choice opts) (update lb/kind lb/with-spans (lb/read-spans lb/spans-path))
       (:release-calendar opts)
-      (#(with-release-calendar % (release-calendar-choice opts (keys %)))))))
+      (#(with-release-calendar % (release-calendar-choice opts (keys %))))
+      (pit-calendar-choice opts) with-pit-calendar)))
 
 (defn fresh-inputs-choice
   "--fresh-inputs true: the political and economic kinds' year row reads
@@ -1623,7 +1638,9 @@
    (if-not ks
      specs
      (let [ons (catalogue-onsets cats)
-           lags (into {} (for [[k c] cats] [k (:known-lag c 0)]))
+           ;; the last month published at t (lb/published-through: the
+           ;; lag, or under --pit-calendar the release, PIT 4)
+           lags (fn [k t] (lb/published-through (cats k) t))
            kinds (sort (keys cats))]
        (reduce (fn [acc k]
                  (let [countries (second (first (:levels (acc k))))]

@@ -96,3 +96,17 @@
         s (bm/skill rows :p :b bm/brier)]
     (is (close? (- 1.0 (/ (/ (+ 0.04 0.01) 2) 0.25)) s))
     (is (close? 0.0 (bm/skill rows :b :b bm/brier)) "a benchmark against itself")))
+
+(deftest pit-4-benchmarks-read-onsets-as-published
+  ;; PIT 4 (audit 16): under :pit-calendar the benchmarks read a calendar
+  ;; catalogue's onsets as published (2009's in October 2010), not at the lag
+  (let [m (fn [y mo] (+ (* 12 y) (dec mo)))
+        cat {:known-lag 18 :release {:month 9} :onsets {"A" (sorted-set (m 2009 11))}}
+        pit (assoc cat :pit-calendar true)]
+    (is (not (bm/last-12? cat "A" (m 2010 10))) "the lag reads through April 2009 in October 2010")
+    (is (bm/last-12? pit "A" (m 2010 10)) "the release: 2009 published in October 2010")
+    (is (not (bm/last-12? pit "A" (m 2010 9))) "not in September")
+    (is (bm/ten-years? pit "A" (m 2011 5)))
+    (is (not (bm/ten-years? pit "A" (m 2010 5))))
+    (is (= 1.0 (bm/long-run-share pit ["A"] "A" (m 2010 10))))
+    (is (= 1.0 (bm/long-run-share cat ["A"] "A" (m 2010 10))) "none known at the lag: an equal share, 1 of 1")))

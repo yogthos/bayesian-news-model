@@ -161,3 +161,20 @@
   (let [t (+ 11 (* 12 2003)) q (quot (- t 2) 3)]
     (is (= (dec q) (lb/valuation-quarter t false)))
     (is (= (- q 2) (lb/valuation-quarter t true)))))
+
+(deftest pit-4-the-release-calendar-reaches-what-is-published-and-the-labels
+  ;; PIT 4 (bnm-7yg.8.3.4, audit 8, 9, 16): under a catalogue's :pit-calendar
+  ;; a catalogue published each year in month r (:release) has published
+  ;; through December of the year before once month r is reached, else the
+  ;; year before that; labels wait for the release of their window's end
+  (let [m (fn [y mo] (+ (* 12 y) (dec mo)))
+        rel {:known-lag 18 :release {:month 9}}
+        pit (assoc rel :pit-calendar true)]
+    (is (= (- (m 2011 3) 18) (lb/published-through rel (m 2011 3))) "without the flag: the lag")
+    (is (= (m 2009 12) (lb/published-through pit (m 2011 3))) "March 2011: UCDP's 2010 not out until October")
+    (is (= (m 2010 12) (lb/published-through pit (m 2011 10))))
+    (is (= (- (m 2011 3) 12) (lb/published-through {:known-lag 12 :pit-calendar true} (m 2011 3))) "no calendar: the lag")
+    (is (= (+ (m 2011 2) 18) (lb/label-known-at rel (m 2011 2))) "without the flag: hi + lag")
+    (is (= (m 2012 10) (lb/label-known-at pit (m 2011 2))) "a window ending Feb 2011 waits for October 2012")
+    (is (= (+ (m 2011 11) 18) (lb/label-known-at pit (m 2011 11))) "hi + 18 later than the release: kept")
+    (is (= (+ (m 2011 2) 12) (lb/label-known-at {} (m 2011 2))) "no lag given: the lattice's 12")))

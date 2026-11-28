@@ -529,3 +529,15 @@
   (is (thrown? Exception (wr/pit-sources-choice {:pit-sources "yes"})))
   (is (true? (:pit-sources (wr/spec-opts {:pit-sources "true"} {}))))
   (is (false? (:pit-sources (wr/spec-opts {} {})))))
+
+(deftest pit-calendar-option
+  ;; PIT 4 (bnm-7yg.8.3.4, audit 7): banking onsets known 18 months on, and
+  ;; every catalogue flagged so the calendar reaches the labels, kernels and
+  ;; benchmarks (bnm.lattice-banking/published-through, label-known-at)
+  (let [cats {"banking_crisis" {:known-lag 12} "coup" {:known-lag 1}}
+        p (wr/with-pit-calendar cats)]
+    (is (= 18 (get-in p ["banking_crisis" :known-lag])))
+    (is (= 1 (get-in p ["coup" :known-lag])))
+    (is (every? :pit-calendar (vals p))))
+  (is (false? (wr/pit-calendar-choice {})))
+  (is (true? (wr/pit-calendar-choice {:pit-calendar "true"}))))

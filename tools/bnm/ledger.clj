@@ -928,7 +928,10 @@ To check by hand:
   (vec (keep (fn [{:keys [place origin lo hi] :as r}]
                (let [y (#'lb/onset-in? cat place origin lo hi)]
                  (when (some? y)
-                   (assoc r :y y :hard (wl/hard? (get-in cat [:onsets place] (sorted-set)) origin)))))
+                   (assoc r :y y :hard (if (:pit-calendar cat)
+                                         ;; PIT 4: no onset published in the ten years
+                                         (not (bm/ten-years? cat place origin))
+                                         (wl/hard? (get-in cat [:onsets place] (sorted-set)) origin))))))
              rows)))
 
 (defn- today-month []

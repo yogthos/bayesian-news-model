@@ -52,8 +52,8 @@
 (defn published-12
   "[lo hi]: the window (lo, hi] of the last 12 months whose onsets are
   known at origin `t`."
-  [{:keys [known-lag]} t]
-  (let [hi (- t (or known-lag 0))] [(- hi 12) hi]))
+  [cat t]
+  (let [hi (lb/published-through cat t)] [(- hi 12) hi]))
 
 (defn last-12?
   "Whether `place` had an onset in the last 12 months published at `t`."
@@ -66,8 +66,7 @@
   (t - 120, t - lag], the persistence baseline's state (the forward
   ledger's amendment L1; the watch list's hard rows are those without)."
   [cat place t]
-  (let [lag (or (:known-lag cat) 0)]
-    (boolean (seq (subseq (get-in cat [:onsets place] (sorted-set)) > (- t 120) <= (- t lag))))))
+  (boolean (seq (subseq (get-in cat [:onsets place] (sorted-set)) > (- t 120) <= (lb/published-through cat t)))))
 
 (defn past-counts
   "(fn [key t]) -> [onsets rows] of `rows` ({:t :y}) under `key-fn` whose
@@ -92,8 +91,8 @@
 (defn long-run-share
   "`place`'s share of the onsets of `members` known at `t`; with none
   known, an equal share."
-  [{:keys [onsets known-lag]} members place t]
-  (let [cut (- t (or known-lag 0))
+  [{:keys [onsets] :as cat} members place t]
+  (let [cut (lb/published-through cat t)
         n-of (fn [c] (count (subseq (get onsets c (sorted-set)) <= cut)))
         total (reduce + (map n-of members))]
     (if (pos? total)

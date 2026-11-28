@@ -372,7 +372,7 @@
           c (if (= :quarter-next scale) (or nq-cat cat) cat)
           lo (+ t offset) hi (+ t offset horizon)
           ys (keep #(#'lb/onset-in? c % t lo hi) (members place))]
-      (when (seq ys) {:y (boolean (some true? ys)) :known-at (+ hi (:known-lag c))}))))
+      (when (seq ys) {:y (boolean (some true? ys)) :known-at (lb/label-known-at c hi)}))))
 
 (defn delayed-lead
   "--lead-delay n (bnm-pjg.6): the leading gauges `f` as they were read n

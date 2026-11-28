@@ -680,3 +680,14 @@
     (is (= (assoc-in (ks (lg/command "x" lg/base-end)) ["conflict_onset" :stack]
                      {:scale :year :level :country :month 11 :method :reference})
            (ks (lg/reference-shadow-command "x" lg/base-end))))))
+
+(deftest pit-4-hard-rows-read-onsets-as-published
+  ;; PIT 4 (audit 16): wl/hard? reads onsets not yet known at the origin;
+  ;; under :pit-calendar a hard row is one without an onset published in the
+  ;; ten years (bm/ten-years?, the definition L1 names)
+  (let [o (+ 11 (* 12 2010))
+        cat {:known-lag 18 :onsets {"AAA" (sorted-set (- o 6))} :busy {} :from {"AAA" 0} :through {"AAA" (+ o 100)}}
+        row {:place "AAA" :origin o :lo o :hi (+ o 12)}
+        hard (fn [c] (:hard (first (lg/score-rows c [row]))))]
+    (is (false? (hard cat)) "the base: an onset six months before, not yet known, makes the row not hard")
+    (is (true? (hard (assoc cat :pit-calendar true))) "as published: hard")))
