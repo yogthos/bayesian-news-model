@@ -235,8 +235,9 @@
   2016; off, none (the base's reading). With `fresh-db` (--fresh-inputs,
   `build`), :fresh."
   ([leak-fixes t year-delay] (year-row-opts leak-fixes t year-delay nil))
-  ([leak-fixes t _year-delay fresh-db]
-   (cond-> (if leak-fixes {:releases @release-table :origin-year (ended t) :urban-log true} {})
+  ([leak-fixes t year-delay fresh-db] (year-row-opts leak-fixes t year-delay fresh-db false))
+  ([leak-fixes t _year-delay fresh-db pit-releases]
+   (cond-> (if leak-fixes {:releases (cond-> @release-table pit-releases rel/strict) :origin-year (ended t) :urban-log true} {})
      ;; --fresh-inputs: WDI's growth per head and population by data year,
      ;; each value as first published, known at t (bnm.political-gauges/splice)
      fresh-db (assoc :fresh (fn [iso v]
@@ -384,7 +385,7 @@
 
 (defn spec
   [{:keys [kind db cats annual wdi units end known start pwt-stale lag-stale gauge-std year-delay leak-fixes fresh-frailty
-           leading leading-priors leading-food2 lead-std fresh-db next-quarter nq-cat horizon-priors lead-delay]}]
+           leading leading-priors leading-food2 lead-std fresh-db next-quarter nq-cat horizon-priors lead-delay pit-releases]}]
   (let [cat (cats kind)
         ;; :fresh-frailty: the frailty-only quarter scale first, so it runs
         ;; before every coarser node at a month they share; :next-quarter the
@@ -407,7 +408,7 @@
         ;; the world's share of states in the system with an onset known in the last three years
         world3 (memoize (fn [t] (world-share cat countries in-system t)))
         hist (fn [u t] (or (#'lb/history cat u t) [nil nil nil]))
-        row (memoize (fn [u t] (pg/year-row annual wdi u (year-row-year t year-delay) (year-row-opts leak-fixes t year-delay fresh-db))))
+        row (memoize (fn [u t] (pg/year-row annual wdi u (year-row-year t year-delay) (year-row-opts leak-fixes t year-delay fresh-db pit-releases))))
         year-raw (fn [u t]
                    (when (in-system u t)
                      (vec (concat (row u t)
@@ -535,7 +536,7 @@
   ([kind end known-run] (build kind end known-run nil nil))
   ([kind end known-run cats start] (build kind end known-run cats start {}))
   ([kind end known-run cats start {:keys [pwt-stale lag-stale gauge-std year-delay leak-fixes fresh-frailty leading leading-priors
-                                         real-lags leading-food2 lead-std fresh-inputs wdi-editions next-quarter nq-cats horizon-priors lead-delay pit-sources]}]
+                                         real-lags leading-food2 lead-std fresh-inputs wdi-editions next-quarter nq-cats horizon-priors lead-delay pit-sources pit-releases]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         db (cond-> (nm/load-series "data/slow/series.tsv" variables
                                    (cond-> {:real-lags real-lags :pit-sources pit-sources} wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))))
@@ -543,7 +544,7 @@
         cats (or cats (catalogues))
         units (set (filter #(first (geo/parents %)) (keys (get-in cats [kind :onsets]))))]
     (spec {:kind kind :db db :cats cats :units units :end end :start start :pwt-stale pwt-stale :lag-stale lag-stale :gauge-std gauge-std
-           :year-delay year-delay :leak-fixes leak-fixes
+           :year-delay year-delay :leak-fixes leak-fixes :pit-releases pit-releases
            :fresh-frailty fresh-frailty
            :next-quarter next-quarter :nq-cat (get nq-cats kind) :horizon-priors horizon-priors
            :leading leading :leading-priors leading-priors :leading-food2 leading-food2 :lead-std lead-std

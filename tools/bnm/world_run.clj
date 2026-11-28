@@ -1237,6 +1237,13 @@
   [opts]
   (flag-choice opts :pit-sources))
 
+(defn pit-releases-choice
+  "--pit-releases true (PIT 5, bnm-7yg.8.3.5): a source with a release
+  table (Maddison, NMC, PWT) read as nothing before its first release, not
+  at the fixed offset. Off by default; it acts only with --leak-fixes."
+  [opts]
+  (flag-choice opts :pit-releases))
+
 (defn- theory-dating
   "The theory tables' dating options from the run's `opts`."
   [opts]
@@ -1682,6 +1689,7 @@
    :fresh-inputs (fresh-inputs-choice opts)
    :wdi-editions (wdi-editions-choice opts)
    :pit-sources (pit-sources-choice opts)
+   :pit-releases (pit-releases-choice opts)
    :lead-delay (lead-delay-choice opts)})
 
 (defn pipeline-specs

@@ -33,3 +33,12 @@
     (is (= (m 2026 10) (rel/first-release rs "irr" 2025)))
     (is (nil? (rel/first-release rs "irr" 2026)) "not yet published")
     (is (nil? (rel/first-release rs "nobody" 2000)))))
+
+(deftest strict-releases-read-nothing-before-a-sources-first-release
+  ;; PIT 5 (bnm-7yg.8.3.5, audit 13): before NMC 1.0 (April 1993) nothing of
+  ;; NMC was published, so under `strict` no year is read
+  (let [rs (rel/strict (rel/read-releases))]
+    (is (nil? (rel/read-year rs "nmc" (+ 11 (* 12 1990)) 1988)))
+    (is (= 1985 (rel/read-year rs "nmc" (+ 11 (* 12 1993)) 1992)) "after 1.0: its last year")
+    (is (= 2010 (rel/read-year rs "maddison" dec2014 2012)) "otherwise as before")
+    (is (= (rel/published (rel/read-releases) "pwt" dec2014) (rel/published rs "pwt" dec2014)))))

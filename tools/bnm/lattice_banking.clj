@@ -646,7 +646,7 @@
   ([jst-rows pwt db units annual] (extended-table jst-rows pwt db units annual {}))
   ([jst-rows pwt db units annual {:keys [releases dated-hh stretch epwt-gate]}]
   (let [;; --long-baseline: every level stretch against `stretch` [window min]
-        sa (fn [ys y] (stretch-at ys y stretch))
+        sa (fn [ys y] (when y (stretch-at ys y stretch)))
         origin (fn [y] (+ 11 (* 12 (inc y))))
         ;; PWT's read year for row y, and whether a column was out by then
         py (fn [y] (if releases (rel/read-year releases "pwt" (origin y) (dec y)) (dec y)))
@@ -1086,7 +1086,7 @@
   `coverage-decls` at the year node; :banking-spans, each crisis busy to its
   end (`spans-path`, bnm-suj)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [catalogue-through leak-fixes gauge-std real-lags dated-credit banking-gauges wide-credit wdi-editions banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans pit-sources]}]
+  ([end known-run {:keys [catalogue-through leak-fixes gauge-std real-lags dated-credit banking-gauges wide-credit wdi-editions banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans pit-sources pit-releases]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         db (nm/load-series "data/slow/series.tsv" variables
                            (cond-> {:real-lags real-lags :pit-sources pit-sources} wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))))
@@ -1117,7 +1117,7 @@
         months (range (+ start 2) (inc end) 3)
         wc (nm/world-credit db units months)
         ext (extended-table jst-rows (read-pwt) db units (read-annual)
-                            (cond-> (if leak-fixes {:releases (rel/read-releases)} {})
+                            (cond-> (if leak-fixes {:releases (cond-> (rel/read-releases) pit-releases rel/strict)} {})
                               pit-sources (assoc :epwt-gate true)
                               win (assoc :stretch win)
                               dated (assoc :dated-hh {:from dated-from

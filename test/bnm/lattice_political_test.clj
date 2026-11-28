@@ -213,3 +213,8 @@
   (is (= {:world-food12 [0.2 0.0625] :food12-x-imports [0.35 0.0625]}
          (lp/named-prior-for "food_price_shock" :quarter-next [:food-inflation :world-food12 :food12-x-imports] {:horizon true})))
   (is (nil? (lp/named-prior-for "coup" :quarter-next [:world-food12] {:horizon true}))))
+
+(deftest pit-5-year-row-opts-take-strict-releases
+  (let [t (+ 11 (* 12 1990))]
+    (is (nil? (bnm.releases/read-year (:releases (lp/year-row-opts true t nil nil true)) "nmc" t 1988)))
+    (is (= 1988 (bnm.releases/read-year (:releases (lp/year-row-opts true t nil nil false)) "nmc" t 1988)))))

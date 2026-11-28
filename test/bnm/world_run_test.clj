@@ -541,3 +541,8 @@
     (is (every? :pit-calendar (vals p))))
   (is (false? (wr/pit-calendar-choice {})))
   (is (true? (wr/pit-calendar-choice {:pit-calendar "true"}))))
+
+(deftest pit-releases-option
+  (is (false? (wr/pit-releases-choice {})))
+  (is (true? (wr/pit-releases-choice {:pit-releases "true"})))
+  (is (true? (:pit-releases (wr/spec-opts {:pit-releases "true"} {})))))

@@ -52,4 +52,11 @@
   "The data year to read `source` at, at month `t`, where the fixed offset
   would read `y`: no later than the latest published."
   [rels source t y]
-  (if-let [p (published rels source t)] (min y p) y))
+  (if-let [p (published rels source t)] (min y p) (when-not (::strict rels) y)))
+
+(defn strict
+  "`rels` read strictly (PIT 5, bnm-7yg.8.3.5, audit 13): before a source's
+  first tabulated release `read-year` gives nil, nothing published, not the
+  fixed offset's year."
+  [rels]
+  (assoc rels ::strict true))

@@ -178,3 +178,18 @@
     (is (= (m 2012 10) (lb/label-known-at pit (m 2011 2))) "a window ending Feb 2011 waits for October 2012")
     (is (= (+ (m 2011 11) 18) (lb/label-known-at pit (m 2011 11))) "hi + 18 later than the release: kept")
     (is (= (+ (m 2011 2) 12) (lb/label-known-at {} (m 2011 2))) "no lag given: the lattice's 12")))
+
+(deftest pit-5-no-pwt-before-its-first-release
+  ;; PIT 5 (audit 13): PWT 5 came out May 1991; row 1988 is read at
+  ;; December 1989, before any PWT, so under strict releases its PWT columns
+  ;; are unknown
+  (let [rs (bnm.releases/read-releases)
+        ys (into {} (for [y (range 1960 2020)] [y (+ 0.5 (* 0.001 (- y 1960)))]))
+        pwt {"labsh" {"AAA" ys} "csh_i" {"AAA" ys} "rtfpna" {"AAA" ys} "rkna" {"AAA" ys} "rgdpna" {"AAA" ys}}
+        ix (zipmap lb/extended-names (range))
+        at (fn [tb y k] (nth (tb ["AAA" y]) (ix k)))
+        loose (lb/extended-table [] pwt {} #{"AAA"} {} {:releases rs})
+        strict (lb/extended-table [] pwt {} #{"AAA"} {} {:releases (bnm.releases/strict rs)})]
+    (is (some? (at loose 1988 :investment-share)) "the offset's fallback")
+    (is (nil? (at strict 1988 :investment-share)))
+    (is (= (at loose 1995 :investment-share) (at strict 1995 :investment-share)) "after PWT 5: as before")))
