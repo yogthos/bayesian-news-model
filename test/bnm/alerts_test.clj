@@ -112,3 +112,13 @@
   (is (= 9 (count al/outliers)))
   (is (some #{["food_price_shock" 2006]} al/outliers))
   (is (some #{["growth_collapse" 2019]} al/outliers)))
+
+(deftest r4's-caution-notes-the-kinds-whose-alerts-lost-to-never-alerting
+  ;; R4 (28 November 2026): at market crashes and sovereign defaults, alerts
+  ;; at p >= 0.2 cost more than never alerting on 2013-22; kept, with a note
+  (is (= #{"market_crash" "sovereign_default"} (set (keys al/r4-caution))))
+  (let [lines (al/caution-lines ["coup" "market_crash" "sovereign_default"])]
+    (is (= 2 (count lines)))
+    (is (every? #(re-find #"R4" %) lines))
+    (is (re-find #"market_crash" (first lines))))
+  (is (empty? (al/caution-lines ["coup"]))))
