@@ -342,6 +342,7 @@ for this file.
 | t166-food-prior | 2026-11-28 | t165-informed plus `--clim-prior food_price_shock` | food (others = t165) | fail: 2003-06 +0.080 but 2020-22 -0.024 even with the weights channel cut | no | Food's uninformed rows out of the weights' evidence |
 | t167-sov-gmd | 2026-11-28 | t162 plus `--sovereign-catalogue gmd` (target A, GMD throughout) | sovereign on its own target (others reported) | on A: log skill vs clim +0.0034 (t162 rescored +0.0014), within-origin 0.613 (0.671), p/rate 0.97 (1.64); only growth_collapse moves elsewhere | user's choice | Sovereign target dated by GMD alone from 2018 |
 | t168-sov-boc | 2026-11-28 | t162 plus `--sovereign-catalogue boc` (target C, BoC-BoE external commercial default) | sovereign on its own target (others reported) | on C: log skill vs clim +0.0043 (t162 rescored -0.0012), within-origin 0.674 (0.597), p/rate 0.86 (1.45); only growth_collapse moves elsewhere | yes (user, 28 Nov; base of record) | Sovereign target dated by GMD alone from 2018 |
+| R4-decision | 2026-11-28 | study on t168-sov-boc: alert thresholds per kind and pooled fitted 2003-12 against p >= 0.2, wave alerts, watch lists; tested once on 2013-22 | 13 | (pending) | user's | Decision layer of the combining plan (bnm-7yg.8) |
 
 ### Registered and not run
 
