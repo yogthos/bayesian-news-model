@@ -139,6 +139,17 @@
   from WDI's exchange rate and inflation."
   #{"derived/rer_usd"})
 
+(def bis-quarterly-lag
+  "Months after its quarter at which a BIS quarterly series is read under
+  :pit-sources (PIT 3, bnm-7yg.8.3.3, audit 5): bnm.lattice-banking/bis-lag's
+  6, where series.tsv stores them at 4."
+  6)
+
+(defn- bis-quarterly?
+  "A BIS quarterly series, by data/slow/variables.tsv's source and frequency."
+  [{:keys [source freq]}]
+  (and (= "q" freq) (some? source) (str/starts-with? source "BIS")))
+
 (defn- wdi-annual?
   "A WDI annual series, by data/slow/variables.tsv's source and frequency."
   [{:keys [source freq]}]
@@ -153,14 +164,16 @@
   Database Archives; --fresh-inputs), the others as series.tsv dates them;
   :wdi-editions {year month}, every WDI annual series' year available no
   earlier than the first archived WDI edition holding it (`read-wdi-editions`,
-  --wdi-editions); :vars, the variables to read in place of `vars`, none
+  --wdi-editions; also `wdi-derived`); :pit-sources, every BIS quarterly
+  series `bis-quarterly-lag` months after its quarter; :vars, the variables to read in place of `vars`, none
   of them `not-real-time` unless :vintage names its vintage."
   ([series-path variables] (load-series series-path variables {}))
-  ([series-path variables {:keys [real-lags vintage first-published wdi-editions] :as opts}]
+  ([series-path variables {:keys [real-lags vintage first-published wdi-editions pit-sources] :as opts}]
   (let [want (or (:vars opts) vars)
         _ (check-real-time want vintage)
         tr (into {} (for [v variables] [(:name v) (:transform v)]))
         wdi (if wdi-editions (into wdi-derived (map :name) (filter wdi-annual? variables)) #{})
+        bis (if pit-sources (set (map :name (filter bis-quarterly? variables))) #{})
         acc (java.util.HashMap.)]
     (with-open [r (io/reader series-path)]
       (doseq [line (line-seq r)
@@ -173,7 +186,8 @@
               a (st/month-of avail)
               a (if-let [l (and real-lags (real-lag k))] (max a (+ p (long l))) a)
               a (if-let [f (and first-published (get-in first-published [k p]))] (max a (long f)) a)
-              a (if-let [e (and (wdi v) (get wdi-editions (quot p 12)))] (max a (long e)) a)]
+              a (if-let [e (and (wdi v) (get wdi-editions (quot p 12)))] (max a (long e)) a)
+              a (if (bis v) (max a (+ p bis-quarterly-lag)) a)]
           (.put acc k (conj (or (.get acc k) []) [p a z])))))
     (into {} (for [[k es] acc] [k (sk/series es)])))))
 

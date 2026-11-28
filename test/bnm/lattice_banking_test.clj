@@ -137,3 +137,27 @@
     (is (= cat (lb/run-catalogue cat {})))
     (is (true? (:unknown-past-through (lb/run-catalogue cat {:catalogue-through true}))))
     (is (= (lb/with-spans cat spans) (lb/run-catalogue cat {:banking-spans spans})))))
+
+(deftest pit-3-the-extended-pwt-profit-rate-waits-for-the-pwt-it-is-built-from
+  ;; PIT 3 (bnm-7yg.8.3.3, audit 3): EPWT is built from PWT, so under
+  ;; :epwt-gate a year is not read before PWT published it
+  (let [rs (bnm.releases/read-releases)
+        ys (into {} (for [y (range 1980 2020)] [y (+ 10.0 (* 0.01 (- y 1980) (- y 1980)))]))
+        annual {"epwt_profit_rate" {"AAA" ys}}
+        ix (zipmap lb/extended-names (range))
+        at (fn [tb y k] (nth (tb ["AAA" y]) (ix k)))
+        base (lb/extended-table [] {} {} #{"AAA"} annual {:releases rs})
+        gated (lb/extended-table [] {} {} #{"AAA"} annual {:releases rs :epwt-gate true})
+        late (lb/extended-table [] {} {} #{"AAA"} {"epwt_profit_rate" {"AAA" (into {} (for [[y x] ys] [(+ y 2) x]))}} {:releases rs})]
+    (is (some? (at base 2014 :profit-rate)))
+    (is (= (at late 2014 :profit-rate) (at gated 2014 :profit-rate)) "PWT had published 2011 by Dec 2015: two years staler than y - 1")
+    (is (= (at late 2014 :profit-rate3) (at gated 2014 :profit-rate3)))
+    (is (= (at base 2014 :profit-rate) (at (lb/extended-table [] {} {} #{"AAA"} annual {:epwt-gate true}) 2014 :profit-rate))
+        "without the release table there is nothing to gate on")))
+
+(deftest pit-3-the-oecd-valuation-reads-two-quarters-back
+  ;; PIT 3 (bnm-7yg.8.3.3, audit 14): the OECD's price-to-income and rent
+  ;; come out 4-6 months after the quarter; the base reads one quarter back
+  (let [t (+ 11 (* 12 2003)) q (quot (- t 2) 3)]
+    (is (= (dec q) (lb/valuation-quarter t false)))
+    (is (= (- q 2) (lb/valuation-quarter t true)))))

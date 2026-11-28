@@ -620,14 +620,18 @@
   bnm-56c.23, --leak-fixes): the Penn World Table no later than the latest
   year published by then, and labour's share, the capital stock and TFP
   unknown before PWT 8.0 first published them; without it, PWT at y - 1.
+  :epwt-gate (PIT 3, bnm-7yg.8.3.3), with :releases: the Extended PWT's
+  profit rate read no later than PWT's read year.
   :stretch [window min] (--long-baseline), the level stretches' window."
   ([jst-rows pwt db units annual] (extended-table jst-rows pwt db units annual {}))
-  ([jst-rows pwt db units annual {:keys [releases dated-hh stretch]}]
+  ([jst-rows pwt db units annual {:keys [releases dated-hh stretch epwt-gate]}]
   (let [;; --long-baseline: every level stretch against `stretch` [window min]
         sa (fn [ys y] (stretch-at ys y stretch))
         origin (fn [y] (+ 11 (* 12 (inc y))))
         ;; PWT's read year for row y, and whether a column was out by then
         py (fn [y] (if releases (rel/read-year releases "pwt" (origin y) (dec y)) (dec y)))
+        ;; :epwt-gate (PIT 3): the Extended PWT no later than the PWT it is built from
+        ey (fn [y] (if (and epwt-gate releases) (py y) (dec y)))
         out? (fn [col y] (or (nil? releases)
                              (some-> (rel/introduced releases "pwt" col) (<= (origin y)))))
         div (fn [a b] (when (and a b (not (zero? (double b)))) (/ (double a) (double b))))
@@ -671,7 +675,7 @@
                        (sum3 (get-in annual ["bvx_bank_ret" u]) y) (sum3 (get-in annual ["bvx_nonfin_ret" u]) y)
                        (count10 (get-in annual ["bvx_bank_crash" u]) y)
                        (sa (get-in annual ["mv_unproductive" u]) (dec y)) (change (get-in annual ["mv_unproductive" u]) (dec y) 3)
-                       (sa (get-in annual ["epwt_profit_rate" u]) (dec y)) (change (get-in annual ["epwt_profit_rate" u]) (dec y) 3)
+                       (sa (get-in annual ["epwt_profit_rate" u]) (ey y)) (change (get-in annual ["epwt_profit_rate" u]) (ey y) 3)
                        (sa (get-in annual ["wid_top10" u]) (dec y)) (sa (get-in annual ["wid_bottom50" u]) (dec y))
                        (sa (get-in annual ["wid_top1_wealth" u]) (dec y))
                        (sa (get-in annual ["gdd_household" u]) (dec y)) (sa (get-in annual ["gdd_corporate" u]) (dec y))
@@ -821,9 +825,16 @@
   (when-not (and outside (contains? panel place))
     (th/any-of (keep #(get theory [% t]) (members place)))))
 
+(defn valuation-quarter
+  "The quarter the OECD's house valuation is read at month `t`: the one
+  before t's quarter (published late), or two before under :pit-sources
+  (PIT 3, bnm-7yg.8.3.3: it comes out 4-6 months on)."
+  [t pit-sources]
+  (- (quot (- (long t) 2) 3) (if pit-sources 2 1)))
+
 (defn spec
   "The lattice spec for banking crises."
-  [{:keys [db wc jst ext cat units end regimes known quarterly gauge-std dated-credit banking-gauges coverage-db theory-offset theory-world theory-outside-panel world-db panel recession-growth recession-mode contagion]}]
+  [{:keys [db wc jst ext cat units end regimes known quarterly gauge-std dated-credit banking-gauges coverage-db theory-offset theory-world theory-outside-panel world-db panel recession-growth recession-mode contagion pit-sources]}]
   (let [[_ fin] (nm/financial db wc)
         ;; --banking-gauges (bnm-cpv): the world's leading gauges after the
         ;; year node's own columns
@@ -835,7 +846,7 @@
         members (fn [place] (if (sub place) [place] (filter #(let [s (sub %)] (or (= s place) (= (reg s) place) (= "world" place))) countries)))
         origins (fn [{:keys [per]}] (filter #(zero? (mod (inc (- % start)) per)) (range start (inc end))))
         ;; the OECD's house valuation, as of the quarter before (published late)
-        valuation (fn [u t] (let [q (dec (quot (- t 2) 3))]
+        valuation (fn [u t] (let [q (valuation-quarter t pit-sources)]
                               [(quarter-stretch (get-in quarterly ["oecd_price_income" u]) q)
                                (quarter-stretch (get-in quarterly ["oecd_price_rent" u]) q)]))
         raw {:quarter-lead (fn [u t] (into (vec (fin u t)) (valuation u t)))
@@ -1055,21 +1066,21 @@
   `coverage-decls` at the year node; :banking-spans, each crisis busy to its
   end (`spans-path`, bnm-suj)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [catalogue-through leak-fixes gauge-std real-lags dated-credit banking-gauges wide-credit wdi-editions banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans]}]
+  ([end known-run {:keys [catalogue-through leak-fixes gauge-std real-lags dated-credit banking-gauges wide-credit wdi-editions banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans pit-sources]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         db (nm/load-series "data/slow/series.tsv" variables
-                           (cond-> {:real-lags real-lags} wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))))
+                           (cond-> {:real-lags real-lags :pit-sources pit-sources} wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))))
         jst-rows (mh/read-jst "data/raw/slow/jst/jst.csv")
         ;; --long-baseline N: the level stretches against N years (at least 10)
         win (when long-baseline [long-baseline 10])
         ;; --credit-denominator smooth (bnm-5lr): real growth and inflation, as published
         gdb (when (or (= :smooth credit-denominator) recession-hold)
               (nm/load-series "data/slow/series.tsv" variables
-                              (cond-> {:real-lags real-lags :vars #{"economy/gdp_growth" "economy/inflation"}}
+                              (cond-> {:real-lags real-lags :pit-sources pit-sources :vars #{"economy/gdp_growth" "economy/inflation"}}
                                 wdi-editions (assoc :wdi-editions (nm/read-wdi-editions)))))
         gdp (when (= :smooth credit-denominator)
               (let [gdb (nm/load-series "data/slow/series.tsv" variables
-                                        (cond-> {:real-lags real-lags :vars #{"economy/gdp_growth" "economy/inflation"}}
+                                        (cond-> {:real-lags real-lags :pit-sources pit-sources :vars #{"economy/gdp_growth" "economy/inflation"}}
                                           wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))))]
                 (into {} (for [u (map :iso jst-rows)]
                            [u {:growth (some-> (gdb [u "economy/gdp_growth"]) q4-annual)
@@ -1087,6 +1098,7 @@
         wc (nm/world-credit db units months)
         ext (extended-table jst-rows (read-pwt) db units (read-annual)
                             (cond-> (if leak-fixes {:releases (rel/read-releases)} {})
+                              pit-sources (assoc :epwt-gate true)
                               win (assoc :stretch win)
                               dated (assoc :dated-hh {:from dated-from
                                                       :series (into {} (for [u (if wide-credit (into (set units) (map :iso jst-rows)) (set (map :iso jst-rows)))
@@ -1094,6 +1106,7 @@
                                                                          [u (q4-annual s)]))})))]
     (spec {:db db :wc wc :jst jst :ext ext :cat cat :units units :end end :regimes (mh/read-regimes)
            :known (read-known known-run) :quarterly (read-quarterly) :gauge-std gauge-std :dated-credit dated
+           :pit-sources pit-sources
            :banking-gauges banking-gauges
            :theory-offset theory-offset
            :theory-world theory-world
@@ -1104,7 +1117,7 @@
            ;; --theory-world (bnm-5lr): the world signals' series, read as the rest are
            :world-db (when (= :all theory-world)
                        (nm/load-series "data/slow/series.tsv" variables
-                                       (cond-> {:real-lags real-lags :vars (set (map (comp :var second) theory-world-signals))}
+                                       (cond-> {:real-lags real-lags :pit-sources pit-sources :vars (set (map (comp :var second) theory-world-signals))}
                                          wdi-editions (assoc :wdi-editions (nm/read-wdi-editions)))))
            :panel (set (map :iso jst-rows))
            ;; --recession-hold (bnm-5lr): real growth, as published
@@ -1114,7 +1127,7 @@
            ;; --banking-coverage (bnm-7bh): its series alone, read as the rest are
            :coverage-db (when banking-coverage
                           (nm/load-series "data/slow/series.tsv" variables
-                                          (cond-> {:real-lags real-lags :vars coverage-vars}
+                                          (cond-> {:real-lags real-lags :pit-sources pit-sources :vars coverage-vars}
                                             wdi-editions (assoc :wdi-editions (nm/read-wdi-editions)))))}))))
 
 (defn -main [& args]

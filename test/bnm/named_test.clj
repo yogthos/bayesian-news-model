@@ -261,3 +261,20 @@
         dec03 (+ 11 (* 12 2003))]
     (is (= 2002.0 (at (nm/load-series (.getPath f) [] o) dec03)))
     (is (= 2001.0 (at (nm/load-series (.getPath f) [] (assoc o :wdi-editions eds)) dec03)))))
+
+(deftest pit-3-bis-quarterly-series-read-six-months-on
+  ;; PIT 3 (bnm-7yg.8.3.3, audit 5): series.tsv stores the BIS's quarterly
+  ;; series 4 months after the quarter; the BIS's own lag (bis-lag) is 6
+  (let [f (java.io.File/createTempFile "bnm-bis" ".tsv")
+        _ (spit f (str "AAA\tfinance/credit_gdp\tq\t2003-03-31\t2003-07-31\t100.0\n"
+                       "AAA\tfinance/policy_rate\tm\t2003-03-31\t2003-03-31\t5.0\n"))
+        vars [{:name "finance/credit_gdp" :transform "id" :freq "q" :source "BIS credit-to-GDP gaps"}
+              {:name "finance/policy_rate" :transform "id" :freq "m" :source "BIS policy rates; FRED for the US"}]
+        o {:vars #{"finance/credit_gdp" "finance/policy_rate"}}
+        at (fn [db v t] (some-> (db ["AAA" v]) (sk/value t)))
+        jul (+ 6 (* 12 2003)) sep (+ 8 (* 12 2003))]
+    (is (= 100.0 (at (nm/load-series (.getPath f) vars o) "finance/credit_gdp" jul)))
+    (is (nil? (at (nm/load-series (.getPath f) vars (assoc o :pit-sources true)) "finance/credit_gdp" jul)))
+    (is (= 100.0 (at (nm/load-series (.getPath f) vars (assoc o :pit-sources true)) "finance/credit_gdp" sep)))
+    (is (= 5.0 (at (nm/load-series (.getPath f) vars (assoc o :pit-sources true)) "finance/policy_rate" (+ 2 (* 12 2003))))
+        "the BIS's monthly series unchanged")))

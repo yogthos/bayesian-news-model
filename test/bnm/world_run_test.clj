@@ -517,7 +517,15 @@
   ;; PIT 2 (bnm-7yg.8.3.2): --wdi-editions reaches the kind theories' tables,
   ;; not only the lattice's; real lags stay the slow table's alone
   (let [eds {2002 100}]
-    (is (= {:vars #{"x"} :real-lags true :wdi-editions eds} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} true eds)))
-    (is (= {:vars #{"x"} :wdi-editions eds} (wr/theory-db-opts "data/derived/rer-annual.tsv" #{"x"} true eds)))
-    (is (= {:vars #{"x"}} (wr/theory-db-opts "data/derived/rer-annual.tsv" #{"x"} true nil)))
-    (is (= {:vars #{"x"} :real-lags false} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} false nil)) "the base's options, unchanged")))
+    (is (= {:vars #{"x"} :real-lags true :wdi-editions eds} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} {:real-lags true :wdi-editions eds})))
+    (is (= {:vars #{"x"} :wdi-editions eds} (wr/theory-db-opts "data/derived/rer-annual.tsv" #{"x"} {:real-lags true :wdi-editions eds})))
+    (is (= {:vars #{"x"}} (wr/theory-db-opts "data/derived/rer-annual.tsv" #{"x"} {:real-lags true})))
+    (is (= {:vars #{"x"} :real-lags false} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} {:real-lags false})) "the base's options, unchanged")
+    (is (= {:vars #{"x"} :real-lags true :pit-sources true} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} {:real-lags true :pit-sources true})) "PIT 3")))
+
+(deftest pit-sources-option
+  (is (false? (wr/pit-sources-choice {})))
+  (is (true? (wr/pit-sources-choice {:pit-sources "true"})))
+  (is (thrown? Exception (wr/pit-sources-choice {:pit-sources "yes"})))
+  (is (true? (:pit-sources (wr/spec-opts {:pit-sources "true"} {}))))
+  (is (false? (:pit-sources (wr/spec-opts {} {})))))
