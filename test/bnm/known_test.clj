@@ -77,3 +77,18 @@
 
 (deftest a-mask-refuses-a-row-of-another-width
   (is (thrown? Exception (kn/mask-backcast [:a :b] {} {"x" 1} 0 [1.0]))))
+
+(deftest vintages-read-from-a-manifest-and-tidy-files
+  (let [dir (doto (java.io.File/createTempFile "vint" "") (.delete) (.mkdirs))
+        f (fn [p s] (let [x (java.io.File. dir p)] (.mkdirs (.getParentFile x)) (spit x s)))]
+    (f "MANIFEST.tsv" "source\tversion\tpublished\tpath\tcountries\tyears\tfiles\tnotes\nmad\t1995\t1995-12\tmad/1995\t\t\t\t\nmad\t2001\t2001-12\tmad/2001\t\t\t\t\npwt\t5.6\t1995-01\tpwt/5.6\t\t\t\t\n")
+    (f "mad/1995/tidy.tsv" "iso3\tyear\tgdppc\tpop\nUSA\t1990\t20000\t250\nUSA\t1991\t\t251\n")
+    (f "mad/2001/tidy.tsv" "iso3\tyear\tgdppc\tpop\nUSA\t1990\t21000\t250\nNGA\t1990\t1000\t90\n")
+    (f "pwt/5.6/tidy.tsv" "iso3\tyear\tvariable\tvalue\nUSA\t1990\tcsh_i\t0.2\n")
+    (let [g (kn/read-vintages (.getPath dir) "mad" "gdppc")
+          p (kn/read-vintages (.getPath dir) "pwt" "csh_i")]
+      (is (= ["1995" "2001"] (mapv :vintage g)))
+      (is (= {1990 20000.0} (:series (kn/as-of g "USA" (m 1996 1)))) "blank cells are not values")
+      (is (nil? (kn/as-of g "NGA" (m 1996 1))))
+      (is (= {1990 1000.0} (:series (kn/as-of g "NGA" (m 2002 1)))))
+      (is (= {1990 0.2} (:series (kn/as-of p "USA" (m 1995 1))))))))

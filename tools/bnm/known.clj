@@ -125,3 +125,31 @@
     row
     (mapv (fn [n x] (let [m (some-> (sources n) first-public)] (when-not (and m (< (long t) (long m))) x)))
           names row)))
+
+(defn- tsv [f]
+  (with-open [r (io/reader f)]
+    (let [[h & rows] (line-seq r) ks (str/split h #"\t")]
+      (mapv #(zipmap ks (str/split % #"\t" -1)) rows))))
+
+(defn read-vintages
+  "The vintage store of `source`'s `variable` from `dir`/MANIFEST.tsv (source,
+  version, published YYYY-MM, path) and each version's tidy.tsv, wide (iso3,
+  year, one column per variable) or long (iso3, year, variable, value);
+  blank cells are not values. Versions without the variable are left out."
+  [dir source variable]
+  (vintages
+   (for [{:strs [version published path] :as row} (tsv (io/file dir "MANIFEST.tsv"))
+         :when (= source (get row "source"))
+         :let [f (io/file dir path "tidy.tsv")]
+         :when (.exists f)
+         :let [rs (tsv f)
+               long? (contains? (first rs) "variable")
+               vals (for [r rs
+                          :let [x (if long? (when (= variable (r "variable")) (r "value")) (r variable))]
+                          :when (and x (not (str/blank? x)))]
+                      [(r "iso3") (parse-long (r "year")) (parse-double x)])
+               rows (reduce (fn [acc [u y x]] (assoc-in acc [u y] x)) {} vals)]
+         :when (seq rows)]
+     {:vintage version
+      :published (+ (* 12 (parse-long (subs published 0 4))) (dec (parse-long (subs published 5 7))))
+      :rows rows})))
