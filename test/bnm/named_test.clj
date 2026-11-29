@@ -325,3 +325,12 @@
     (is (= (avail base "FAST") (avail rag "FAST")) "Q2 out by October: the source's lag")
     (is (= [(mi 2026 7) (mi 2026 10)] (avail rag "SLOW")) "Q1 its last in October: seven months")
     (is (= (avail base "GONE") (avail rag "GONE")) "stopped reporting: the source's lag")))
+
+(deftest a-daily-quote-is-known-at-its-month's-end-wherever-it-is-stored
+  ;; bnm-7yg.8.3.6: the global table stores the VIX a month after; series.tsv
+  ;; at the month's end
+  (let [vars [{:name "global/vix" :transform "id"}]
+        path (tsv-file [["world" "global/vix" "2020-01-31" "2020-02-29" 3.0]])
+        mi (+ (* 12 2020) 0)]
+    (is (= [(inc mi)] (vec (:available ((nm/load-series path vars {:vars #{"global/vix"}}) ["world" "global/vix"])))))
+    (is (= [mi] (vec (:available ((nm/load-series path vars {:vars #{"global/vix"} :quotes nm/quote-series}) ["world" "global/vix"])))))))

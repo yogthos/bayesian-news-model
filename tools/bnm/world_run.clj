@@ -950,12 +950,13 @@
   (PIT 2, bnm-7yg.8.3.2: WDI annual series and those built from them) and
   with :pit-sources when set (PIT 3, bnm-7yg.8.3.3); :ragged under
   --availability pit (bnm-7yg.8.3.6)."
-  [path vars {:keys [real-lags wdi-editions pit-sources ragged]}]
+  [path vars {:keys [real-lags wdi-editions pit-sources ragged quotes]}]
   (cond-> {:vars vars}
     (= path "data/slow/series.tsv") (assoc :real-lags real-lags)
     wdi-editions (assoc :wdi-editions wdi-editions)
     pit-sources (assoc :pit-sources true)
-    ragged (assoc :ragged ragged)))
+    ragged (assoc :ragged ragged)
+    quotes (assoc :quotes quotes)))
 
 (defn- theory-db
   "The theory layers' table: every path in bnm.kind-theory/series-paths,
@@ -1280,7 +1281,8 @@
   {:real-lags (real-lags-choice opts)
    :wdi-editions (when (wdi-editions-choice opts) (nm/read-wdi-editions))
    :pit-sources (pit-sources-choice opts)
-   :ragged (when (= :pit (availability-choice opts)) (nm/read-ragged))})
+   :ragged (when (= :pit (availability-choice opts)) (nm/read-ragged))
+   :quotes (when (= :pit (availability-choice opts)) nm/quote-series)})
 
 (defn next-quarter-choice
   "--next-quarter true (bnm-56c.38, recursive step 4b): the issuing

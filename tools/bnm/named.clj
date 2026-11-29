@@ -188,7 +188,7 @@
   "load-series' dating rules for `opts`, each (fn [[unit var] period month])
   -> the month the value is available, or nil when it never is; only the
   options given."
-  [variables {:keys [real-lags first-published wdi-editions pit-sources]}]
+  [variables {:keys [real-lags first-published wdi-editions pit-sources quotes]}]
   (let [names (fn [pred] (set (map :name (filter pred variables))))
         wdi (when wdi-editions (wdi-series variables))
         bis (when pit-sources (names bis-quarterly?))
@@ -196,6 +196,10 @@
         rels (when (seq irr) (rel/read-releases))
         at-least (fn [a m] (if m (max a (long m)) a))]
     (cond-> []
+      ;; :quotes (bnm-7yg.8.3.6): a month's mean of daily closes is known at
+      ;; the month's end, as series.tsv dates FRED's daily series; the global
+      ;; table stored them a month later, so one datum had two dates
+      (seq quotes) (conj (fn [[_ v] p a] (if (contains? quotes v) p a)))
       real-lags (conj (fn [k p a] (at-least a (some->> (real-lag k) (+ p)))))
       first-published (conj (fn [k p a] (at-least a (get-in first-published [k p]))))
       wdi (conj (fn [[_ v] p a] (at-least a (when (wdi v) (get wdi-editions (quot p 12))))))
@@ -209,11 +213,17 @@
   []
   (edn/read-string (slurp (io/resource "bnm/ragged.edn"))))
 
+(def quote-series
+  "Monthly means of daily market closes stored a month late in data/derived/
+  global-monthly.tsv (scripts/global-monthly.py); series.tsv dates the same
+  FRED series (finance/vix, finance/spread_baa) at the month's end."
+  #{"global/vix" "global/baa_spread"})
+
 (defn pit-series-opts
   "load-series' options under --availability pit (bnm-7yg.8.3.6): every
   point-in-time dating rule."
   []
-  {:real-lags true :wdi-editions (read-wdi-editions) :pit-sources true :ragged (read-ragged)})
+  {:real-lags true :wdi-editions (read-wdi-editions) :pit-sources true :ragged (read-ragged) :quotes quote-series})
 
 (defn- ragged-config
   "{var {:download month :cap months}} for :ragged ({source-prefix {:download
