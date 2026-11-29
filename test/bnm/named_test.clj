@@ -334,3 +334,14 @@
         mi (+ (* 12 2020) 0)]
     (is (= [(inc mi)] (vec (:available ((nm/load-series path vars {:vars #{"global/vix"}}) ["world" "global/vix"])))))
     (is (= [mi] (vec (:available ((nm/load-series path vars {:vars #{"global/vix"} :quotes nm/quote-series}) ["world" "global/vix"])))))))
+
+(deftest a-released-series-is-read-strictly-by-its-release-table
+  ;; bnm-7yg.8.3.6: PWT's investment share for 1985, dated 24 months on by
+  ;; series.tsv (before PWT 5, May 1991), is nothing until PWT 5
+  (let [v "economy/investment_share"
+        vars [{:name v :transform "id"}]
+        path (tsv-file [["USA" v "1985-12-31" "1987-12-31" 0.2]])
+        mi (fn [y m] (+ (* 12 y) (dec m)))
+        rd (fn [o] (vec (:available ((nm/load-series path vars (merge {:vars #{v}} o)) ["USA" v]))))]
+    (is (= [(mi 1987 12)] (rd {})))
+    (is (= [(mi 1991 5)] (rd {:released {v ["pwt" nil]}})))))

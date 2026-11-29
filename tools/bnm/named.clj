@@ -188,7 +188,7 @@
   "load-series' dating rules for `opts`, each (fn [[unit var] period month])
   -> the month the value is available, or nil when it never is; only the
   options given."
-  [variables {:keys [real-lags first-published wdi-editions pit-sources quotes]}]
+  [variables {:keys [real-lags first-published wdi-editions pit-sources quotes released]}]
   (let [names (fn [pred] (set (map :name (filter pred variables))))
         wdi (when wdi-editions (wdi-series variables))
         bis (when pit-sources (names bis-quarterly?))
@@ -201,6 +201,16 @@
       ;; table stored them a month later, so one datum had two dates
       (seq quotes) (conj (fn [[_ v] p a] (if (contains? quotes v) p a)))
       real-lags (conj (fn [k p a] (at-least a (some->> (real-lag k) (+ p)))))
+      ;; :released (bnm-7yg.8.3.6): each value no earlier than the first held
+      ;; release covering its unit and year (and introducing its column),
+      ;; never before any: the release table read strictly and per unit, as
+      ;; bnm.known reads it, where scripts/slow-normalize.py dated PWT's years
+      ;; before its first release 24 months after them
+      released (conj (let [rels (kn/read-releases)]
+                       (fn [[u v] p a]
+                         (if-let [[src col] (released v)]
+                           (some->> (kn/first-release rels src u (quot p 12) col) (at-least a))
+                           a))))
       first-published (conj (fn [k p a] (at-least a (get-in first-published [k p]))))
       wdi (conj (fn [[_ v] p a] (at-least a (when (wdi v) (get wdi-editions (quot p 12))))))
       bis (conj (fn [[_ v] p a] (at-least a (when (bis v) (+ p bis-quarterly-lag)))))
@@ -219,11 +229,19 @@
   FRED series (finance/vix, finance/spread_baa) at the month's end."
   #{"global/vix" "global/baa_spread"})
 
+(def released-series
+  "series.tsv's series dated by a release table under --availability pit:
+  {var [source column-or-nil]} (resources/bnm/releases.tsv; the columns as
+  scripts/slow-normalize.py's pwt() reads them)."
+  {"economy/labor_share" ["pwt" "labsh"] "economy/profit_rate" ["pwt" "irr"]
+   "economy/investment_share" ["pwt" nil] "economy/capital_output" ["pwt" "rnna"]})
+
 (defn pit-series-opts
   "load-series' options under --availability pit (bnm-7yg.8.3.6): every
   point-in-time dating rule."
   []
-  {:real-lags true :wdi-editions (read-wdi-editions) :pit-sources true :ragged (read-ragged) :quotes quote-series})
+  {:real-lags true :wdi-editions (read-wdi-editions) :pit-sources true :ragged (read-ragged) :quotes quote-series
+   :released released-series})
 
 (defn- ragged-config
   "{var {:download month :cap months}} for :ragged ({source-prefix {:download
