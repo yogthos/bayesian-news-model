@@ -4,13 +4,17 @@
   on the year country rows at December origins, its direction fixed on
   1975-2002 and scored once on 2003-2022, read two or three ways.
 
-    jolt -A:tools -M -m bnm.leak-attribution [run]   (t177-avail's outcomes by default)"
+    jolt -A:tools -M -m bnm.leak-attribution [run]          (step 1)
+    jolt -A:tools -M -m bnm.leak-attribution banking [run]  (step 1b)
+  (t177-avail's outcomes by default)"
   (:require [bnm.lattice-banking :as lb]
             [bnm.lattice-political :as lp]
             [bnm.macrohistory :as mh]
             [bnm.named :as nm]
             [bnm.political-gauges :as pg]
             [bnm.slow-train :as st]
+            [bnm.stocks :as sk]
+            [clojure.java.io :as io]
             [clojure.string :as str]))
 
 (defn outcomes
@@ -103,8 +107,68 @@
                [r (let [fs (into {} (for [k ks :let [f (feats c k)] :when f] [k f]))]
                     (into {} (for [n [:since :count10 :count30]] [n (update-vals fs n)])))]))))
 
-(defn -main [& [run]]
-  (let [run (or run "t177-avail")
+(defn stored-db
+  "{[unit var] series} of `vs` from series.tsv dated as the file stores them
+  (t168-sov-boc's dating: no editions, no per-country dates)."
+  [vs]
+  (let [variables (st/read-variables "data/slow/variables.tsv")
+        tr (into {} (for [v variables] [(:name v) (:transform v)]))
+        acc (java.util.HashMap.)]
+    (with-open [r (io/reader "data/slow/series.tsv")]
+      (doseq [l (line-seq r)
+              :let [[u v _ pend avail value] (str/split l #"\t" -1)]
+              :when (vs v)]
+        (let [x (parse-double value)
+              z (case (tr v) "log" (Math/log (Math/max x 1e-12)) "log1p" (Math/log1p (Math/max x 0.0)) x)]
+          (.put acc [u v] (conj (or (.get acc [u v]) []) [(st/month-of pend) (st/month-of avail) z])))))
+    (into {} (for [[k es] acc] [k (sk/series es)]))))
+
+(defn banking-inputs
+  "{reading {column {[place origin] x}}} of bnm.lattice-banking/extended-table's
+  columns at banking's rows `ks`, read legacy (series.tsv's stored dates,
+  credit and fx from the whole file, PWT without editions) and now; credit-wide
+  also with the as-of choice on the stored dates."
+  [ks]
+  (let [jst (mh/read-jst "data/raw/slow/jst/jst.csv")
+        pwt (#'lb/read-pwt)
+        annual (lb/read-annual)
+        units (set (map first ks))
+        vs #{"finance/credit_gdp" "finance/private_credit_gdp" "finance/fx_per_usd" "finance/household_credit_gdp"}
+        variables (st/read-variables "data/slow/variables.tsv")
+        old (stored-db vs)
+        new (nm/load-series "data/slow/series.tsv" variables {:vars vs})
+        ext-now (lb/extended-table jst pwt new units annual {:pwt-vintages (lb/pwt-vintages pwt)})
+        ext-old (lb/extended-table jst pwt old units annual {})
+        ix (zipmap lb/extended-names (range))
+        row-year (fn [t] (#'lb/row-year t true))
+        col (fn [ext n] (into {} (for [[u t :as k] ks :let [x (some-> (get ext [u (row-year t)]) (nth (ix n)))] :when x] [k x])))
+        sa (fn [ys y] (#'lb/stretch-at ys y))
+        whole (fn [db] (into {} (for [[u t :as k] ks :let [y (row-year t) x (sa (lb/credit-by-year db u nil) y)] :when x] [k x])))
+        crises (fn [db n] (into {} (for [[u t :as k] ks
+                                         :let [y (row-year t)
+                                               x (when-let [{:keys [crises covered]} (:v (#'lb/fx-of-unit db u nil))]
+                                                   (#'lb/crises-in crises covered y n))]
+                                         :when x] [k x])))
+        now (into {} (for [n lb/extended-names] [n (col ext-now n)]))
+        legacy (merge (into {} (for [n lb/extended-names] [n (col ext-old n)]))
+                      {:credit-wide (whole old) :currency-crises3 (crises old 3) :currency-crises10 (crises old 10)})]
+    {:legacy legacy :now now :as-of-stored {:credit-wide (col ext-old :credit-wide)}}))
+
+(defn banking-main [run]
+  (let [by (outcomes run "banking_crisis")
+        {:keys [legacy now as-of-stored]} (banking-inputs (keys by))]
+    (println "Leak-free skill, step 1b (bnm-7yg.8.3.7): banking_crisis's extended inputs; within-origin AUC, direction from 1975-2002, scored 2003-2022; outcomes from" run)
+    (println (format "  %-22s %-36s %-36s %s" "input" "legacy" "now" "diff"))
+    (doseq [n lb/extended-names
+            :let [a (score (legacy n) by) b (score (now n) by)]]
+      (println (format "  %-22s %-36s %-36s %s" (name n) (fmt a) (fmt b)
+                       (if (and (:auc a) (:auc b)) (format "%+.3f" (- (:auc b) (:auc a))) "-"))))
+    (println "  credit-wide, the as-of choice on series.tsv's stored dates (the as-of change without the new dating):")
+    (println (format "  %-22s %s" "credit-wide" (fmt (score (:credit-wide as-of-stored) by))))
+    (shutdown-agents)))
+
+(defn step1-main [run]
+  (let [run run
         gy (outcomes run "growth_collapse")
         by (outcomes run "banking_crisis")]
     (println "Leak-free skill, step 1 (bnm-7yg.8.3.7): within-origin AUC, direction from 1975-2002, scored 2003-2022; outcomes from" run)
@@ -126,3 +190,9 @@
                          (fmt (score (get-in h [:editions n]) by))
                          (fmt (score (get-in h [:ceiling-0 n]) by))))))
     (shutdown-agents)))
+
+(defn -main [& [mode run]]
+  (if (= "banking" mode)
+    (banking-main (or run "t177-avail"))
+    (step1-main (or mode "t177-avail"))))
+
