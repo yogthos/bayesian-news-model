@@ -1,0 +1,7 @@
+;; bnm-7yg.8.3.6: publication lags (months after the period) declared once.
+;; scripts/slow-normalize.py keeps its own copies, since the hash-locked
+;; data/slow/series.tsv was built with them; test/bnm/lags_test.clj fails
+;; when a copy differs from this table.
+{:faostat-cp 9          ; FAOSTAT monthly CPI, quarterly releases 6-9 months after the month
+ :wdi 9                 ; WDI annual series, their year's end plus nine months
+ :wdi-tertiary 21}      ; UIS tertiary enrolment through WDI
