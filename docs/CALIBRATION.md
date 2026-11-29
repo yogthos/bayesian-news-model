@@ -5192,3 +5192,16 @@ Not fixed, and why (each stays on the record):
 - Audit 18, a partial final month dated as a whole one (live issues only): fixed in scripts/global-monthly.py (tested). data/derived/global-monthly.tsv is pinned by the ledger and is not regenerated now; the next data refresh writes it.
 - Audits 19 and 20: not on t168's path, or row existence only. Low, left.
 - Audit 21, options chosen on the evaluation period: not a data leak. Backtest skill is read as in-sample; forward issues judge.
+
+**r8-pit and t169-pit results (28 November 2026; logs data/runs/logs/t169-pit-{score,folds,alerts,scorecard,rank0}.txt).**
+- r8-pit as expected: protest, violence and coup rows in the history and base models are identical to r7-at-fx's. Conflict and war combiner rows are fewer (65864 against 66807, 65859 against 67761), because release-known holds back the latest UCDP year from training.
+- t169-pit ran in 43 minutes. The rank-0 onsets file was rebuilt with run-catalogues `{:at-risk "catalogue" :sovereign-catalogue "boc"}` plus banking's lb/catalogue.
+- Pooled against t168-sov-boc: Brier -0.00121 [-0.00214, -0.00026], log -0.00600 [-0.00937, -0.00311]. Log skill against climatology falls from +0.0412 to +0.0351 (about 15%). Pooled AUC 0.760 to 0.746, within-origin 0.749 to 0.739. Alert cost 0.260 to 0.269, dcost -0.0088 [-0.0190, +0.0012]. Episodes caught 8 of 20, the same as the base.
+- Fold rule as amended 18 and 20 November: fail. The 2007-09 fold and the pooled total lose. Dominance cannot override, since pooled Brier, alert cost and AUC all fall.
+- By kind (log, 90%):
+  - growth_collapse carries the loss: -0.04946 [-0.07411, -0.02764]. AUC 0.643 to 0.520, log skill against climatology +0.0418 to -0.0076, alert cost 0.382 to 0.427. Rank 0: its 2-4 band rises to p 0.175 against a rate of 0.068.
+  - market_crash -0.02536 [-0.05568, +0.00240] (log skill against climatology +0.0849 to +0.0595).
+  - war_onset -0.00215 [-0.00451, -0.00048]; banking Brier -0.00025 [-0.00050, -0.00000].
+  - coup gains: +0.00403 [+0.00200, +0.00658] (within-origin AUC 0.866 to 0.875).
+  - Every other kind is within its interval. Protest surges are unchanged to five decimals, against the registered expectation that every kind would differ.
+- Read: the point-in-time fixes cost about 15% of the base's measured skill, nearly all of it at growth collapses and market crashes. The single run does not say which option causes the growth collapse loss. Leading candidates: WDI's first editions (--wdi-editions), against a target dated on revised growth, and the BIS's six-month lag (--pit-sources). No adoption follows (registered). The user decides.
