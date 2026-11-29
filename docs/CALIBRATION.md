@@ -5270,7 +5270,7 @@ Read, each against t168-sov-boc and against t176-pit: the fold rule as amended 1
 
 ### Leak-free skill, step 1: attribution (bnm-7yg.8.3.7, registered 29 November 2026, before any number)
 
-The user asked how to keep predictive quality without leakage. Step 1 asks where t168-sov-boc's lost skill came from. No world run; tools/bnm/attribution.clj on commit HEAD.
+The user asked how to keep predictive quality without leakage. Step 1 asks where t168-sov-boc's lost skill came from. No world run; tools/bnm/leak_attribution.clj on commit HEAD.
 
 Rows: the year country rows at December origins with resolved outcomes in t177-avail's forecasts.tsv, for growth_collapse and banking_crisis. Each input's direction is fixed on origins 1975-2002, and each input is scored once on 2003-2022 by within-origin AUC (Mann-Whitney within each origin, pooled over origins by onset pairs). There is a 90% interval over origin years (2000 draws, seed 1).
 

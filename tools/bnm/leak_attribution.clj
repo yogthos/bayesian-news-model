@@ -1,0 +1,128 @@
+(ns bnm.leak-attribution
+  "Leak-free skill, step 1 (bnm-7yg.8.3.7, registered in docs/CALIBRATION.md):
+  where t168-sov-boc's lost skill came from. Each input's within-origin AUC
+  on the year country rows at December origins, its direction fixed on
+  1975-2002 and scored once on 2003-2022, read two or three ways.
+
+    jolt -A:tools -M -m bnm.leak-attribution [run]   (t177-avail's outcomes by default)"
+  (:require [bnm.lattice-banking :as lb]
+            [bnm.lattice-political :as lp]
+            [bnm.macrohistory :as mh]
+            [bnm.named :as nm]
+            [bnm.political-gauges :as pg]
+            [bnm.slow-train :as st]
+            [clojure.string :as str]))
+
+(defn outcomes
+  "{[place origin] y} of `kind`'s resolved December year country rows in run `run`."
+  [run kind]
+  (into {} (for [l (str/split-lines (slurp (str "data/runs/" run "/" kind "/forecasts.tsv")))
+                 :let [[s place o _ y] (str/split l #"\t" -1)
+                       o (parse-long o)]
+                 :when (and (= "year" s) (= 3 (count place)) (#{"true" "false"} y) (= 11 (mod o 12)))]
+             [[place o] (= "true" y)])))
+
+(defn- pairs
+  "[wins pairs] within one origin's rows [[x y] ...]: each onset row against
+  each quiet row, a tie half."
+  [rows]
+  (let [pos (keep (fn [[x y]] (when y x)) rows)
+        neg (keep (fn [[x y]] (when-not y x)) rows)]
+    [(reduce + 0.0 (for [a pos b neg] (cond (> a b) 1.0 (= a b) 0.5 :else 0.0)))
+     (* (count pos) (count neg))]))
+
+(defn within-auc
+  "Within-origin AUC of `by-origin` ({origin [[x y] ...]}), pooled by pairs;
+  nil without a pair."
+  [by-origin]
+  (let [[w n] (reduce (fn [[w n] rows] (let [[a b] (pairs rows)] [(+ w a) (+ n b)])) [0.0 0] (vals by-origin))]
+    (when (pos? n) (/ w n))))
+
+(defn score
+  "{:dir :auc :lo :hi :n} of feature values `xs` ({[place origin] x}) against
+  `ys`: the direction (+1/-1) from origins before 2003, the AUC on 2003-2022
+  in that direction with a 90% interval over origin years (2000 draws)."
+  [xs ys]
+  (let [rows (for [[k y] ys :let [x (get xs k)] :when (some? x)] [(second k) (double x) y])
+        split (fn [pred] (reduce (fn [m [o x y]] (if (pred o) (update m o (fnil conj []) [x y]) m)) {} rows))
+        fit (split #(< (quot % 12) 2003))
+        test (split #(<= 2003 (quot % 12) 2022))
+        dir (if (some-> (within-auc fit) (< 0.5)) -1.0 1.0)
+        t (update-vals test (fn [rs] (mapv (fn [[x y]] [(* dir x) y]) rs)))
+        os (vec (keys t))
+        r (java.util.Random. 1)
+        boot (when (seq os)
+               (vec (sort (keep (fn [_] (within-auc (into {} (map-indexed (fn [j _] [j (t (os (.nextInt r (count os))))]) os))))
+                                (range 2000)))))]
+    {:dir dir :auc (within-auc t) :n (reduce + 0 (map count (vals t)))
+     :lo (when (seq boot) (nth boot (int (* 0.05 (count boot)))))
+     :hi (when (seq boot) (nth boot (int (* 0.95 (count boot)))))}))
+
+(defn- fmt [{:keys [dir auc lo hi n]}]
+  (if auc (format "%+.0f %.3f [%.3f %.3f] n=%d" dir auc lo hi n) "      -"))
+
+(defn growth-features
+  "{:revised {name {[place origin] x}} :published ... :revision ...}: the year
+  row's inputs on the file's revised values and as published (Maddison, NMC
+  and V-Dem editions), and the revision of log GDP per head and growth3."
+  [ks]
+  (let [variables (st/read-variables "data/slow/variables.tsv")
+        db (nm/load-series "data/slow/series.tsv" variables)
+        wdi (lp/wdi-reader db (nm/wdi-series variables))
+        annual (merge (pg/read-annual) (lb/read-annual) (pg/read-annual "data/derived/fiscal.csv"))
+        pv (lp/political-vintages annual)
+        ix (zipmap pg/year-names (range))
+        row (fn [[u t] vintages] (pg/year-row annual wdi u (lp/year-row-year t nil) (lp/year-row-opts t nil vintages)))
+        rev (into {} (for [k ks] [k (row k nil)]))
+        pub (into {} (for [k ks] [k (row k pv)]))
+        col (fn [rows n] (into {} (for [[k r] rows :let [x (nth r (ix n))] :when x] [k x])))
+        diff (fn [n] (into {} (for [k ks :let [a (nth (rev k) (ix n)) b (nth (pub k) (ix n))] :when (and a b)] [k (- a b)])))]
+    {:revised (into {} (for [n pg/year-names] [n (col rev n)]))
+     :published (into {} (for [n pg/year-names] [n (col pub n)]))
+     :revision {:log-gdppc (diff :log-gdppc) :growth3 (diff :growth3)}}))
+
+(defn banking-history
+  "{reading {name {[place origin] x}}}: banking's own-history inputs (log
+  years since the last known onset, counts in 10 and 30 years) with onsets
+  known 12 months on, as the editions listed them, and in the onset month."
+  [ks]
+  (let [jst (mh/read-jst "data/raw/slow/jst/jst.csv")
+        cat (lb/catalogue jst)
+        readings {:known-12 (assoc cat :known-lag 12)
+                  :editions (lb/with-editions cat (lb/banking-editions jst) true)
+                  :ceiling-0 (assoc cat :known-lag 0)}
+        feats (fn [c [u t]]
+                (when-let [from (get-in c [:from u])]
+                  (when (<= from t)
+                    (let [known (lb/known-onsets c u t)
+                          last-m (last known)]
+                      {:since (Math/log (+ 1.0 (/ (- t (or last-m from)) 12.0)))
+                       :count10 (double (count (filter #(> % (- t 120)) known)))
+                       :count30 (double (count (filter #(> % (- t 360)) known)))}))))]
+    (into {} (for [[r c] readings]
+               [r (let [fs (into {} (for [k ks :let [f (feats c k)] :when f] [k f]))]
+                    (into {} (for [n [:since :count10 :count30]] [n (update-vals fs n)])))]))))
+
+(defn -main [& [run]]
+  (let [run (or run "t177-avail")
+        gy (outcomes run "growth_collapse")
+        by (outcomes run "banking_crisis")]
+    (println "Leak-free skill, step 1 (bnm-7yg.8.3.7): within-origin AUC, direction from 1975-2002, scored 2003-2022; outcomes from" run)
+    (println "\nH1 growth_collapse: the year row on revised values and as published")
+    (let [{:keys [revised published revision]} (growth-features (keys gy))]
+      (println (format "  %-22s %-36s %-36s %s" "input" "revised" "as published" "diff"))
+      (doseq [n pg/year-names
+              :let [a (score (revised n) gy) b (score (published n) gy)]]
+        (println (format "  %-22s %-36s %-36s %s" (name n) (fmt a) (fmt b)
+                         (if (and (:auc a) (:auc b)) (format "%+.3f" (- (:auc b) (:auc a))) "-"))))
+      (println "  the revision alone (revised less as published):")
+      (doseq [[n xs] revision] (println (format "  %-22s %s" (name n) (fmt (score xs gy))))))
+    (println "\nH2 banking_crisis: own history by when onsets are known")
+    (let [h (banking-history (keys by))]
+      (println (format "  %-10s %-36s %-36s %-36s" "input" "known 12 months on" "editions, 18 months" "onset month (ceiling)"))
+      (doseq [n [:since :count10 :count30]]
+        (println (format "  %-10s %-36s %-36s %-36s" (name n)
+                         (fmt (score (get-in h [:known-12 n]) by))
+                         (fmt (score (get-in h [:editions n]) by))
+                         (fmt (score (get-in h [:ceiling-0 n]) by))))))
+    (shutdown-agents)))
