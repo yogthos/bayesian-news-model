@@ -17,7 +17,8 @@
   (urban growth, the working-age share, infant mortality), elite
   overproduction (tertiary enrolment against growth, Turchin 2003) and
   polarization (the top's income share against the bottom half's)."
-  (:require [bnm.releases :as rel]
+  (:require [bnm.known :as kn]
+            [bnm.releases :as rel]
             [clojure.java.io :as io]
             [clojure.string :as str]))
 
@@ -125,17 +126,23 @@
   the change in share points over 100. :fresh ((fresh iso var) -> {year
   log-level} known at the origin; --fresh-inputs): log GDP per head,
   growth3 and population growth carried past Maddison's read year by
-  WDI's growth per head and population growth (`splice`). Without them,
-  the base's reading."
+  WDI's growth per head and population growth (`splice`). :as-of
+  (--availability pit): urban growth from NMC as published, else WDI.
+  Without them, the base's reading."
   ([annual wdi iso y] (year-row annual wdi iso y {}))
-  ([annual wdi iso y {:keys [releases origin-year urban-log fresh]}]
+  ([annual wdi iso y {:keys [releases origin-year urban-log fresh as-of]}]
   (let [v (fn [k] (get-in annual [k iso y]))
         vy (fn [k] (by-year annual k iso))
         p (dec y)
         origin (+ 11 (* 12 (or origin-year (inc y))))
         ;; Maddison's and NMC's read year: the offset's, or the latest published
-        pm (if releases (rel/read-year releases "maddison" origin p) p)
-        pn (if releases (rel/read-year releases "nmc" origin p) p)
+        ;; :as-of: bnm.known's releases, per unit (a release covering others
+        ;; publishes nothing here), strict
+        ry (fn [src] (cond (and releases as-of) (kn/read-year releases src iso origin p)
+                           releases (rel/read-year releases src origin p)
+                           :else p))
+        pm (ry "maddison")
+        pn (ry "nmc")
         gdppc (update-vals (vy "mad_gdppc") lg)
         pop (update-vals (vy "mad_pop") lg)
         ;; --fresh-inputs: each carried on by WDI past Maddison's read year
@@ -161,13 +168,16 @@
      (get gdppc pg) (change gdppc pg 3) (change pop pp 3)
      ;; urbanization: material capabilities to 2016, WDI's urban share after
      ;; (NMC where the offset's year has it, read at its release's year)
-     (if (some? (change urban p 5))
-       (change urban pn 5)
-       (if urban-log
-         (when-let [a (w "people/urban_share" q)]
-           (when-let [b (w "people/urban_share" (- q 5))]
-             (when (and (pos? a) (pos? b)) (Math/log (/ a b)))))
-         (some-> (wchange "people/urban_share" q 5) (/ 100.0))))
+     ;; :as-of (bnm-7yg.8.3.6): NMC's as published by the origin, else WDI;
+     ;; without it the choice reads whether the file holds the offset's year
+     (let [wdi-urban #(if urban-log
+                        (when-let [a (w "people/urban_share" q)]
+                          (when-let [b (w "people/urban_share" (- q 5))]
+                            (when (and (pos? a) (pos? b)) (Math/log (/ a b)))))
+                        (some-> (wchange "people/urban_share" q 5) (/ 100.0)))]
+       (cond as-of (or (when pn (change urban pn 5)) (wdi-urban))
+             (some? (change urban p 5)) (change urban pn 5)
+             :else (wdi-urban)))
      soldiers (change per-soldier pn 3)
      (w "people/infant_mortality" q) (w "people/working_age_share" q) (wchange "people/tertiary_enrolment" q 5)
      (slog (w "economy/inflation" q)) (slog (w "food/food_inflation" q))

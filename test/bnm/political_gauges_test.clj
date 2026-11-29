@@ -140,3 +140,18 @@
     (testing "only the three columns change"
       (is (= (map-indexed vector base)
              (map-indexed (fn [i x] [i (if (#{(ix :log-gdppc) (ix :growth3) (ix :population-growth3)} i) (nth base i) x)]) f13))))))
+
+(deftest urban-growth-as-of-falls-back-to-wdi-when-nmc-is-not-out
+  ;; bnm-7yg.8.3.6: the NMC-or-WDI choice was made on whether the file holds
+  ;; the offset's year (what is on disk now), and gave nothing when NMC had
+  ;; not published it; :as-of reads NMC as published, else WDI
+  (let [rels (bnm.releases/strict {"nmc" [{:release "1.0" :published (+ 3 (* 12 1993)) :last-year 1985 :adds #{} :held true}]
+                                   "maddison" []})
+        annual {"nmc_tpop" {"AAA" (into {} (for [y (range 1975 2017)] [y 100.0]))}
+                "nmc_upop" {"AAA" (into {} (for [y (range 1975 2017)] [y (+ 40.0 (* 0.5 (- y 1975)))]))}}
+        wdi (fn [_ v y] (when (= v "people/urban_share") ({1986 50.0 1991 55.0} y)))
+        ix (zipmap pg/year-names (range))
+        legacy (pg/year-row annual wdi "AAA" 1990 {:releases rels :urban-log true})
+        as-of (pg/year-row annual wdi "AAA" 1990 {:releases rels :urban-log true :as-of true})]
+    (is (nil? (nth legacy (ix :urban-growth5))) "legacy: NMC chosen, nothing published")
+    (is (< (Math/abs (- (nth as-of (ix :urban-growth5)) (Math/log 1.1))) 1e-12) "as of: WDI")))

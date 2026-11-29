@@ -1,6 +1,7 @@
 (ns bnm.lattice-political-test
   (:require [bnm.lattice-political :as lp]
             [bnm.named :as nm]
+            [bnm.known]
             [bnm.releases]
             [bnm.stocks :as sk]
             [clojure.test :refer [deftest is testing]]))
@@ -234,3 +235,13 @@
     (is (nil? (r "X" "other/series" 2001)) "a series not WDI's keeps its cap")
     (is (= 2005.0 (r "X" "economy/inflation" 2006) ((lp/wdi-reader db {}) "X" "economy/inflation" 2006)) "after 2004 unchanged")
     (is (nil? (r "X" "economy/inflation" 2030)) "a series that stopped still goes stale")))
+
+(deftest availability-pit-year-row-opts-read-releases-per-unit
+  ;; bnm-7yg.8.3.6: under --availability pit the year row reads bnm.known's
+  ;; releases (per unit, not-held releases passed by) as of the origin
+  (let [t (+ 11 (* 12 2000))
+        o (lp/year-row-opts true t nil nil true :pit)]
+    (is (true? (:as-of o)))
+    (is (= 1985 (bnm.known/read-year (:releases o) "nmc" "USA" t 1999)))
+    (is (nil? (:as-of (lp/year-row-opts true t nil nil true))) "legacy as before")
+    (is (nil? (:as-of (lp/year-row-opts nil t nil nil true :pit))) "only with the leak fixes")))

@@ -1,6 +1,7 @@
 (ns bnm.lattice-banking-test
   (:require [bnm.lattice-banking :as lb]
             [bnm.releases]
+            [bnm.stocks :as sk]
             [clojure.test :refer [deftest is testing]]))
 
 (deftest one-crisis-dated-twice-counts-once
@@ -193,3 +194,24 @@
     (is (some? (at loose 1988 :investment-share)) "the offset's fallback")
     (is (nil? (at strict 1988 :investment-share)))
     (is (= (at loose 1995 :investment-share) (at strict 1995 :investment-share)) "after PWT 5: as before")))
+
+(deftest credit-by-data-year-as-known-at-an-origin
+  ;; bnm-7yg.8.3.6: the BIS-or-WDI choice and the years read were taken from
+  ;; the whole file; as of an origin, only what was published by then
+  (let [q4 (fn [y] (+ 11 (* 12 y)))
+        bis (sk/series (for [y (range 2000 2012)] [(q4 y) (+ (q4 y) 6) (double y)]))
+        wdi (sk/series (for [y (range 1980 2012)] [(q4 y) (+ (q4 y) 9) (* -1.0 y)]))
+        db {["A" "finance/credit_gdp"] bis ["A" "finance/private_credit_gdp"] wdi}
+        t96 (q4 1996)]
+    (testing "legacy: the BIS's twelve years win, from the whole file"
+      (is (= 12 (count (lb/credit-by-year db "A" nil))))
+      (is (= 2011.0 (get (lb/credit-by-year db "A" nil) 2011))))
+    (testing "as of December 1996: no BIS yet, WDI through 1995"
+      (let [c (lb/credit-by-year db "A" t96)]
+        (is (= -1995.0 (get c 1995)))
+        (is (nil? (get c 1996)) "1996 published in September 1997")))
+    (testing "as of December 2012 the BIS has its ten years"
+      (is (= 2011.0 (get (lb/credit-by-year db "A" (q4 2012)) 2011))))
+    (testing "by-data-year as of t drops what was not out"
+      (is (= #{2000} (set (keys (lb/by-data-year db "A" "finance/credit_gdp" (+ (q4 2000) 6))))))
+      (is (empty? (lb/by-data-year db "A" "finance/credit_gdp" (+ (q4 2000) 5)))))))

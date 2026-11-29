@@ -634,6 +634,33 @@
    ;; ones, and the twin crises' path (docs/ANATOMY.md)
    :currency-crises3 :currency-crises10])
 
+(defn by-data-year
+  "{year value} of series `v` of unit `u` in `db`, each year's last
+  observation (a quarterly series' fourth), every period when `t` is nil,
+  else only those published by month t (bnm-7yg.8.3.6)."
+  [db u v t]
+  (if-let [{:keys [period value available]} (db [u v])]
+    (reduce (fn [acc i] (if (or (nil? t) (<= (aget ^longs available i) (long t)))
+                          (assoc acc (quot (long (aget ^longs period i)) 12) (aget ^doubles value i))
+                          acc))
+            {} (range (alength ^longs period)))
+    {}))
+
+(defn credit-by-year
+  "Credit to the private sector by data year for unit `u`: the BIS's where
+  it has ten years or more, else WDI's, both as published by month `t`
+  (every period when nil, as before bnm-7yg.8.3.6)."
+  [db u t]
+  (let [bis (by-data-year db u "finance/credit_gdp" t)]
+    (if (>= (count bis) 10) bis (by-data-year db u "finance/private_credit_gdp" t))))
+
+(defn- fx-of-unit
+  "{:v {:crises :covered}} of unit `u`'s exchange rate as published by `t`,
+  {:v nil} without one."
+  [db u t]
+  (let [ys (update-vals (by-data-year db u "finance/fx_per_usd" t) #(Math/exp %))]
+    {:v (when (seq ys) {:crises (currency-crises ys) :covered (set (keys ys))})}))
+
 (defn extended-table
   "{[iso year] [values in extended-names order]} for every country-year.
   Row y is read at December of y + 1. opts :releases (bnm.releases;
@@ -644,7 +671,7 @@
   profit rate read no later than PWT's read year.
   :stretch [window min] (--long-baseline), the level stretches' window."
   ([jst-rows pwt db units annual] (extended-table jst-rows pwt db units annual {}))
-  ([jst-rows pwt db units annual {:keys [releases dated-hh stretch epwt-gate]}]
+  ([jst-rows pwt db units annual {:keys [releases dated-hh stretch epwt-gate as-of]}]
   (let [;; --long-baseline: every level stretch against `stretch` [window min]
         sa (fn [ys y] (when y (stretch-at ys y stretch)))
         origin (fn [y] (+ 11 (* 12 (inc y))))
@@ -667,19 +694,16 @@
         ;; credit to the private sector by the year the data describe (its
         ;; publication comes before the origin that reads it, the year
         ;; after): the BIS's where it has the country (longer, and through
-        ;; the euro members' WDI gap), else WDI's
-        by-data-year (fn [u v] (if-let [{:keys [period value]} (db [u v])]
-                                 ;; each year's last observation (a quarterly series' fourth)
-                                 (reduce (fn [acc i] (assoc acc (quot (long (nth period i)) 12) (double (nth value i))))
-                                         {} (range (count period)))
-                                 {}))
-        credit (into {} (for [u units
-                              :let [bis (by-data-year u "finance/credit_gdp")]]
-                          [u (if (>= (count bis) 10) bis (by-data-year u "finance/private_credit_gdp"))]))
+        ;; the euro members' WDI gap), else WDI's; under :as-of (--availability
+        ;; pit) both as published by the row's origin (`credit-by-year`)
+        credit (if as-of
+                 (memoize (fn [u y] (credit-by-year db u (origin y))))
+                 (let [m (into {} (for [u units] [u (credit-by-year db u nil)]))] (fn [u _] (m u))))
+        fx (if as-of
+             (memoize (fn [u y] (:v (fx-of-unit db u (origin y)))))
+             (let [m (into {} (for [u units] [u (:v (fx-of-unit db u nil))]))] (fn [u _] (m u))))
         a (fn [v] (get annual v {}))
         sum3 (fn [ys y] (let [xs (keep #(get ys %) [(- y 2) (dec y) y])] (when (= 3 (count xs)) (reduce + xs))))
-        fx (into {} (for [u units :let [ys (update-vals (by-data-year u "finance/fx_per_usd") #(Math/exp %))] :when (seq ys)]
-                      [u {:crises (currency-crises ys) :covered (set (keys ys))}]))
         years (range 1870 2027)]
     (into {} (for [u (into (set units) (map :iso jst-rows)) y years]
                [[u y] [(if dated-hh (dated-stretch (hh u) (get-in dated-hh [:series u]) (:from dated-hh) y stretch) (sa (hh u) y))
@@ -691,7 +715,7 @@
                        (when (out? "rkna" y) (change (ko u) (py y) 3))
                        (when (out? "labsh" y) (sa (get-in pwt ["labsh" u]) (py y)))
                        (sa (get-in pwt ["csh_i" u]) (py y))
-                       (sa (credit u) y)
+                       (sa (credit u y) y)
                        (sum3 (get-in annual ["bvx_bank_ret" u]) y) (sum3 (get-in annual ["bvx_nonfin_ret" u]) y)
                        (count10 (get-in annual ["bvx_bank_crash" u]) y)
                        (sa (get-in annual ["mv_unproductive" u]) (dec y)) (change (get-in annual ["mv_unproductive" u]) (dec y) 3)
@@ -701,8 +725,8 @@
                        (sa (get-in annual ["gdd_household" u]) (dec y)) (sa (get-in annual ["gdd_corporate" u]) (dec y))
                        (sa (get-in annual ["gdd_government" u]) (dec y))
                        (get-in annual ["romer_distress" u y]) (change (get-in annual ["romer_distress" u]) y 3)
-                       (when-let [{:keys [crises covered]} (fx u)] (crises-in crises covered y 3))
-                       (when-let [{:keys [crises covered]} (fx u)] (crises-in crises covered y 10))]])))))
+                       (when-let [{:keys [crises covered]} (fx u y)] (crises-in crises covered y 3))
+                       (when-let [{:keys [crises covered]} (fx u y)] (crises-in crises covered y 10))]])))))
 
 (def half-groups {:long-stretch [0 1 2 3] :long-displacement [4 5] :memory [6 7 8 9 10]})
 
@@ -1086,7 +1110,7 @@
   `coverage-decls` at the year node; :banking-spans, each crisis busy to its
   end (`spans-path`, bnm-suj)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [catalogue-through leak-fixes gauge-std real-lags dated-credit banking-gauges wide-credit wdi-editions banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans pit-sources pit-releases]}]
+  ([end known-run {:keys [catalogue-through leak-fixes gauge-std real-lags dated-credit banking-gauges wide-credit wdi-editions banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans pit-sources pit-releases availability]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         db (nm/load-series "data/slow/series.tsv" variables
                            (cond-> {:real-lags real-lags :pit-sources pit-sources} wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))))
@@ -1119,6 +1143,7 @@
         ext (extended-table jst-rows (read-pwt) db units (read-annual)
                             (cond-> (if leak-fixes {:releases (cond-> (rel/read-releases) pit-releases rel/strict)} {})
                               pit-sources (assoc :epwt-gate true)
+                              (= :pit availability) (assoc :as-of true)
                               win (assoc :stretch win)
                               dated (assoc :dated-hh {:from dated-from
                                                       :series (into {} (for [u (if wide-credit (into (set units) (map :iso jst-rows)) (set (map :iso jst-rows)))

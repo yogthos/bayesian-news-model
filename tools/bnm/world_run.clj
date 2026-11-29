@@ -1713,6 +1713,7 @@
    :wdi-editions (wdi-editions-choice opts)
    :pit-sources (pit-sources-choice opts)
    :pit-releases (pit-releases-choice opts)
+   :availability (availability-choice opts)
    :lead-delay (lead-delay-choice opts)})
 
 (defn pipeline-specs

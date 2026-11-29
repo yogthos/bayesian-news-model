@@ -26,6 +26,7 @@
 
   Writes data/runs/<out>/ as bnm.lattice-banking does."
   (:require [bnm.geo :as geo]
+            [bnm.known :as kn]
             [bnm.lattice :as lt]
             [bnm.lattice-banking :as lb]
             [bnm.releases :as rel]
@@ -234,16 +235,25 @@
 
 (def ^:private release-table (delay (rel/read-releases)))
 
+(def known-release-table
+  "bnm.known/read-releases, read once: releases with their units."
+  (delay (kn/read-releases)))
+
 (defn year-row-opts
   "bnm.political-gauges/year-row's options at origin t: with `leak-fixes`
   (bnm-56c.23) the release table and the origin's year, so Maddison and NMC
   are read no later than published, and urban growth in one unit across
   2016; off, none (the base's reading). With `fresh-db` (--fresh-inputs,
-  `build`), :fresh."
+  `build`), :fresh. `availability` :pit: bnm.known's per-unit releases and
+  :as-of."
   ([leak-fixes t year-delay] (year-row-opts leak-fixes t year-delay nil))
   ([leak-fixes t year-delay fresh-db] (year-row-opts leak-fixes t year-delay fresh-db false))
-  ([leak-fixes t _year-delay fresh-db pit-releases]
+  ([leak-fixes t year-delay fresh-db pit-releases] (year-row-opts leak-fixes t year-delay fresh-db pit-releases :legacy))
+  ([leak-fixes t _year-delay fresh-db pit-releases availability]
    (cond-> (if leak-fixes {:releases (cond-> @release-table pit-releases rel/strict) :origin-year (ended t) :urban-log true} {})
+     ;; --availability pit (bnm-7yg.8.3.6): releases per unit (bnm.known),
+     ;; read strictly, and the year row as of the origin
+     (and leak-fixes (= :pit availability)) (assoc :releases @known-release-table :as-of true)
      ;; --fresh-inputs: WDI's growth per head and population by data year,
      ;; each value as first published, known at t (bnm.political-gauges/splice)
      fresh-db (assoc :fresh (fn [iso v]
@@ -391,7 +401,7 @@
 
 (defn spec
   [{:keys [kind db cats annual wdi units end known start pwt-stale lag-stale gauge-std year-delay leak-fixes fresh-frailty
-           leading leading-priors leading-food2 lead-std fresh-db next-quarter nq-cat horizon-priors lead-delay pit-releases]}]
+           leading leading-priors leading-food2 lead-std fresh-db next-quarter nq-cat horizon-priors lead-delay pit-releases availability]}]
   (let [cat (cats kind)
         ;; :fresh-frailty: the frailty-only quarter scale first, so it runs
         ;; before every coarser node at a month they share; :next-quarter the
@@ -414,7 +424,7 @@
         ;; the world's share of states in the system with an onset known in the last three years
         world3 (memoize (fn [t] (world-share cat countries in-system t)))
         hist (fn [u t] (or (#'lb/history cat u t) [nil nil nil]))
-        row (memoize (fn [u t] (pg/year-row annual wdi u (year-row-year t year-delay) (year-row-opts leak-fixes t year-delay fresh-db pit-releases))))
+        row (memoize (fn [u t] (pg/year-row annual wdi u (year-row-year t year-delay) (year-row-opts leak-fixes t year-delay fresh-db pit-releases availability))))
         year-raw (fn [u t]
                    (when (in-system u t)
                      (vec (concat (row u t)
@@ -542,7 +552,7 @@
   ([kind end known-run] (build kind end known-run nil nil))
   ([kind end known-run cats start] (build kind end known-run cats start {}))
   ([kind end known-run cats start {:keys [pwt-stale lag-stale gauge-std year-delay leak-fixes fresh-frailty leading leading-priors
-                                         real-lags leading-food2 lead-std fresh-inputs wdi-editions next-quarter nq-cats horizon-priors lead-delay pit-sources pit-releases]}]
+                                         real-lags leading-food2 lead-std fresh-inputs wdi-editions next-quarter nq-cats horizon-priors lead-delay pit-sources pit-releases availability]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         eds (when wdi-editions (nm/read-wdi-editions))
         db (cond-> (nm/load-series "data/slow/series.tsv" variables
@@ -551,7 +561,7 @@
         cats (or cats (catalogues))
         units (set (filter #(first (geo/parents %)) (keys (get-in cats [kind :onsets]))))]
     (spec {:kind kind :db db :cats cats :units units :end end :start start :pwt-stale pwt-stale :lag-stale lag-stale :gauge-std gauge-std
-           :year-delay year-delay :leak-fixes leak-fixes :pit-releases pit-releases
+           :year-delay year-delay :leak-fixes leak-fixes :pit-releases pit-releases :availability availability
            :fresh-frailty fresh-frailty
            :next-quarter next-quarter :nq-cat (get nq-cats kind) :horizon-priors horizon-priors
            :leading leading :leading-priors leading-priors :leading-food2 leading-food2 :lead-std lead-std
