@@ -345,3 +345,15 @@
         rd (fn [o] (vec (:available ((nm/load-series path vars (merge {:vars #{v}} o)) ["USA" v]))))]
     (is (= [(mi 1987 12)] (rd {})))
     (is (= [(mi 1991 5)] (rd {:released {v ["pwt" nil]}})))))
+
+(deftest backcast-before-dates-each-later-compilation-at-its-publication
+  (let [vs [{:name "regime/electoral_democracy" :source "V-Dem v16 v2x_polyarchy"}
+            {:name "economy/gdp_growth" :source "World Bank WDI NY.GDP.MKTP.KD.ZG"}
+            {:name "state/government_effectiveness" :source "World Bank WDI GOV_WGI_GE.EST"}]
+        bb (nm/backcast-before vs)]
+    (is (= (+ (* 12 2016) 0) (bb "regime/electoral_democracy")))
+    (is (nil? (bb "economy/gdp_growth")))
+    (is (= (+ (* 12 1999) 9) (bb "state/government_effectiveness")))
+    (let [path (tsv-file [["USA" "regime/electoral_democracy" "2000-12-31" "2001-03-31" 0.9]])
+          db (nm/load-series path vs {:vars #{"regime/electoral_democracy"} :backcast-before bb})]
+      (is (= [(* 12 2016)] (vec (:available (db ["USA" "regime/electoral_democracy"]))))))))

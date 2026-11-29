@@ -560,7 +560,8 @@
         eds (when wdi-editions (nm/read-wdi-editions))
         db (cond-> (nm/load-series "data/slow/series.tsv" variables
                                    (cond-> {:real-lags real-lags :pit-sources pit-sources} eds (assoc :wdi-editions eds)
-                                     (= :pit availability) (merge (nm/pit-series-opts))))
+                                     (= :pit availability) (merge (nm/pit-series-opts))
+                                     (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
              leading-food2 (merge (nm/load-food2)))
         cats (or cats (catalogues))
         units (set (filter #(first (geo/parents %)) (keys (get-in cats [kind :onsets]))))]

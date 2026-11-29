@@ -332,3 +332,8 @@
   (is (= :exclude (wr/backcast-choice (wr/options ["--availability" "pit" "--backcast" "exclude"]))))
   (is (thrown-with-msg? Exception #"needs --availability pit" (wr/backcast-choice (wr/options ["--backcast" "exclude"]))))
   (is (thrown-with-msg? Exception #"allow or exclude" (wr/backcast-choice (wr/options ["--backcast" "x"])))))
+
+(deftest backcast-exclude-reaches-the-series-readers
+  (is (nil? (:backcast-before (wr/series-opts (wr/options ["--availability" "pit"]) {}))))
+  (is (= (* 12 2016) (get (:backcast-before (wr/series-opts (wr/options ["--availability" "pit" "--backcast" "exclude"]) {}))
+                          "regime/electoral_democracy"))))

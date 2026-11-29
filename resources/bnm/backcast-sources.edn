@@ -1,0 +1,9 @@
+;; bnm-7yg.8.3.6: data/slow/variables.tsv sources (by prefix) held only as
+;; one later file, and their resources/bnm/first-public.tsv source: under
+;; --backcast exclude every value is read no earlier than then.
+{"V-Dem" "vdem"
+ "GDELT" "gdelt"
+ "World Bank WDI GOV_WGI" "wgi"
+ "Caldara & Iacoviello" "gpr"
+ "Baker, Bloom & Davis" "epu"
+ "OpenAlex" "openalex"}

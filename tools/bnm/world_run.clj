@@ -507,7 +507,8 @@
   [specs {:keys [world-gauges world-once world-extra seed strength real-lags] set-edn :set kind-set-edn :kind-set :as opts} end]
   (let [state (when world-gauges
                 (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                         (cond-> {:real-lags real-lags} (= :pit (:availability opts)) (merge (nm/pit-series-opts))))
+                                         (cond-> {:real-lags real-lags} (= :pit (:availability opts)) (merge (nm/pit-series-opts))
+                                           (= :exclude (:backcast opts)) (assoc :backcast-before (nm/backcast-before (st/read-variables "data/slow/variables.tsv")))))
                       units (set (filter #(= 3 (count %)) (map first (keys db))))]
                   (wg/load-state db units end {:real-lags real-lags})))
         exposure (when world-gauges (wg/exposure-from))
@@ -950,13 +951,14 @@
   (PIT 2, bnm-7yg.8.3.2: WDI annual series and those built from them) and
   with :pit-sources when set (PIT 3, bnm-7yg.8.3.3); :ragged under
   --availability pit (bnm-7yg.8.3.6)."
-  [path vars {:keys [real-lags wdi-editions pit-sources ragged quotes]}]
+  [path vars {:keys [real-lags wdi-editions pit-sources ragged quotes backcast-before]}]
   (cond-> {:vars vars}
     (= path "data/slow/series.tsv") (assoc :real-lags real-lags)
     wdi-editions (assoc :wdi-editions wdi-editions)
     pit-sources (assoc :pit-sources true)
     ragged (assoc :ragged ragged)
-    quotes (assoc :quotes quotes)))
+    quotes (assoc :quotes quotes)
+    backcast-before (assoc :backcast-before backcast-before)))
 
 (defn- theory-db
   "The theory layers' table: every path in bnm.kind-theory/series-paths,
@@ -1188,7 +1190,9 @@
   point-in-time rule on top (bnm.named/pit-series-opts), so no reader of
   the run is left on series.tsv's flat lags (bnm-7yg.8.3.6)."
   [opts base]
-  (if (= :pit (availability-choice opts)) (merge base (nm/pit-series-opts)) base))
+  (cond-> base
+    (= :pit (availability-choice opts)) (merge (nm/pit-series-opts))
+    (= :exclude (backcast-choice opts)) (assoc :backcast-before (nm/backcast-before (st/read-variables "data/slow/variables.tsv")))))
 
 (def release-calendars
   "t150: the catalogues published once a year, {kind {:month r}}, a year's
@@ -1295,7 +1299,8 @@
    :wdi-editions (when (wdi-editions-choice opts) (nm/read-wdi-editions))
    :pit-sources (pit-sources-choice opts)
    :ragged (when (= :pit (availability-choice opts)) (nm/read-ragged))
-   :quotes (when (= :pit (availability-choice opts)) nm/quote-series)})
+   :quotes (when (= :pit (availability-choice opts)) nm/quote-series)
+   :backcast-before (when (= :exclude (backcast-choice opts)) (nm/backcast-before (st/read-variables "data/slow/variables.tsv")))})
 
 (defn next-quarter-choice
   "--next-quarter true (bnm-56c.38, recursive step 4b): the issuing
@@ -1754,7 +1759,7 @@
     (with-step2 {:world-gauges (= "true" (:world-gauges opts)) :world-once (= "true" (:world-once opts))
                  :world-extra (:world-extra opts) :world-gate (:world-gate opts)
                  :seed (:seed opts) :strength (:strength opts) :set (:set opts) :kind-set (:kind-set opts)
-                 :real-lags (real-lags-choice opts) :availability (availability-choice opts)}
+                 :real-lags (real-lags-choice opts) :availability (availability-choice opts) :backcast (backcast-choice opts)}
                 end)
     finer-where-fresh
     (#(if-let [ks (kind-theory-choice opts)]

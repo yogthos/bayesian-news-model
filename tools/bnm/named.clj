@@ -188,7 +188,7 @@
   "load-series' dating rules for `opts`, each (fn [[unit var] period month])
   -> the month the value is available, or nil when it never is; only the
   options given."
-  [variables {:keys [real-lags first-published wdi-editions pit-sources quotes released]}]
+  [variables {:keys [real-lags first-published wdi-editions pit-sources quotes released backcast-before]}]
   (let [names (fn [pred] (set (map :name (filter pred variables))))
         wdi (when wdi-editions (wdi-series variables))
         bis (when pit-sources (names bis-quarterly?))
@@ -201,6 +201,9 @@
       ;; table stored them a month later, so one datum had two dates
       (seq quotes) (conj (fn [[_ v] p a] (if (contains? quotes v) p a)))
       real-lags (conj (fn [k p a] (at-least a (some->> (real-lag k) (+ p)))))
+      ;; :backcast-before ({var month}, --backcast exclude, bnm-7yg.8.3.6): a
+      ;; source held only as one later file, read no earlier than it was public
+      (seq backcast-before) (conj (fn [[_ v] _ a] (at-least a (get backcast-before v))))
       ;; :released (bnm-7yg.8.3.6): each value no earlier than the first held
       ;; release covering its unit and year (and introducing its column),
       ;; never before any: the release table read strictly and per unit, as
@@ -235,6 +238,19 @@
   scripts/slow-normalize.py's pwt() reads them)."
   {"economy/labor_share" ["pwt" "labsh"] "economy/profit_rate" ["pwt" "irr"]
    "economy/investment_share" ["pwt" nil] "economy/capital_output" ["pwt" "rnna"]})
+
+(defn backcast-before
+  "{var month}: each variable of `variables` whose source is held only as
+  one later file (resources/bnm/backcast-sources.edn), at the month its
+  source became public (bnm.known/read-first-public); load-series'
+  :backcast-before under --backcast exclude."
+  [variables]
+  (let [srcs (edn/read-string (slurp (io/resource "bnm/backcast-sources.edn")))
+        fp (kn/read-first-public)]
+    (into {} (for [{:keys [name source]} variables
+                   :let [s (some (fn [[pre s]] (when (and source (str/starts-with? source pre)) s)) srcs)]
+                   :when s]
+               [name (or (fp s) (throw (ex-info (str "bnm.named: no first-public date for " s) {:source s})))]))))
 
 (defn pit-series-opts
   "load-series' options under --availability pit (bnm-7yg.8.3.6): every
