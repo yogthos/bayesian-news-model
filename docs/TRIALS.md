@@ -344,6 +344,11 @@ for this file.
 | t168-sov-boc | 2026-11-28 | t162 plus `--sovereign-catalogue boc` (target C, BoC-BoE external commercial default) | sovereign on its own target (others reported) | on C: log skill vs clim +0.0043 (t162 rescored -0.0012), within-origin 0.674 (0.597), p/rate 0.86 (1.45); only growth_collapse moves elsewhere | yes (user, 28 Nov; base of record) | Sovereign target dated by GMD alone from 2018 |
 | R4-decision | 2026-11-28 | study on t168-sov-boc: alert thresholds per kind and pooled fitted 2003-12 against p >= 0.2, wave alerts, watch lists; tested once on 2013-22 | 13 | p >= 0.2 stays (fitted per kind 0.260, pooled 0.257 vs 0.253); waves 11/33 caught; watch list 5% recall 0.320 vs own 0.153 | no change | Decision layer of the combining plan (bnm-7yg.8) |
 | t169-pit | 2026-11-28 | t168-sov-boc plus `--known r8-pit --wdi-editions true --pit-sources true --pit-calendar true --pit-releases true` (the point-in-time fixes) | 13 | fold rule fails: pooled log -0.0060 [-0.0094, -0.0031], log skill vs clim +0.0412 to +0.0351; growth_collapse -0.049 (AUC 0.643 to 0.520), market_crash -0.025, coup +0.004 | user's (pending) | Point-in-time audit R0.3 (bnm-7yg.8.3) |
+| t170-wdi | 2026-11-28 | t168-sov-boc plus `--wdi-editions true` (single-option diagnosis of t169-pit) | growth (13 run) | (pending) | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
+| t171-src | 2026-11-28 | t168-sov-boc plus `--pit-sources true` (single-option diagnosis of t169-pit) | growth (13 run) | (pending) | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
+| t172-rel | 2026-11-28 | t168-sov-boc plus `--pit-releases true` (single-option diagnosis of t169-pit) | growth (13 run) | (pending) | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
+| t173-cal | 2026-11-28 | t168-sov-boc plus `--pit-calendar true` (single-option diagnosis of t169-pit) | growth (13 run) | (pending) | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
+| t174-known | 2026-11-28 | t168-sov-boc plus `--known r8-pit` (single-option diagnosis of t169-pit) | growth (13 run) | (pending) | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
 
 ### Registered and not run
 
