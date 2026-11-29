@@ -5290,3 +5290,14 @@ Requested by the user after step 1. Same measure and rows as step 1 (banking_cri
 - **now:** load-series' dating, credit and exchange rates as published by each row's origin, PWT's editions.
 
 credit-wide is also read with one change at a time: the dating alone, and the choice from the whole file alone. Reported per column: AUC under each reading and the difference. Banking's loss is placed in a column if that column loses at least 0.03. This step cannot see what the year node gets from the quarters, nor the effect on training of outcomes resolving 18 months on rather than 12. Those would need runs.
+
+**Step 1b results (29 November 2026; data/runs/logs/leak-attribution-step1b.txt).** No extended input loses 0.03; the largest drop is labour share's -0.025. Credit to the private sector (credit-wide, the strongest input at 0.708) keeps its AUC (0.718 now; 0.708 with the as-of choice on the stored dates). But it reaches 17% fewer rows (1791 against 2156), because WDI's credit years now wait for each country's first archived edition. tfp3 moves +0.265 on 963 rows with a wide interval. Banking's loss is not in what the extended inputs rank. What remains is what this measure cannot see: the rows credit no longer reaches, the quarter nodes, and training on outcomes 6 months later.
+
+### Step 1c: three diagnostic runs for banking (registered 29 November 2026, before any run)
+
+Requested by the user. Each is t177-avail's command (`--known r10-avail`) on t177-avail's commit ff3eaea with one patch in a temporary worktree. The patches are never committed, and nothing is adopted. Run one at a time, in this order:
+- **Run t179-d1-credit:** WDI's private credit dated by the editions table only, not each country's first archived edition (bnm.named/availability-rules skips the archive for FS.AST.PRVT.GD.ZS).
+- **Run t180-d2-bisq:** the BIS's quarterly series at series.tsv's 4 months (bnm.named/bis-quarterly-lag 4, "BIS" out of resources/bnm/ragged.edn).
+- **Run t181-d3-lag12:** banking onsets and outcomes known 12 months on (bnm.lattice-banking/banking-known-lag 12), the editions kept.
+
+Read: banking_crisis's Brier and log against t177-avail with 90% intervals (bnm.world-score), and the share of t177-avail's banking log loss against t168-sov-boc (-0.0168) that each patch takes back. Pooled scores are reported too. A diagnostic that takes back most of the loss marks where an honest rebuild should aim. It does not license bringing back the reading it patches.
