@@ -216,9 +216,60 @@
 
 (defn known-onsets
   "`unit`'s onsets of `cat` known by month t, in order (`known-month` rises
-  with the onset, so they are a prefix)."
+  with the onset, so they are a prefix); under :as-of-onsets (bnm-7yg.8.3.6,
+  `with-editions`) the onsets the catalogue's editions had listed by then."
   [cat unit t]
-  (take-while #(<= (known-month cat %) t) (get-in cat [:onsets unit] (sorted-set))))
+  (if-let [f (:as-of-onsets cat)]
+    (f unit t)
+    (take-while #(<= (known-month cat %) t) (get-in cat [:onsets unit] (sorted-set)))))
+
+(def edition-dir "data/raw/vintages/laeven-valencia")
+
+(defn- month-of-ym [s] (+ (* 12 (parse-long (subs s 0 4))) (dec (parse-long (subs s 5 7)))))
+
+(defn- lv-edition
+  "One Laeven-Valencia edition's systemic onsets ({iso #{years}}, borderline
+  episodes out, as the catalogue leaves them out) from its onsets.tsv."
+  [path]
+  (with-open [r (io/reader path)]
+    (reduce (fn [acc l] (let [[iso y notes] (str/split l #"\t" -1)]
+                          (if (str/includes? (or notes "") "borderline") acc (update acc iso (fnil conj #{}) (parse-long y)))))
+            {} (rest (line-seq r)))))
+
+(defn banking-editions
+  "The banking catalogue's editions, oldest first ([{:source :published
+  :onsets {iso #{years}}}], bnm.known/catalogue-as-of): Laeven and
+  Valencia's of October 2008, June 2010, June 2012 and September 2018
+  (data/raw/vintages/laeven-valencia, their title pages) and of 2026 (IMF
+  WP/26/94, data/raw/slow/lv/lv2026.csv; month unverified, taken as May);
+  Reinhart and Rogoff's (This Time Is Different, September 2009); the
+  Macrohistory panel's (October 2016); the ESRB's (July 2017)."
+  [jst-rows]
+  (let [lv26 (with-open [r (io/reader "data/raw/slow/lv/lv2026.csv")]
+               (reduce (fn [acc l] (let [[iso _ start _ b] (str/split l #",")]
+                                     (if (= "1" b) acc (update acc iso (fnil conj #{}) (parse-long start)))))
+                       {} (rest (line-seq r))))
+        [rr _] (read-rr)
+        jst (reduce (fn [acc r] (if (= 1.0 (:crisisJST r)) (update acc (:iso r) (fnil conj #{}) (:year r)) acc)) {} jst-rows)
+        esrb (with-open [r (io/reader "data/slow/events.tsv")]
+               (reduce (fn [acc l] (let [[k iso d desc] (str/split l #"\t")]
+                                     (if (and (= k kind) (str/starts-with? desc "ESRB")) (update acc iso (fnil conj #{}) (parse-long (subs d 0 4))) acc)))
+                       {} (line-seq r)))]
+    (vec (sort-by :published
+                  (concat (for [[d ym] [["2008-wp08224" "2008-10"] ["2010-wp10146" "2010-06"] ["2012-wp12163" "2012-06"] ["2018-wp18206" "2018-09"]]]
+                            {:source "lv" :published (month-of-ym ym) :onsets (lv-edition (str edition-dir "/" d "/onsets.tsv"))})
+                          [{:source "lv" :published (month-of-ym "2026-05") :onsets lv26}
+                           {:source "rr" :published (month-of-ym "2009-09") :onsets rr}
+                           {:source "jst" :published (month-of-ym "2016-10") :onsets jst}
+                           {:source "esrb" :published (month-of-ym "2017-07") :onsets esrb}])))))
+
+(defn with-editions
+  "`cat` with :as-of-onsets from its `editions` (bnm.known/catalogue-as-of),
+  at its :known-lag; `allow-backcast`, each source's first edition counted
+  as known at the lag."
+  [cat editions allow-backcast]
+  (assoc cat :as-of-onsets (kn/catalogue-as-of (:onsets cat) editions (get cat :known-lag known-lag)
+                                               {:first-listed-as-known allow-backcast})))
 
 (defn- history
   "The own-history inputs at origin t from onsets known by then (known-month):

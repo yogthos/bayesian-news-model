@@ -254,3 +254,17 @@
     (is (some? (inv "A" 1996)) "Dec 1997: PWT 5.6, through 1992")
     (is (nil? (inv "B" 1996)) "B in no edition before 6.1")
     (is (some? (inv "B" 2002)) "Dec 2003: PWT 6.1")))
+
+(deftest banking's-editions-read-and-date
+  (if-let [missing (seq (remove #(.exists (java.io.File. ^String %)) ["data/raw/vintages/laeven-valencia/2018-wp18206/onsets.tsv" "data/raw/slow/lv/lv2026.csv" "data/raw/slow/rr/onsets.csv" "data/slow/events.tsv"]))]
+    (println "skipped: no" (first missing))
+    (do
+  (let [eds (lb/banking-editions [])
+        by (group-by :source eds)]
+    (is (= 5 (count (by "lv"))))
+    (is (= (sort-by :published eds) eds))
+    (is (contains? (get-in (first (by "lv")) [:onsets "ARG"]) 1980) "LV 2008 lists Argentina 1980")
+    (is (not (contains? (get-in (nth (by "lv") 3) [:onsets "ARG"]) 1995)) "borderline left out")
+    (let [cat (lb/with-editions {:onsets {"AZE" (sorted-set (* 12 2015))} :known-lag 18} eds true)]
+      (is (not-any? #{(* 12 2015)} (lb/known-onsets cat "AZE" (* 12 2020))) "AZE 2015 first listed in 2026")
+      (is (some #{(* 12 2015)} (lb/known-onsets cat "AZE" (* 12 2027)))))))))

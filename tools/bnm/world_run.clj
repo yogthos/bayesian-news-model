@@ -135,6 +135,7 @@
             [bnm.kinds :as kinds]
             [bnm.lattice :as lt]
             [bnm.lattice-banking :as lb]
+            [bnm.macrohistory :as mh]
             [bnm.aftermath :as af]
             [bnm.year-gauges :as yg]
             [bnm.episode-states :as es]
@@ -1249,6 +1250,15 @@
   (let [eds (nm/read-wdi-editions)]
     (reduce (fn [cs k] (if (cs k) (assoc-in cs [k :known-floor] eds) cs)) cats edition-kinds)))
 
+(defn with-banking-editions
+  "`cats` under --availability pit (bnm-7yg.8.3.6): banking's known onsets
+  as its catalogue's editions listed them (bnm.lattice-banking/with-editions);
+  `allow-backcast` under --backcast allow."
+  [cats allow-backcast]
+  (if (cats lb/kind)
+    (update cats lb/kind lb/with-editions (lb/banking-editions (mh/read-jst "data/raw/slow/jst/jst.csv")) allow-backcast)
+    cats))
+
 (defn run-catalogues
   "The catalogues a run with `opts` fits and scores on: --food-outcomes,
   --at-risk and --catalogue-through applied to bnm.kinds/catalogues. The
@@ -1271,7 +1281,9 @@
       (:release-calendar opts)
       (#(with-release-calendar % (release-calendar-choice opts (keys %))))
       (pit-calendar-choice opts) with-pit-calendar
-      (= :pit (availability-choice opts)) with-edition-floors)))
+      (= :pit (availability-choice opts)) with-edition-floors
+      ;; after --pit-calendar, whose 18 months the editions' lag takes
+      (= :pit (availability-choice opts)) (with-banking-editions (= :allow (backcast-choice opts))))))
 
 (defn fresh-inputs-choice
   "--fresh-inputs true: the political and economic kinds' year row reads

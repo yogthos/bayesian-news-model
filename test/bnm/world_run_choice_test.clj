@@ -317,6 +317,9 @@
                         (wr/options ["--availability" "pit" "--pit-calendar" "false"]))))
 
 (deftest series-opts-put-every-reader-on-the-point-in-time-rules
+  (if-let [missing (seq (remove #(.exists (java.io.File. ^String %)) ["data/derived/wdi-editions.tsv" "data/slow/variables.tsv"]))]
+    (println "skipped: no" (first missing))
+    (do
   ;; bnm-7yg.8.3.6: seven readers of series.tsv in the run took only
   ;; :real-lags, past --wdi-editions and --pit-sources
   (is (= {:real-lags false} (wr/series-opts (wr/options []) {:real-lags false})))
@@ -325,7 +328,7 @@
     (is (true? (:real-lags o)))
     (is (true? (:pit-sources o)))
     (is (map? (:wdi-editions o)))
-    (is (contains? (:ragged o) "BIS"))))
+    (is (contains? (:ragged o) "BIS"))))))
 
 (deftest backcast-choice-masks-only-under-pit
   (is (= :allow (wr/backcast-choice (wr/options ["--availability" "pit"]))))
@@ -334,12 +337,18 @@
   (is (thrown-with-msg? Exception #"allow or exclude" (wr/backcast-choice (wr/options ["--backcast" "x"])))))
 
 (deftest backcast-exclude-reaches-the-series-readers
+  (if-let [missing (seq (remove #(.exists (java.io.File. ^String %)) ["data/derived/wdi-editions.tsv" "data/slow/variables.tsv"]))]
+    (println "skipped: no" (first missing))
+    (do
   (is (nil? (:backcast-before (wr/series-opts (wr/options ["--availability" "pit"]) {}))))
   (is (= (* 12 2016) (get (:backcast-before (wr/series-opts (wr/options ["--availability" "pit" "--backcast" "exclude"]) {}))
-                          "regime/electoral_democracy"))))
+                          "regime/electoral_democracy"))))))
 
 (deftest edition-floors-on-the-wdi-catalogues
+  (if-let [missing (seq (remove #(.exists (java.io.File. ^String %)) ["data/derived/wdi-editions.tsv" "data/slow/variables.tsv"]))]
+    (println "skipped: no" (first missing))
+    (do
   (let [cs (wr/with-edition-floors {"growth_collapse" {:known-lag 18} "coup" {:known-lag 3}})]
     (is (map? (get-in cs ["growth_collapse" :known-floor])))
     (is (nil? (get-in cs ["coup" :known-floor])))
-    (is (not (contains? cs "currency_crisis")) "absent kinds stay absent")))
+    (is (not (contains? cs "currency_crisis")) "absent kinds stay absent")))))
