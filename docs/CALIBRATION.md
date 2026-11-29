@@ -5278,3 +5278,15 @@ Rows: the year country rows at December origins with resolved outcomes in t177-a
 - **H2, real-time knowledge of banking crises (banking_crisis).** The own-history inputs (log years since the last known onset, counts in 10 and 30 years) are read three ways: known 12 months after onset (t168-sov-boc's reading); as the catalogue's editions listed them, 18 months on (now); and known in the onset month (a ceiling, not a feasible reading). H2 holds if the editions reading loses at least 0.03 AUC against the 12-month one. Then most of banking's loss is when crises become known, and a real-time distress signal is worth building (step 2).
 
 Reported as computed, whichever way they fall. Nothing changes in the model from this step.
+
+**Step 1 results (29 November 2026; data/runs/logs/leak-attribution-step1.txt).**
+- **H1 holds.** growth3's within-origin AUC is 0.570 [0.546, 0.602] on revised values and 0.502 [0.447, 0.550] as published (-0.068). Log GDP per head -0.025, population growth -0.062. The revision alone (revised less as published) scores 0.558 [0.514, 0.623] for growth3 and 0.561 for log GDP per head. The revised values carry the outcome: the old growth skill read revisions made after the fact, and these inputs cannot recover it. V-Dem's inputs do not move, since its oldest held edition is 2020's and earlier origins read the file either way.
+- **H2 fails.** Banking's own-history inputs differ by at most 0.02 between onsets known at 12 months and as the editions listed them; the onset-month ceiling equals the 12-month reading. From 2003 all three predict below chance in their 1975-2002 direction. Banking's loss in A4 does not come from when crises become known. The A4 note above, which put it on the 18-month lag and the editions, was a guess and is withdrawn.
+
+### Step 1b: banking's inputs (registered 29 November 2026, before any number)
+
+Requested by the user after step 1. Same measure and rows as step 1 (banking_crisis, t177-avail's outcomes, within-origin AUC with the direction set on 1975-2002 and scored once on 2003-2022, 90% interval over origin years). The inputs are bnm.lattice-banking/extended-table's columns, read two ways:
+- **legacy:** series.tsv's stored availability dates (t168-sov-boc's dating: the BIS at 4 months, WDI at 9, no editions and no per-country dates); credit's BIS-or-WDI choice and its years from the whole file; PWT without its editions.
+- **now:** load-series' dating, credit and exchange rates as published by each row's origin, PWT's editions.
+
+credit-wide is also read with one change at a time: the dating alone, and the choice from the whole file alone. Reported per column: AUC under each reading and the difference. Banking's loss is placed in a column if that column loses at least 0.03. This step cannot see what the year node gets from the quarters, nor the effect on training of outcomes resolving 18 months on rather than 12. Those would need runs.
