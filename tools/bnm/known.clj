@@ -93,3 +93,13 @@
   [last download lag cap]
   (into {} (for [[u p] last :let [d (- (long download) (long p))]]
              [u (if (> d (+ (long lag) (long cap))) lag (max (long lag) d))])))
+
+(defn ragged-available
+  "The month a value of period `p`, stored available at `a`, was out, for a
+  unit whose last period in a download made in month `download` was `last`:
+  no earlier than p plus download less last (that last period was out by
+  then, so the unit's lag is at most that), never earlier than stored; a
+  unit stopped more than `cap` months past its stored lag keeps it."
+  [p a last download cap]
+  (let [d (- (long download) (long last))]
+    (if (> d (+ (- (long a) (long p)) (long cap))) a (max (long a) (+ (long p) d)))))

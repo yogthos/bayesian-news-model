@@ -307,3 +307,21 @@
          (nm/wdi-series [{:name "a/x" :source "World Bank WDI" :freq "a"}
                          {:name "a/q" :source "World Bank WDI" :freq "q"}
                          {:name "b/y" :source "IMF" :freq "a"}]))))
+
+(deftest ragged-edges-date-each-unit-at-its-own-lag
+  ;; bnm-7yg.8.3.6: a download's ragged edge bounds each unit's publication
+  ;; lag; series.tsv gives every unit the source's one lag (four months here)
+  (let [v "finance/credit_gdp"
+        vars [{:name v :transform "id" :source "BIS credit-to-GDP gaps" :freq "q"}]
+        path (tsv-file [["FAST" v "2025-12-31" "2026-04-30" 1.0] ["FAST" v "2026-03-31" "2026-07-31" 1.0]
+                        ["FAST" v "2026-06-30" "2026-10-31" 1.0]
+                        ["SLOW" v "2025-12-31" "2026-04-30" 1.0] ["SLOW" v "2026-03-31" "2026-07-31" 1.0]
+                        ["GONE" v "2016-12-31" "2017-04-30" 1.0]])
+        base (nm/load-series path vars)
+        rag (nm/load-series path vars {:ragged {"BIS" {:download "2026-10" :cap 12}}})
+        avail (fn [db u] (vec (:available (db [u v]))))
+        mi (fn [y m] (+ (* 12 y) (dec m)))]
+    (is (= [(mi 2026 4) (mi 2026 7)] (avail base "SLOW")) "series.tsv: four months for all")
+    (is (= (avail base "FAST") (avail rag "FAST")) "Q2 out by October: the source's lag")
+    (is (= [(mi 2026 7) (mi 2026 10)] (avail rag "SLOW")) "Q1 its last in October: seven months")
+    (is (= (avail base "GONE") (avail rag "GONE")) "stopped reporting: the source's lag")))

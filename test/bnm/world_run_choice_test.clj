@@ -315,3 +315,14 @@
   (is (thrown-with-msg? Exception #"takes legacy or pit" (wr/options ["--availability" "now"])))
   (is (thrown-with-msg? Exception #"--pit-calendar false contradicts --availability pit"
                         (wr/options ["--availability" "pit" "--pit-calendar" "false"]))))
+
+(deftest series-opts-put-every-reader-on-the-point-in-time-rules
+  ;; bnm-7yg.8.3.6: seven readers of series.tsv in the run took only
+  ;; :real-lags, past --wdi-editions and --pit-sources
+  (is (= {:real-lags false} (wr/series-opts (wr/options []) {:real-lags false})))
+  (let [o (wr/series-opts (wr/options ["--availability" "pit"]) {:vars #{"x"}})]
+    (is (= #{"x"} (:vars o)))
+    (is (true? (:real-lags o)))
+    (is (true? (:pit-sources o)))
+    (is (map? (:wdi-editions o)))
+    (is (contains? (:ragged o) "BIS"))))

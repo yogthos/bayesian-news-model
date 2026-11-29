@@ -26,11 +26,13 @@
             [augur.changepoint :as cp]
             [bnm.geo :as geo]
             [bnm.mix :as mix]
+            [bnm.known :as kn]
             [bnm.releases :as rel]
             [bnm.ties :as ties]
             [bnm.signals :as sg]
             [bnm.stocks :as sk]
             [bnm.sync :as sync]
+            [clojure.edn :as edn]
             [clojure.java.io :as io]
             [clojure.string :as str]
             [bnm.slow-train :as st]))
@@ -201,6 +203,28 @@
       ;; IRR's year at the first release holding it; in none, never
       irr (conj (fn [[_ v] p a] (if (irr v) (some->> (rel/first-release rels "irr" (quot p 12)) (at-least a)) a))))))
 
+(defn read-ragged
+  "resources/bnm/ragged.edn: the sources dated by their download's ragged
+  edge under --availability pit (load-series' :ragged)."
+  []
+  (edn/read-string (slurp (io/resource "bnm/ragged.edn"))))
+
+(defn pit-series-opts
+  "load-series' options under --availability pit (bnm-7yg.8.3.6): every
+  point-in-time dating rule."
+  []
+  {:real-lags true :wdi-editions (read-wdi-editions) :pit-sources true :ragged (read-ragged)})
+
+(defn- ragged-config
+  "{var {:download month :cap months}} for :ragged ({source-prefix {:download
+  \"YYYY-MM\" :cap n}}, resources/bnm/ragged.edn under --availability pit):
+  every variable whose data/slow/variables.tsv source starts with a prefix."
+  [variables cfg]
+  (into {} (for [{:keys [name source]} variables
+                 :let [[_ c] (first (filter (fn [[pre _]] (and source (str/starts-with? source pre))) cfg))]
+                 :when c]
+             [name {:download (st/month-of (str (:download c) "-01")) :cap (:cap c)}])))
+
 (defn- available
   "The month value `k`'s period `p`, stored available at `a`, is read under
   `rules`; nil when never."
@@ -218,7 +242,10 @@
   earlier than the first archived WDI edition holding it (`read-wdi-editions`,
   --wdi-editions; also `wdi-derived`); :pit-sources, every BIS quarterly
   series `bis-quarterly-lag` months after its quarter and every IRR year
-  at the first release holding it (resources/bnm/releases.tsv); :vars, the variables to read in place of `vars`, none
+  at the first release holding it (resources/bnm/releases.tsv); :ragged
+  ({source-prefix {:download :cap}}, bnm-7yg.8.3.6), each unit of those
+  sources at its own lag, bounded by its last period in the dated download
+  (bnm.known/ragged-available); :vars, the variables to read in place of `vars`, none
   of them `not-real-time` unless :vintage names its vintage."
   ([series-path variables] (load-series series-path variables {}))
   ([series-path variables {:keys [vintage] :as opts}]
@@ -237,7 +264,12 @@
               p (st/month-of pend)]
           (when-let [a (available rules k p (st/month-of avail))]
             (.put acc k (conj (or (.get acc k) []) [p a z]))))))
-    (into {} (for [[k es] acc] [k (sk/series es)])))))
+    (let [rag (ragged-config variables (:ragged opts))]
+      (into {} (for [[[_ v :as k] es] acc]
+                 [k (sk/series (if-let [{:keys [download cap]} (rag v)]
+                                 (let [last (reduce max (map first es))]
+                                   (mapv (fn [[p a z]] [p (kn/ragged-available p a last download cap) z]) es))
+                                 es))]))))))
 
 (defn- getter
   ([db unit] (getter db unit {}))

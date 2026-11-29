@@ -506,7 +506,8 @@
   :real-lags, the series read at their true publication (bnm-a1e)."
   [specs {:keys [world-gauges world-once world-extra seed strength real-lags] set-edn :set kind-set-edn :kind-set :as opts} end]
   (let [state (when world-gauges
-                (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") {:real-lags real-lags})
+                (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
+                                         (cond-> {:real-lags real-lags} (= :pit (:availability opts)) (merge (nm/pit-series-opts))))
                       units (set (filter #(= 3 (count %)) (map first (keys db))))]
                   (wg/load-state db units end {:real-lags real-lags})))
         exposure (when world-gauges (wg/exposure-from))
@@ -947,12 +948,14 @@
   "bnm.named/load-series' options for the theory table at `path`: the slow
   table with its real lags; every table with `wdi-editions` when given
   (PIT 2, bnm-7yg.8.3.2: WDI annual series and those built from them) and
-  with :pit-sources when set (PIT 3, bnm-7yg.8.3.3)."
-  [path vars {:keys [real-lags wdi-editions pit-sources]}]
+  with :pit-sources when set (PIT 3, bnm-7yg.8.3.3); :ragged under
+  --availability pit (bnm-7yg.8.3.6)."
+  [path vars {:keys [real-lags wdi-editions pit-sources ragged]}]
   (cond-> {:vars vars}
     (= path "data/slow/series.tsv") (assoc :real-lags real-lags)
     wdi-editions (assoc :wdi-editions wdi-editions)
-    pit-sources (assoc :pit-sources true)))
+    pit-sources (assoc :pit-sources true)
+    ragged (assoc :ragged ragged)))
 
 (defn- theory-db
   "The theory layers' table: every path in bnm.kind-theory/series-paths,
@@ -1165,6 +1168,14 @@
   [opts]
   (if (= "pit" (:availability opts)) :pit :legacy))
 
+(defn series-opts
+  "load-series' options for a reader of data/slow/series.tsv given its own
+  `base`: as given under :legacy; under --availability pit every
+  point-in-time rule on top (bnm.named/pit-series-opts), so no reader of
+  the run is left on series.tsv's flat lags (bnm-7yg.8.3.6)."
+  [opts base]
+  (if (= :pit (availability-choice opts)) (merge base (nm/pit-series-opts)) base))
+
 (def release-calendars
   "t150: the catalogues published once a year, {kind {:month r}}, a year's
   onsets known at month r (0 January) of the next: UCDP/PRIO's Armed
@@ -1213,7 +1224,7 @@
   forward ledger scores an issue on its own command's."
   [opts]
   (let [cat-db (when (or (:food-outcomes opts) (:at-risk opts) (:growth-outcomes opts))
-                 (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") {:real-lags (real-lags-choice opts)}))]
+                 (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts {:real-lags (real-lags-choice opts)})))]
     (cond-> (-> (food-outcomes (kinds/catalogues) cat-db (:food-outcomes opts))
                 ;; bnm-56c.38: the merge of growth-q left this out of run-catalogues
                 (growth-outcomes (:growth-outcomes opts) #(ee/quarterly-growth % cat-db))
@@ -1222,7 +1233,7 @@
                                                               (str "data/derived/sovereign-" % "-coverage.csv"))
                                           "sovereign_default"))
                 (fiscal-outcomes (:fiscal-outcomes opts)
-                                 #(ee/discretionary-fiscal % (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv"))))
+                                 #(ee/discretionary-fiscal % (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts {}))))
                 (at-risk cat-db (:food-outcomes opts) (:at-risk opts) (:growth-outcomes opts)))
       (= "true" (:catalogue-through opts)) catalogues-through
       (banking-spans-choice opts) (update lb/kind lb/with-spans (lb/read-spans lb/spans-path))
@@ -1268,7 +1279,8 @@
   [opts]
   {:real-lags (real-lags-choice opts)
    :wdi-editions (when (wdi-editions-choice opts) (nm/read-wdi-editions))
-   :pit-sources (pit-sources-choice opts)})
+   :pit-sources (pit-sources-choice opts)
+   :ragged (when (= :pit (availability-choice opts)) (nm/read-ragged))})
 
 (defn next-quarter-choice
   "--next-quarter true (bnm-56c.38, recursive step 4b): the issuing
@@ -1726,7 +1738,7 @@
     (with-step2 {:world-gauges (= "true" (:world-gauges opts)) :world-once (= "true" (:world-once opts))
                  :world-extra (:world-extra opts) :world-gate (:world-gate opts)
                  :seed (:seed opts) :strength (:strength opts) :set (:set opts) :kind-set (:kind-set opts)
-                 :real-lags (real-lags-choice opts)}
+                 :real-lags (real-lags-choice opts) :availability (availability-choice opts)}
                 end)
     finer-where-fresh
     (#(if-let [ks (kind-theory-choice opts)]
@@ -1748,12 +1760,12 @@
     (with-regime (regime-choice opts)
       (when (regime-choice opts)
         (second (nm/leading (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                            {:real-lags (real-lags-choice opts)})))))
+                                            (series-opts opts {:real-lags (real-lags-choice opts)}))))))
     ;; step 5c: after --frailty-gauges, whose gauges it centres
     (with-regime-clim (regime-clim-choice opts)
       (when (regime-clim-choice opts)
         (second (nm/leading (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                            {:real-lags (real-lags-choice opts)})))))
+                                            (series-opts opts {:real-lags (real-lags-choice opts)}))))))
     ;; last: its gauges wrap whatever gauges the earlier steps left
     (with-aftermath-gauges (aftermath-gauges-choice opts ks) cats (some-> (:gauge-std opts) keyword))
     (#(if-let [gks (global-gauges-choice opts ks)]
@@ -1765,7 +1777,7 @@
           (let [clock (year-decay-clock-choice opts)
                 [annual db] (when (= :end clock)
                               [(es/read-annual)
-                               (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv"))])]
+                               (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts {}))])]
             (into {} (for [k yks :let [d (year-decay-fn clock k cats annual db)]]
                        [k (case (year-decay-net-choice opts)
                             :none d
@@ -1774,12 +1786,12 @@
         %))
     (#(if-let [eks (year-events-choice opts ks)]
         (with-year-events % eks (es/violence-row (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                                                 {:real-lags (real-lags-choice opts)}))
+                                                                 (series-opts opts {:real-lags (real-lags-choice opts)})))
           (some-> (:gauge-std opts) keyword))
         %))
     (#(if-let [dks (direction-gauges-choice opts ks)]
         (let [[names row] (nm/direction (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                                        {:real-lags (real-lags-choice opts)}))]
+                                                        (series-opts opts {:real-lags (real-lags-choice opts)})))]
           (reduce (fn [acc [k sc]] (update acc k yg/with-scale-group sc row (count names) :direction names
                                            (some-> (:gauge-std opts) keyword) {:every 1 :min-periods 20}))
                   % (for [k dks sc (direction-at-choice opts)] [k sc])))
@@ -1799,14 +1811,14 @@
         parents (parents-of graph ks)
         warn (when ews
                (warnings (read-string (slurp ews))
-                         (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") {:real-lags (real-lags-choice opts)})
+                         (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts {:real-lags (real-lags-choice opts)}))
                          (set (filter #(= 3 (count %)) (mapcat (comp keys :from) (vals cats))))))
         chosen (when states
                  (states-of (read-string (slurp states)) (set (filter #(= 3 (count %)) (mapcat (comp keys :from) (vals cats))))))
         fresh (fresh-kinds (:fresh-frailty opts) ks cats)
         ;; --next-quarter true (bnm-56c.38): the scale's catalogues and kinds
         nq-cats (when (next-quarter-choice opts)
-                  (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") {:real-lags (real-lags-choice opts)})]
+                  (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts {:real-lags (real-lags-choice opts)}))]
                     (nq-catalogues cats {:food #(get (ee/with-monthly-food % db) "food_price_shock")
                                          :growth #(ee/quarterly-growth % db)
                                          :at-risk (:at-risk opts) :db db

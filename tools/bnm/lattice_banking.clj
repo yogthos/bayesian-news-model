@@ -1112,20 +1112,22 @@
   ([end known-run] (build end known-run {}))
   ([end known-run {:keys [catalogue-through leak-fixes gauge-std real-lags dated-credit banking-gauges wide-credit wdi-editions banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans pit-sources pit-releases availability]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
-        db (nm/load-series "data/slow/series.tsv" variables
-                           (cond-> {:real-lags real-lags :pit-sources pit-sources} wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))))
+        ;; load-series' dating for every read of series.tsv here; under
+        ;; --availability pit every point-in-time rule (bnm-7yg.8.3.6)
+        sopts (fn [extra] (cond-> (merge {:real-lags real-lags :pit-sources pit-sources} extra)
+                            wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))
+                            (= :pit availability) (merge (nm/pit-series-opts))))
+        db (nm/load-series "data/slow/series.tsv" variables (sopts {}))
         jst-rows (mh/read-jst "data/raw/slow/jst/jst.csv")
         ;; --long-baseline N: the level stretches against N years (at least 10)
         win (when long-baseline [long-baseline 10])
         ;; --credit-denominator smooth (bnm-5lr): real growth and inflation, as published
         gdb (when (or (= :smooth credit-denominator) recession-hold)
               (nm/load-series "data/slow/series.tsv" variables
-                              (cond-> {:real-lags real-lags :pit-sources pit-sources :vars #{"economy/gdp_growth" "economy/inflation"}}
-                                wdi-editions (assoc :wdi-editions (nm/read-wdi-editions)))))
+                              (sopts {:vars #{"economy/gdp_growth" "economy/inflation"}})))
         gdp (when (= :smooth credit-denominator)
               (let [gdb (nm/load-series "data/slow/series.tsv" variables
-                                        (cond-> {:real-lags real-lags :pit-sources pit-sources :vars #{"economy/gdp_growth" "economy/inflation"}}
-                                          wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))))]
+                                        (sopts {:vars #{"economy/gdp_growth" "economy/inflation"}}))]
                 (into {} (for [u (map :iso jst-rows)]
                            [u {:growth (some-> (gdb [u "economy/gdp_growth"]) q4-annual)
                                :inflation (some-> (gdb [u "economy/inflation"]) q4-annual)}]))))
@@ -1162,8 +1164,7 @@
            ;; --theory-world (bnm-5lr): the world signals' series, read as the rest are
            :world-db (when (= :all theory-world)
                        (nm/load-series "data/slow/series.tsv" variables
-                                       (cond-> {:real-lags real-lags :pit-sources pit-sources :vars (set (map (comp :var second) theory-world-signals))}
-                                         wdi-editions (assoc :wdi-editions (nm/read-wdi-editions)))))
+                                       (sopts {:vars (set (map (comp :var second) theory-world-signals))})))
            :panel (set (map :iso jst-rows))
            ;; --recession-hold (bnm-5lr): real growth, as published
            :recession-mode recession-hold
@@ -1172,8 +1173,7 @@
            ;; --banking-coverage (bnm-7bh): its series alone, read as the rest are
            :coverage-db (when banking-coverage
                           (nm/load-series "data/slow/series.tsv" variables
-                                          (cond-> {:real-lags real-lags :pit-sources pit-sources :vars coverage-vars}
-                                            wdi-editions (assoc :wdi-editions (nm/read-wdi-editions)))))}))))
+                                          (sopts {:vars coverage-vars})))}))))
 
 (defn -main [& args]
   (let [{:keys [out end without coupling known without-at downscale pool uncertainty]} (into {} (for [[k v] (partition 2 args)] [(keyword (subs k 2)) v]))
