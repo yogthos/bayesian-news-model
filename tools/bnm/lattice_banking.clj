@@ -30,6 +30,7 @@
   model lattice), forecasts.tsv (every node), and weights.tsv (each node's model
   averaging weights by year)."
   (:require [bnm.geo :as geo]
+            [bnm.known :as kn]
             [bnm.stocks]
             [bnm.lattice :as lt]
             [bnm.macrohistory :as mh]
@@ -634,6 +635,18 @@
    ;; ones, and the twin crises' path (docs/ANATOMY.md)
    :currency-crises3 :currency-crises10])
 
+(def extended-sources
+  "The source of each `extended-names` dimension held only as one later
+  file (resources/bnm/first-public.tsv), masked before it was public under
+  --backcast exclude; PWT, credit and exchange rates are dated otherwise."
+  (merge (zipmap [:household-credit :business-credit :loans-to-deposits :noncore :rent-yield :dividend-yield :fiscal-balance] (repeat "jst"))
+         (zipmap [:bank-return3 :nonfin-return3 :bank-crashes10] (repeat "bvx"))
+         (zipmap [:unproductive-credit :unproductive-credit3] (repeat "mv"))
+         (zipmap [:profit-rate :profit-rate3] (repeat "epwt"))
+         (zipmap [:top10-income :bottom50-income :top1-wealth] (repeat "wid"))
+         (zipmap [:household-debt :corporate-debt :public-debt-wide] (repeat "gdd"))
+         (zipmap [:distress :distress3] (repeat "romer"))))
+
 (defn by-data-year
   "{year value} of series `v` of unit `u` in `db`, each year's last
   observation (a quarterly series' fourth), every period when `t` is nil,
@@ -764,6 +777,18 @@
        :growth-3y {:credit (get-in d [:growth :credit]) :house (get-in d [:growth :house])}
        :specific-long (assoc (select-keys (:long d) bis-dimensions) :credit-gap-z (get-in d [:gap :credit-gap-z]))})))
 
+(def year-raw-names
+  "`year-raw`'s dimensions, in order: the Macrohistory row's, the known
+  history, the three-year growth, the extended dimensions."
+  (vec (concat year-specific year-invariants year-process year-stabilizers
+               [:history-since :history10 :history30] [:growth-credit :growth-house] extended-names)))
+
+(def year-raw-sources
+  "Each `year-raw-names` dimension's backcast source: the Macrohistory
+  panel's, `extended-sources`; the history is the catalogue's."
+  (merge (zipmap (concat year-specific year-invariants year-process year-stabilizers [:growth-credit :growth-house]) (repeat "jst"))
+         extended-sources))
+
 (defn- year-raw
   "The year node's raw gauges for a country at origin t, from its
   Macrohistory row and extended dimensions of the year before (published
@@ -878,7 +903,7 @@
 
 (defn spec
   "The lattice spec for banking crises."
-  [{:keys [db wc jst ext cat units end regimes known quarterly gauge-std dated-credit banking-gauges coverage-db theory-offset theory-world theory-outside-panel world-db panel recession-growth recession-mode contagion pit-sources]}]
+  [{:keys [db wc jst ext cat units end regimes known quarterly gauge-std dated-credit banking-gauges coverage-db theory-offset theory-world theory-outside-panel world-db panel recession-growth recession-mode contagion pit-sources first-public]}]
   (let [[_ fin] (nm/financial db wc)
         ;; --banking-gauges (bnm-cpv): the world's leading gauges after the
         ;; year node's own columns
@@ -896,6 +921,8 @@
         raw {:quarter-lead (fn [u t] (into (vec (fin u t)) (valuation u t)))
              :quarter-w2 (fn [u t] (into (vec (fin u t)) (valuation u t)))
              :year (cond->> (fn [u t] (year-raw jst ext cat u t {:dated-credit dated-credit}))
+                     ;; --backcast exclude (bnm-7yg.8.3.6): sources not yet public read as nothing
+                     first-public (#(fn [u t] (kn/mask-backcast year-raw-names year-raw-sources first-public t (% u t))))
                      lead (#(fn [u t] (into (% u t) (lead u t))))
                      ;; --banking-coverage (bnm-7bh): the declared signals after the node's own
                      coverage-db (#(with-coverage % (:row (sg/assemble coverage-db coverage-decls)))))
@@ -1110,7 +1137,7 @@
   `coverage-decls` at the year node; :banking-spans, each crisis busy to its
   end (`spans-path`, bnm-suj)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [catalogue-through leak-fixes gauge-std real-lags dated-credit banking-gauges wide-credit wdi-editions banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans pit-sources pit-releases availability]}]
+  ([end known-run {:keys [catalogue-through leak-fixes gauge-std real-lags dated-credit banking-gauges wide-credit wdi-editions banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans pit-sources pit-releases availability backcast]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         ;; load-series' dating for every read of series.tsv here; under
         ;; --availability pit every point-in-time rule (bnm-7yg.8.3.6)
@@ -1154,6 +1181,7 @@
     (spec {:db db :wc wc :jst jst :ext ext :cat cat :units units :end end :regimes (mh/read-regimes)
            :known (read-known known-run) :quarterly (read-quarterly) :gauge-std gauge-std :dated-credit dated
            :pit-sources pit-sources
+           :first-public (when (= :exclude backcast) (kn/read-first-public))
            :banking-gauges banking-gauges
            :theory-offset theory-offset
            :theory-world theory-world

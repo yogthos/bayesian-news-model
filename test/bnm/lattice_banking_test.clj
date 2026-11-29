@@ -1,6 +1,7 @@
 (ns bnm.lattice-banking-test
   (:require [bnm.lattice-banking :as lb]
             [bnm.releases]
+            [bnm.known]
             [bnm.stocks :as sk]
             [clojure.test :refer [deftest is testing]]))
 
@@ -215,3 +216,10 @@
     (testing "by-data-year as of t drops what was not out"
       (is (= #{2000} (set (keys (lb/by-data-year db "A" "finance/credit_gdp" (+ (q4 2000) 6))))))
       (is (empty? (lb/by-data-year db "A" "finance/credit_gdp" (+ (q4 2000) 5)))))))
+
+(deftest the-year-row's-names-cover-its-backcast-sources
+  ;; :loans-to-deposits is both a stabilizer and an extended dimension, JST's both times
+  (is (= [:loans-to-deposits] (for [[n c] (frequencies lb/year-raw-names) :when (> c 1)] n)))
+  (is (every? (set lb/year-raw-names) (keys lb/year-raw-sources)))
+  (is (= #{"jst" "bvx" "mv" "epwt" "wid" "gdd" "romer"} (set (vals lb/year-raw-sources))))
+  (is (every? (set (keys (bnm.known/read-first-public))) (vals lb/year-raw-sources)) "every source has a date"))

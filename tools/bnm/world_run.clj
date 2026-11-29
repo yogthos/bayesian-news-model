@@ -1169,6 +1169,19 @@
   [opts]
   (if (= "pit" (:availability opts)) :pit :legacy))
 
+(defn backcast-choice
+  "--backcast allow|exclude (bnm-7yg.8.3.6): under --availability pit, a
+  source held only as one later file (resources/bnm/first-public.tsv) read
+  before it was public (:allow, the default) or masked (:exclude); refused
+  without --availability pit."
+  [opts]
+  (let [v (:backcast opts)]
+    (when (and v (not (#{"allow" "exclude"} v)))
+      (throw (ex-info (str "bnm.world-run: --backcast takes allow or exclude, not " v) {})))
+    (when (and (= "exclude" v) (not= :pit (availability-choice opts)))
+      (throw (ex-info "bnm.world-run: --backcast exclude needs --availability pit" {})))
+    (if (= "exclude" v) :exclude :allow)))
+
 (defn series-opts
   "load-series' options for a reader of data/slow/series.tsv given its own
   `base`: as given under :legacy; under --availability pit every
@@ -1728,6 +1741,7 @@
    :pit-sources (pit-sources-choice opts)
    :pit-releases (pit-releases-choice opts)
    :availability (availability-choice opts)
+   :backcast (backcast-choice opts)
    :lead-delay (lead-delay-choice opts)})
 
 (defn pipeline-specs

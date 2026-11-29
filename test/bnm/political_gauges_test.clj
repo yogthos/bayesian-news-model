@@ -155,3 +155,9 @@
         as-of (pg/year-row annual wdi "AAA" 1990 {:releases rels :urban-log true :as-of true})]
     (is (nil? (nth legacy (ix :urban-growth5))) "legacy: NMC chosen, nothing published")
     (is (< (Math/abs (- (nth as-of (ix :urban-growth5)) (Math/log 1.1))) 1e-12) "as of: WDI")))
+
+(deftest the-year-row's-backcast-sources
+  (is (= (count pg/year-names) (count (pg/year-row {} (fn [_ _ _] nil) "AAA" 2000))) "a row as wide as its names")
+  (is (every? (set pg/year-names) (keys pg/year-sources)))
+  (is (= "vdem" (pg/year-sources :assembly)))
+  (is (nil? (pg/year-sources :log-gdppc)) "Maddison is dated by its releases"))

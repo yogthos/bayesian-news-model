@@ -103,3 +103,25 @@
   [p a last download cap]
   (let [d (- (long download) (long last))]
     (if (> d (+ (- (long a) (long p)) (long cap))) a (max (long a) (+ (long p) d)))))
+
+(defn read-first-public
+  "{source month} from resources/bnm/first-public.tsv: when a source held
+  only as one later file first became public; every value of it read
+  before then is a backcast."
+  ([] (read-first-public (io/resource "bnm/first-public.tsv")))
+  ([src]
+   (with-open [r (io/reader src)]
+     (into {} (for [l (rest (line-seq r)) :let [[s m] (str/split l #"\t")]]
+                [s (+ (* 12 (parse-long (subs m 0 4))) (dec (parse-long (subs m 5 7))))])))))
+
+(defn mask-backcast
+  "`row` (values in `names` order) with every value whose source (`sources`,
+  {name source}) was not yet public at month `t` (`first-public`, {source
+  month}) read as nothing: --backcast exclude."
+  [names sources first-public t row]
+  (when-not (= (count names) (count row))
+    (throw (ex-info "bnm.known: a row masked against names of another width" {:names (count names) :row (count row)})))
+  (if (empty? first-public)
+    row
+    (mapv (fn [n x] (let [m (some-> (sources n) first-public)] (when-not (and m (< (long t) (long m))) x)))
+          names row)))

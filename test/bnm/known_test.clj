@@ -60,3 +60,20 @@
     (is (every? :held (butlast (rs "nmc"))))
     (is (every? (comp nil? :units) (rs "maddison")) "a blank units column: every unit")
     (is (= 2016 (kn/published rs "nmc" "USA" (m 2027 1))))))
+
+(deftest a-backcast-column-reads-nothing-before-its-source-was-public
+  (let [fp {"vdem" (m 2016 1) "wid" (m 2017 1)}
+        names [:polyarchy :growth :top10]
+        sources {:polyarchy "vdem" :top10 "wid"}]
+    (is (= [nil 2.0 nil] (kn/mask-backcast names sources fp (m 2010 12) [1.0 2.0 3.0])))
+    (is (= [1.0 2.0 nil] (kn/mask-backcast names sources fp (m 2016 6) [1.0 2.0 3.0])))
+    (is (= [1.0 2.0 3.0] (kn/mask-backcast names sources fp (m 2017 1) [1.0 2.0 3.0])))
+    (is (= [1.0 2.0 3.0] (kn/mask-backcast names sources nil (m 2010 1) [1.0 2.0 3.0])) "no table: nothing masked")))
+
+(deftest the-first-public-table-reads
+  (let [fp (kn/read-first-public)]
+    (is (= (m 2016 1) (fp "vdem")))
+    (is (= (m 2016 10) (fp "jst")))))
+
+(deftest a-mask-refuses-a-row-of-another-width
+  (is (thrown? Exception (kn/mask-backcast [:a :b] {} {"x" 1} 0 [1.0]))))

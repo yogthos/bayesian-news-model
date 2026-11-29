@@ -89,6 +89,14 @@
    ;; austerity as Ponticelli & Voth measure it (data/derived/fiscal.csv)
    :spending-growth :balance-change])
 
+(def year-sources
+  "The backcast source of each `year-names` dimension held only as one later
+  file (resources/bnm/first-public.tsv; --backcast exclude): V-Dem's, WID's
+  and the Global Macro Database's fiscal series. Maddison, NMC and WDI are
+  dated by their releases and editions."
+  (merge (zipmap (take 14 year-names) (repeat "vdem"))
+         {:top10 "wid" :bottom50 "wid" :spending-growth "gmd" :balance-change "gmd"}))
+
 (defn- change [ys y k] (when-let [a (get ys y)] (when-let [b (get ys (- y k))] (- a b))))
 (defn- lg [x] (when (and x (pos? x)) (Math/log x)))
 (defn- slog [x] (when x (* (Math/signum (double x)) (Math/log1p (Math/abs (double x))))))

@@ -326,3 +326,9 @@
     (is (true? (:pit-sources o)))
     (is (map? (:wdi-editions o)))
     (is (contains? (:ragged o) "BIS"))))
+
+(deftest backcast-choice-masks-only-under-pit
+  (is (= :allow (wr/backcast-choice (wr/options ["--availability" "pit"]))))
+  (is (= :exclude (wr/backcast-choice (wr/options ["--availability" "pit" "--backcast" "exclude"]))))
+  (is (thrown-with-msg? Exception #"needs --availability pit" (wr/backcast-choice (wr/options ["--backcast" "exclude"]))))
+  (is (thrown-with-msg? Exception #"allow or exclude" (wr/backcast-choice (wr/options ["--backcast" "x"])))))
