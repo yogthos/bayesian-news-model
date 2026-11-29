@@ -5231,3 +5231,11 @@ Not fixed, and why (each stays on the record):
   - Banking Brier -0.00025 [-0.00050, -0.00000].
   - The rest are within their intervals.
 - Read: with the bug fixed, the point-in-time fixes cost about 8% of the base's measured skill. Growth collapses (Maddison before its first release) and market crashes carry most of it. t176-pit is the reported shadow in the 2027-Q1 issue. No adoption follows; the user decides.
+
+### The availability layer (bnm-7yg.8.3.6, registered 29 November 2026, before any code)
+
+Design and audit in docs/AVAILABILITY.md; the user chose to fetch old vintages (option B). Registered now:
+- A0, golden check: a tool builds the t168-sov-boc command's specs (pipeline-specs, no learning) and hashes every lattice-boundary input, each kind's `:gauges`, `:target`, `:offset`, `:exposure` and `:resolutions`, per kind, scale and origin, in run order. Two builds on the same commit must hash identically, or the golden is not usable and that is reported. The hashes are kept under data/runs/golden/.
+- A1, refactor gate: each reader ported to the `known-at` view must leave the golden unchanged under the `:legacy` setting. A change in any hash fails the port; no exception is made for a "harmless" difference.
+- Bug fixes found by the audit go behind the new setting, test-first, and do not change `:legacy`.
+- A4, the run on the new layer, is registered separately with its name and reading before it runs. Nothing is adopted; the user decides.
