@@ -1,5 +1,6 @@
 (ns bnm.political-gauges-test
   (:require [bnm.political-gauges :as pg]
+            [bnm.known]
             [bnm.releases]
             [clojure.test :refer [deftest is testing]]))
 
@@ -161,3 +162,19 @@
   (is (every? (set pg/year-names) (keys pg/year-sources)))
   (is (= "vdem" (pg/year-sources :assembly)))
   (is (nil? (pg/year-sources :log-gdppc)) "Maddison is dated by its releases"))
+
+(deftest year-row-reads-maddison-as-of-its-editions
+  ;; bnm-7yg.8.3.6: under :vintages the row reads the newest edition
+  ;; published by the origin that holds the country, one edition at a time;
+  ;; a country no edition held yet reads nothing
+  (let [mi (fn [y mo] (+ (* 12 y) (dec mo)))
+        ed (bnm.known/vintages
+            [{:vintage "1995" :published (mi 1995 12) :rows {"AAA" {1988 100.0 1989 110.0 1990 121.0 1991 133.1 1992 146.41}}}
+             {:vintage "2001" :published (mi 2001 12) :rows {"AAA" {1995 200.0 1996 210.0 1997 220.0 1998 230.0} "BBB" {1997 5.0 1998 6.0}}}])
+        ix (zipmap pg/year-names (range))
+        row (fn [iso y] (pg/year-row {} (fn [_ _ _] nil) iso y {:vintages {"mad_gdppc" ed} :as-of true :origin-year (inc y)}))]
+    (is (< (Math/abs (- (nth (row "AAA" 1996) (ix :log-gdppc)) (Math/log 146.41))) 1e-12)
+        "Dec 1997: the 1995 edition, its last year 1992")
+    (is (< (Math/abs (- (nth (row "AAA" 1996) (ix :growth3)) (- (Math/log 146.41) (Math/log 110.0)))) 1e-12))
+    (is (nil? (nth (row "BBB" 1996) (ix :log-gdppc))) "BBB in no edition before 2001")
+    (is (< (Math/abs (- (nth (row "BBB" 2001) (ix :log-gdppc)) (Math/log 6.0))) 1e-12) "Dec 2002: the 2001 edition")))

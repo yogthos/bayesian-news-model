@@ -138,19 +138,25 @@
   (--availability pit): urban growth from NMC as published, else WDI.
   Without them, the base's reading."
   ([annual wdi iso y] (year-row annual wdi iso y {}))
-  ([annual wdi iso y {:keys [releases origin-year urban-log fresh as-of]}]
+  ([annual wdi iso y {:keys [releases origin-year urban-log fresh as-of vintages]}]
   (let [v (fn [k] (get-in annual [k iso y]))
-        vy (fn [k] (by-year annual k iso))
         p (dec y)
         origin (+ 11 (* 12 (or origin-year (inc y))))
+        ;; :vintages {var store} (bnm-7yg.8.3.6, --availability pit): a
+        ;; variable read from the newest edition published by the origin that
+        ;; holds the country (bnm.known/as-of), nothing when none does
+        vy (fn [k] (if-let [st (get vintages k)]
+                     (or (:series (kn/as-of st iso origin)) {})
+                     (by-year annual k iso)))
+        newest (fn [k] (when-let [ys (seq (keys (vy k)))] (min (long p) (long (apply max ys)))))
         ;; Maddison's and NMC's read year: the offset's, or the latest published
         ;; :as-of: bnm.known's releases, per unit (a release covering others
         ;; publishes nothing here), strict
         ry (fn [src] (cond (and releases as-of) (kn/read-year releases src iso origin p)
                            releases (rel/read-year releases src origin p)
                            :else p))
-        pm (ry "maddison")
-        pn (ry "nmc")
+        pm (if (get vintages "mad_gdppc") (newest "mad_gdppc") (ry "maddison"))
+        pn (if (get vintages "nmc_tpop") (newest "nmc_tpop") (ry "nmc"))
         gdppc (update-vals (vy "mad_gdppc") lg)
         pop (update-vals (vy "mad_pop") lg)
         ;; --fresh-inputs: each carried on by WDI past Maddison's read year
