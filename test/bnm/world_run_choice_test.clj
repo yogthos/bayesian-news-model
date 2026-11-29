@@ -124,7 +124,11 @@
          (refusal wr/theory-decay-choice {:theory-decay "war_onset" :kind-theory "coup"})))
   (is (= ["bnm.world-run: --theory-decay: no stocks declared for war_onset" {:kind "war_onset"}]
          (refusal wr/theory-decay-choice {:theory-decay "war_onset" :kind-theory "war_onset"})))
-  (let [d (wr/onset-decay {"A" (sorted-set 100 200)} 18)]
+  (let [d (wr/onset-decay {:onsets {"A" (sorted-set 100)} :release {:month 9} :known-lag 18})]
+    ;; bnm-7yg.8.3.6: a catalogue published once a year is known at its release
+    (is (= 0.0 (d "A" 116)) "the onset at 100 (year 8) released in October of year 9, month 117")
+    (is (< (Math/abs (- (Math/pow 0.5 (/ 17 48.0)) (d "A" 117))) 1e-12) "known at the release, not at 118"))
+  (let [d (wr/onset-decay {:onsets {"A" (sorted-set 100 200)} :known-lag 18})]
     (is (= 0.0 (d "A" 117)) "the onset at 100 known at 118")
     (is (< (Math/abs (- (Math/pow 0.5 (/ 18 48.0)) (d "A" 118))) 1e-12) "time since the onset, once known")
     (is (< (Math/abs (- 0.5 (d "A" 148))) 1e-12) "halved 48 months after the onset")

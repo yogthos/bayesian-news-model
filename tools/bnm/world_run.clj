@@ -1460,13 +1460,17 @@
 
 (defn onset-decay
   "(fn [unit origin]) -> 2^(-(t - m)/48) for the country's latest onset m
-  known at t (m + `lag` <= t, `lag` the catalogue's :known-lag), 0 with
-  none known: time since the onset, read only once the onset is published."
-  [onsets lag]
-  (fn [u t]
-    (if-let [m (some->> (get onsets u) (filter #(<= (+ % lag) t)) seq (apply max))]
-      (Math/pow 0.5 (/ (- t m) decay-half-months))
-      0.0)))
+  of catalogue `cat` known at t, 0 with none known: time since the onset,
+  read only once the onset is published. Known at the catalogue's yearly
+  :release when it has one (bnm.lattice-banking/known-month, bnm-7yg.8.3.6:
+  the :release was ignored here), else :known-lag (0 without) after it."
+  [cat]
+  (let [onsets (:onsets cat)
+        known (if (:release cat) #(lb/known-month cat %) #(+ % (:known-lag cat 0)))]
+    (fn [u t]
+      (if-let [m (some->> (get onsets u) (filter #(<= (known %) t)) seq (apply max))]
+        (Math/pow 0.5 (/ (- t m) decay-half-months))
+        0.0))))
 
 (def year-decay-stocks
   "docs/AFTERMATH-STOCKS.md, fixed before any run: each kind's year-node
@@ -1535,7 +1539,7 @@
   [clock k cats annual db]
   (let [cat (cats k)]
     (case clock
-      :onset (onset-decay (:onsets cat) (:known-lag cat 0))
+      :onset (onset-decay cat)
       :end (es/end-decay (es/marks k annual db cat) decay-half-months))))
 
 (defn year-decay-net-choice
@@ -1709,7 +1713,7 @@
         (kt/with-kind-theory % ks (theory-db (kt/vars ks) (theory-dating opts))
                             (kind-theory-add opts) (impute-choice opts) (shapes-choice opts) (raw-prior-choice opts)
                             (into {} (for [k (theory-decay-choice opts)]
-                                       [k (onset-decay (:onsets (cats k)) (:known-lag (cats k) 0))]))
+                                       [k (onset-decay (cats k))]))
                             (theory-decay-precision-choice opts) (theory-decay-level-choice opts)
                             {:signed (theory-signs-choice opts) :half-lives (theory-half-life-choice opts)
                              :levels (theory-half-life-level-choice opts)})
