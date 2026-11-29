@@ -349,8 +349,8 @@ for this file.
 | t172-rel | 2026-11-28 | t168-sov-boc plus `--pit-releases true` (single-option diagnosis of t169-pit) | growth (13 run) | growth -0.0210 [-0.0386, -0.0039]: implicated; no bug, Maddison/NMC nothing before first release | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
 | t173-cal | 2026-11-28 | t168-sov-boc plus `--pit-calendar true` (single-option diagnosis of t169-pit) | growth (13 run) | growth -0.0001; pooled 0.0000 | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
 | t174-known | 2026-11-28 | t168-sov-boc plus `--known r8-pit` (single-option diagnosis of t169-pit) | growth (13 run) | growth 0.0000; pooled +0.0001 | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
-| t175-wdi | 2026-11-29 | t170-wdi on the fixed code (999d67e) | growth (13 run) | (pending) | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
-| t176-pit | 2026-11-29 | t169-pit's command on the fixed code (999d67e); replaces t169-pit as the shadow | 13 | (pending) | user's | Point-in-time audit R0.3 (bnm-7yg.8.3) |
+| t175-wdi | 2026-11-29 | t170-wdi on the fixed code (999d67e) | growth (13 run) | growth +0.0015 [-0.0024, +0.0062]: fix removes the loss | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
+| t176-pit | 2026-11-29 | t169-pit's command on the fixed code (999d67e); replaces t169-pit as the shadow | 13 | fold rule fails (2003-06): pooled log -0.0033 [-0.0062, -0.0009], log skill vs clim +0.0412 to +0.0378; growth -0.019 (Maddison before release), market -0.020, coup +0.004 | user's | Point-in-time audit R0.3 (bnm-7yg.8.3) |
 
 ### Registered and not run
 

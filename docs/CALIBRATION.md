@@ -5219,3 +5219,15 @@ Not fixed, and why (each stays on the record):
 - t172 is not a bug: under --pit-releases Maddison and NMC read as nothing before their first tabulated releases (December 1995 and April 1993), so training rows up to 1995 lose growth3, log GDP per head and the soldier gauges. That is what the option was registered to do. resources/bnm/releases.tsv starts Maddison at 1995 and errs stale; earlier Maddison books (1982, 1989) are not tabulated, since their dates and coverage have not been checked.
 
 **Runs t175-wdi and t176-pit (registered 29 November 2026, before either run, on 999d67e).** t175-wdi: t170-wdi's command (t168-sov-boc plus `--wdi-editions true`) on the fixed code. t176-pit: t169-pit's command on the fixed code. Run in that order, one at a time. Read: t175-wdi as t170 (growth collapse log against t168-sov-boc and the pooled total). t176-pit as t169-pit was registered (the fold rule as amended 18 and 20 November, alerts, AUC, the scorecard and rank-0 tables against t168-sov-boc). It replaces t169-pit as the point-in-time shadow. No adoption follows; the user decides.
+
+**t175-wdi and t176-pit results (29 November 2026; logs data/runs/logs/t175-wdi-score.txt, t176-pit-{score,folds,alerts,scorecard,rank0}.txt).**
+- t175-wdi: growth collapse log +0.00153 [-0.00236, +0.00618] against t168-sov-boc, against t170-wdi's -0.03149. The fix removes --wdi-editions' loss. Pooled log -0.00163 [-0.00552, +0.00135].
+- t176-pit against t168-sov-boc: pooled Brier -0.00046 [-0.00132, +0.00033], log -0.00326 [-0.00619, -0.00088] (t169-pit: -0.00121 and -0.00600). Log skill against climatology +0.0412 to +0.0378 (about 8%; t169-pit about 15%). Pooled AUC 0.760 to 0.748, within-origin 0.749 to 0.741. Alert cost 0.260 to 0.264, dcost -0.0033 [-0.0116, +0.0054].
+- Fold rule as amended 18 and 20 November: fail. The 2003-06 fold loses (log -0.00547 [-0.00958, -0.00207]). Dominance cannot override, since pooled Brier, alert cost and AUC all fall.
+- By kind:
+  - growth_collapse log -0.01915 [-0.03534, -0.00360]. About t172-rel's -0.021: what remains is --pit-releases' honest cost. AUC 0.643 to 0.545, log skill against climatology +0.0418 to +0.0227, alert cost 0.382 to 0.385.
+  - market_crash -0.01993 [-0.04816, +0.00564].
+  - coup +0.00403 [+0.00202, +0.00658].
+  - Banking Brier -0.00025 [-0.00050, -0.00000].
+  - The rest are within their intervals.
+- Read: with the bug fixed, the point-in-time fixes cost about 8% of the base's measured skill. Growth collapses (Maddison before its first release) and market crashes carry most of it. t176-pit is the reported shadow in the 2027-Q1 issue. No adoption follows; the user decides.
