@@ -253,11 +253,9 @@
 
 (defn read-event-sets
   "data/slow/events.tsv as bnm.onset/event-sets: each onset's earliest
-  quarter, every quarter it could be, and the quarter it became known;
-  with :release-known, known no earlier than the source's release
-  (`release-known`)."
-  ([path] (read-event-sets path {}))
-  ([path opts]
+  quarter, every quarter it could be, and the quarter it became known, no
+  earlier than the source's release (`release-known`)."
+  [path]
    (let [q #(quot (long %) 3)
          m st/month-of]
      (with-open [r (io/reader path)]
@@ -265,7 +263,7 @@
                            :let [[kind unit date _ latest known] (str/split line #"\t" -1)
                                  k (m (or known date))]]
                        [kind unit (q (m date)) (q (m (or latest date)))
-                        (q (if (:release-known opts) (release-known kind (m date) k) k))]))))))
+                        (q (release-known kind (m date) k))])))))
 
 (defn read-events [path]
   (with-open [r (io/reader path)]
@@ -829,12 +827,13 @@
 
 (defn- f3 [x] (if x (format "%.3f" (double x)) "  -  "))
 
-(defn run-options
-  "PIT 1 (bnm-7yg.8.3.1): the event and series readers' options from the
-  CLI's --release-known and --real-lags (each off unless \"true\")."
-  [{:keys [release-known real-lags]}]
-  {:events {:release-known (= "true" release-known)}
-   :series {:real-lags (= "true" real-lags)}})
+(defn withdrawn-check
+  "Refuses --release-known and --real-lags (PIT 1, bnm-7yg.8.3.1): every
+  onset is known at its source's release and every series read at its
+  true publication without them (bnm-7yg.8.3.6, docs/AVAILABILITY.md)."
+  [opts]
+  (doseq [k [:release-known :real-lags] :when (get opts k)]
+    (throw (ex-info (str "bnm.onsets: --" (name k) " is withdrawn: every input is read as published (docs/AVAILABILITY.md)") {}))))
 
 (defn run [{:keys [name from rows kinds models groups delay threads] event-run :events :as opts}]
   (let [run-name (or name "onsets")
@@ -842,8 +841,8 @@
         score-from (first tune-years)
         dir (str "data/runs/" run-name)
         _ (io/make-parents (str dir "/x"))
-        pit (run-options opts)
-        event-sets (read-event-sets "data/slow/events.tsv" (:events pit))
+        _ (withdrawn-check opts)
+        event-sets (read-event-sets "data/slow/events.tsv")
         events (:onsets event-sets)
         coverage-q (read-coverage "data/slow/coverage.tsv")
         ;; base is always fitted: it is the reference for Brier skill
@@ -858,7 +857,7 @@
                           (write-rows (str dir "/rows.tsv") rows labels)
                           [rows labels]))
         all-units (set (map :unit rows))
-        db (nm/load-series "data/slow/series.tsv" variables (:series pit))
+        db (nm/load-series "data/slow/series.tsv" variables)
         months (distinct (map #(+ 2 (* 3 (:q %))) rows))
         [fl fv] (nm/vectorizer #(nm/financial db (nm/world-credit db all-units months)) (nm/presence :financial))
         [pl pv] (nm/vectorizer #(nm/political db) (nm/presence :political))

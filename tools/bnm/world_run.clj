@@ -4,6 +4,12 @@
   reading its parents along the graph's edges, all from before t; then the
   learned world run forward as an artificial system (bnm.world).
 
+  Every input is read as it was published at each origin, per source,
+  series, country, period and edition (docs/AVAILABILITY.md); --backcast
+  exclude also masks the sources held only as one later file before they
+  were public. The point-in-time switches before it are withdrawn
+  (`always-on`).
+
   Each kind is built as on its own (bnm.lattice-banking, bnm.lattice-
   political, which builds the economic kinds and market crashes too) with
   the trial 41 design (the quarters on their own gauges, their offset the
@@ -25,15 +31,11 @@
   --world-gate false for none), --world-extra noise|planted|false [--seed s]
   [--strength s] (the acceptance harness's extra world column; without
   --world-gauges, a group of its own),
-  --pwt-stale true (bnm-h8d), --lag-stale true (bnm-x6o: each slow
-  series read at its own publication lag, bnm.named/lag-stale),
   --gauge-std stable (bnm-9fg: the gauges' standardizer reads a flat
   history as no spread, not the cap),
   --catalogue-through true (Test 7),
   --year-delay n (bnm-pjg.6: the political and economic kinds' year rows
-  read n years later; banking's own table is not delayed), --leak-fixes
-  true (bnm-56c.23: Maddison, NMC and banking's PWT read by their
-  releases, resources/bnm/releases.tsv; urban growth in one unit),
+  read n years later; banking's own table is not delayed),
   --food-outcomes monthly (bnm-56c.30: food price shocks by month from
   FAOSTAT's monthly food inflation, known at its publication lag, nine
   months, not the annual catalogues' eighteen),
@@ -70,8 +72,7 @@
   --leading-priors true (with it: their coefficient priors from theory,
   bnm.lattice-political/leading-priors, docs/LEADING.md \"Priors\"),
   --leading-food2 true (bnm-5rn: with --leading, the second food set,
-  bnm.lattice-political/food2-sets), --real-lags true (bnm-a1e: every slow
-  series at its true publication, bnm.named/real-lags), --lead-std history
+  bnm.lattice-political/food2-sets), --lead-std history
   (bnm-11y: the leading gauges standardized against their own history),
   --at-risk catalogue (bnm-96j: a row is at risk only where its kind's
   catalogue rule could date an onset in the window, bnm.kinds/at-risk-rules:
@@ -340,8 +341,8 @@
 (defn build-specs
   "{kind spec} for `ks` to month `end`, the quarters' offset pooled with
   run `known`'s named model. opts (recursive step 2, each off by default):
-  :pwt-stale (bnm-h8d), :lag-stale (bnm-x6o), :gauge-std (bnm-9fg), :catalogue-through (Test 7; `cats` should carry
-  it too, `catalogues-through`), :leak-fixes (bnm-56c.23), :fresh-frailty
+  :gauge-std (bnm-9fg), :catalogue-through (Test 7; `cats` should carry
+  it too, `catalogues-through`), :fresh-frailty
   (a set of kinds given the frailty-only quarter scale, bnm-56c.35)."
   ([ks end cats] (build-specs ks end cats "r6-at"))
   ([ks end cats known] (build-specs ks end cats known {}))
@@ -504,14 +505,13 @@
   :world-gauges the column alone, as the year's :world-gauges group);
   :set, an EDN map merged into every spec (a nil value removes its key);
   :kind-set, an EDN map {kind map} merged after it into that kind's spec;
-  :real-lags, the series read at their true publication (bnm-a1e)."
-  [specs {:keys [world-gauges world-once world-extra seed strength real-lags] set-edn :set kind-set-edn :kind-set :as opts} end]
+  :backcast, --backcast's choice."
+  [specs {:keys [world-gauges world-once world-extra seed strength backcast] set-edn :set kind-set-edn :kind-set :as opts} end]
   (let [state (when world-gauges
                 (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                         (cond-> {:real-lags real-lags} (= :pit (:availability opts)) (merge (nm/pit-series-opts))
-                                           (= :exclude (:backcast opts)) (assoc :backcast-before (nm/backcast-before (st/read-variables "data/slow/variables.tsv")))))
+                                         (cond-> {} (= :exclude backcast) (assoc :backcast-before (nm/backcast-before (st/read-variables "data/slow/variables.tsv")))))
                       units (set (filter #(= 3 (count %)) (map first (keys db))))]
-                  (wg/load-state db units end {:real-lags real-lags})))
+                  (wg/load-state db units end)))
         exposure (when world-gauges (wg/exposure-from))
         merge-map (fn [sp m] (reduce-kv (fn [sp k v] (if (nil? v) (dissoc sp k) (assoc sp k v))) sp m))
         kind-sets (some-> kind-set-edn read-string)
@@ -727,13 +727,6 @@
   [opts]
   (flag-choice opts :banking-spans))
 
-(defn real-lags-choice
-  "--real-lags true (bnm-a1e): every slow series read at its true
-  publication date (bnm.named/real-lags), the IMF commodity prices two
-  months after their month, not series.tsv's one. Off by default."
-  [opts]
-  (flag-choice opts :real-lags))
-
 (defn long-baseline-choice
   "--long-baseline N (docs/TESTBED.md \"The baseline absorbs the boom\"):
   banking's level stretches against N years (at least 10) in place of ten,
@@ -947,18 +940,10 @@
               ks))))
 
 (defn theory-db-opts
-  "bnm.named/load-series' options for the theory table at `path`: the slow
-  table with its real lags; every table with `wdi-editions` when given
-  (PIT 2, bnm-7yg.8.3.2: WDI annual series and those built from them) and
-  with :pit-sources when set (PIT 3, bnm-7yg.8.3.3); :ragged under
-  --availability pit (bnm-7yg.8.3.6)."
-  [path vars {:keys [real-lags wdi-editions pit-sources ragged quotes backcast-before]}]
+  "bnm.named/load-series' options for the theory table at `path`: `vars`,
+  and :backcast-before under --backcast exclude."
+  [_path vars {:keys [backcast-before]}]
   (cond-> {:vars vars}
-    (= path "data/slow/series.tsv") (assoc :real-lags real-lags)
-    wdi-editions (assoc :wdi-editions wdi-editions)
-    pit-sources (assoc :pit-sources true)
-    ragged (assoc :ragged ragged)
-    quotes (assoc :quotes quotes)
     backcast-before (assoc :backcast-before backcast-before)))
 
 (defn- theory-db
@@ -1148,51 +1133,27 @@
       (throw (ex-info (str "bnm.world-run: --wide-credit " wide-credit " needs --dated-credit true") {})))
     on))
 
-(def pit-flags
-  "The point-in-time options --availability pit implies (PIT 2-5)."
-  [:wdi-editions :pit-sources :pit-calendar :pit-releases])
-
 (defn options
-  "The options of bnm.world-run `args`: {:out \"x\" ...}, values as given.
-  --availability pit (bnm-7yg.8.3.6, docs/AVAILABILITY.md) sets every
-  `pit-flags` option true; legacy (the default) leaves them as given."
+  "The options of bnm.world-run `args`: {:out \"x\" ...}, values as given."
   [args]
-  (let [o (cli/opts args)
-        a (:availability o)]
-    (when (and a (not (#{"legacy" "pit"} a)))
-      (throw (ex-info (str "bnm.world-run: --availability takes legacy or pit, not " a) {})))
-    (if (= "pit" a)
-      (do (doseq [k pit-flags :when (= "false" (get o k))]
-            (throw (ex-info (str "bnm.world-run: --" (name k) " false contradicts --availability pit") {})))
-          (merge o (zipmap pit-flags (repeat "true"))))
-      o)))
-
-(defn availability-choice
-  "--availability: :pit, the availability layer's fixes, or :legacy."
-  [opts]
-  (if (= "pit" (:availability opts)) :pit :legacy))
+  (cli/opts args))
 
 (defn backcast-choice
-  "--backcast allow|exclude (bnm-7yg.8.3.6): under --availability pit, a
-  source held only as one later file (resources/bnm/first-public.tsv) read
-  before it was public (:allow, the default) or masked (:exclude); refused
-  without --availability pit."
+  "--backcast allow|exclude (bnm-7yg.8.3.6): a source held only as one later
+  file (resources/bnm/first-public.tsv) read before it was public (:allow,
+  the default) or masked (:exclude)."
   [opts]
   (let [v (:backcast opts)]
     (when (and v (not (#{"allow" "exclude"} v)))
       (throw (ex-info (str "bnm.world-run: --backcast takes allow or exclude, not " v) {})))
-    (when (and (= "exclude" v) (not= :pit (availability-choice opts)))
-      (throw (ex-info "bnm.world-run: --backcast exclude needs --availability pit" {})))
     (if (= "exclude" v) :exclude :allow)))
 
 (defn series-opts
-  "load-series' options for a reader of data/slow/series.tsv given its own
-  `base`: as given under :legacy; under --availability pit every
-  point-in-time rule on top (bnm.named/pit-series-opts), so no reader of
-  the run is left on series.tsv's flat lags (bnm-7yg.8.3.6)."
-  [opts base]
-  (cond-> base
-    (= :pit (availability-choice opts)) (merge (nm/pit-series-opts))
+  "load-series' options for the run's readers of data/slow/series.tsv:
+  under --backcast exclude, the later compilations no earlier than public
+  (every other dating rule is load-series' own, docs/AVAILABILITY.md)."
+  [opts]
+  (cond-> {}
     (= :exclude (backcast-choice opts)) (assoc :backcast-before (nm/backcast-before (st/read-variables "data/slow/variables.tsv")))))
 
 (def release-calendars
@@ -1202,19 +1163,6 @@
   2020; docs/CALIBRATION.md), read at October."
   {"conflict_onset" {:month 9} "war_onset" {:month 9}})
 
-(defn release-calendar-choice
-  "--release-calendar kind,... (t150): the kinds among `ks` whose onsets
-  are known at their catalogue's release (`release-calendars`), not at
-  their :known-lag; nil when off."
-  [{v :release-calendar} ks]
-  (when v
-    (let [named (str/split v #",")]
-      (doseq [k named :when (not (release-calendars k))]
-        (throw (ex-info (str "bnm.world-run: --release-calendar: no calendar declared for " k) {:kind k})))
-      (when-let [bad (seq (remove (set ks) named))]
-        (throw (ex-info (str "bnm.world-run: --release-calendar names a kind not run: " (str/join "," bad)) {})))
-      named)))
-
 (defn with-release-calendar
   "`cats` with `release-calendars`' :release at `ks` (the inputs that read
   known onsets through bnm.lattice-banking/known-month: the own history,
@@ -1222,20 +1170,6 @@
   The targets stay known at the window's end plus :known-lag."
   [cats ks]
   (reduce (fn [acc k] (assoc-in acc [k :release] (release-calendars k))) cats ks))
-
-(defn pit-calendar-choice
-  "--pit-calendar true (PIT 4, bnm-7yg.8.3.4): banking onsets known 18
-  months on (the catalogue's convention, not 12), and the release calendar
-  carried to the labels, the aftermath kernels and the benchmarks (each
-  catalogue's :pit-calendar). Off by default."
-  [opts]
-  (flag-choice opts :pit-calendar))
-
-(defn with-pit-calendar
-  "`cats` under --pit-calendar."
-  [cats]
-  (cond-> (update-vals cats #(assoc % :pit-calendar true))
-    (cats lb/kind) (assoc-in [lb/kind :known-lag] 18)))
 
 (def edition-kinds
   "Catalogues dated from WDI's annual data (bnm.economic-events): a year's
@@ -1265,7 +1199,7 @@
   forward ledger scores an issue on its own command's."
   [opts]
   (let [cat-db (when (or (:food-outcomes opts) (:at-risk opts) (:growth-outcomes opts))
-                 (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts {:real-lags (real-lags-choice opts)})))]
+                 (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts)))]
     (cond-> (-> (food-outcomes (kinds/catalogues) cat-db (:food-outcomes opts))
                 ;; bnm-56c.38: the merge of growth-q left this out of run-catalogues
                 (growth-outcomes (:growth-outcomes opts) #(ee/quarterly-growth % cat-db))
@@ -1274,16 +1208,15 @@
                                                               (str "data/derived/sovereign-" % "-coverage.csv"))
                                           "sovereign_default"))
                 (fiscal-outcomes (:fiscal-outcomes opts)
-                                 #(ee/discretionary-fiscal % (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts {}))))
+                                 #(ee/discretionary-fiscal % (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts))))
                 (at-risk cat-db (:food-outcomes opts) (:at-risk opts) (:growth-outcomes opts)))
       (= "true" (:catalogue-through opts)) catalogues-through
       (banking-spans-choice opts) (update lb/kind lb/with-spans (lb/read-spans lb/spans-path))
-      (:release-calendar opts)
-      (#(with-release-calendar % (release-calendar-choice opts (keys %))))
-      (pit-calendar-choice opts) with-pit-calendar
-      (= :pit (availability-choice opts)) with-edition-floors
-      ;; after --pit-calendar, whose 18 months the editions' lag takes
-      (= :pit (availability-choice opts)) (with-banking-editions (= :allow (backcast-choice opts))))))
+      ;; every catalogue at its publication (docs/AVAILABILITY.md): the
+      ;; release calendars, the WDI editions, banking's editions
+      true (#(with-release-calendar % (filter % (keys release-calendars))))
+      true with-edition-floors
+      true (with-banking-editions (= :allow (backcast-choice opts))))))
 
 (defn fresh-inputs-choice
   "--fresh-inputs true: the political and economic kinds' year row reads
@@ -1295,38 +1228,10 @@
   [opts]
   (flag-choice opts :fresh-inputs))
 
-(defn wdi-editions-choice
-  "--wdi-editions true: every WDI annual series read no earlier than the
-  first WDI Database Archives edition holding its year (bnm.named/
-  load-series :wdi-editions): series.tsv's nine months ran a year ahead
-  of publication at the Dec 2003-04 origins. Off by default."
-  [opts]
-  (flag-choice opts :wdi-editions))
-
-(defn pit-sources-choice
-  "--pit-sources true (PIT 3, bnm-7yg.8.3.3): the BIS's quarterly series
-  read 6 months after the quarter, the Extended PWT no later than the PWT
-  it is built from, the OECD's house valuation two quarters back. Off by
-  default."
-  [opts]
-  (flag-choice opts :pit-sources))
-
-(defn pit-releases-choice
-  "--pit-releases true (PIT 5, bnm-7yg.8.3.5): a source with a release
-  table (Maddison, NMC, PWT) read as nothing before its first release, not
-  at the fixed offset. Off by default; it acts only with --leak-fixes."
-  [opts]
-  (flag-choice opts :pit-releases))
-
 (defn- theory-dating
   "The theory tables' dating options from the run's `opts`."
   [opts]
-  {:real-lags (real-lags-choice opts)
-   :wdi-editions (when (wdi-editions-choice opts) (nm/read-wdi-editions))
-   :pit-sources (pit-sources-choice opts)
-   :ragged (when (= :pit (availability-choice opts)) (nm/read-ragged))
-   :quotes (when (= :pit (availability-choice opts)) nm/quote-series)
-   :backcast-before (when (= :exclude (backcast-choice opts)) (nm/backcast-before (st/read-variables "data/slow/variables.tsv")))})
+  {:backcast-before (when (= :exclude (backcast-choice opts)) (nm/backcast-before (st/read-variables "data/slow/variables.tsv")))})
 
 (defn next-quarter-choice
   "--next-quarter true (bnm-56c.38, recursive step 4b): the issuing
@@ -1370,6 +1275,17 @@
   [nq ks]
   (set (filter #(and (not= % lb/kind) (some-> (nq %) sub-annual?)) ks)))
 
+(def always-on
+  "Point-in-time switches that are now the only reading (bnm-7yg.8.3.6,
+  docs/AVAILABILITY.md); passing one is refused."
+  [:leak-fixes :real-lags :pwt-stale :lag-stale :wdi-editions :pit-sources :pit-calendar :pit-releases
+   :release-calendar :availability])
+
+(def last-switched
+  "The last commit with the switches in `always-on`: t168-sov-boc and the
+  runs before it reproduce there."
+  "15daf44")
+
 (defn withdrawn-check
   "Refuses the withdrawn options: --aftermath and --aftermath-net (t130,
   t132) fit onset kernels beside the year node, from onsets before their
@@ -1378,7 +1294,10 @@
   t133). --aftermath-gauges replaces them."
   [opts]
   (doseq [flag [:aftermath :aftermath-net] :when (get opts flag)]
-    (throw (ex-info (str "bnm.world-run: --" (name flag) " is withdrawn: its kernels read onsets before their publication lag (docs/CALIBRATION.md t133); use --aftermath-gauges") {}))))
+    (throw (ex-info (str "bnm.world-run: --" (name flag) " is withdrawn: its kernels read onsets before their publication lag (docs/CALIBRATION.md t133); use --aftermath-gauges") {})))
+  (doseq [flag always-on :when (get opts flag)]
+    (throw (ex-info (str "bnm.world-run: --" (name flag) " is withdrawn: every input is read as published (docs/AVAILABILITY.md); "
+                         "the switch, and the readings without it, are in git at " last-switched) {}))))
 
 (defn catalogue-onsets
   "{kind {unit [month ...]}} of the run's catalogues `cats`."
@@ -1727,7 +1646,7 @@
      specs
      (let [ons (catalogue-onsets cats)
            ;; the last month published at t (lb/published-through: the
-           ;; lag, or under --pit-calendar the release, PIT 4)
+           ;; lag, or the release, PIT 4)
            lags (fn [k t] (lb/published-through (cats k) t))
            kinds (sort (keys cats))]
        (reduce (fn [acc k]
@@ -1739,19 +1658,15 @@
   "build-specs' options from the run's `opts`, with the fresh frailty kinds
   (`fresh`) and the next-quarter scale's kinds and catalogues (`nq`,
   `nq-cats`)."
-  [{:keys [pwt-stale catalogue-through year-delay leak-fixes] :as opts} {:keys [fresh nq nq-cats]}]
-  {:pwt-stale (= "true" pwt-stale)
-   :lag-stale (= "true" (:lag-stale opts))
-   :gauge-std (some-> (:gauge-std opts) keyword)
+  [{:keys [catalogue-through year-delay] :as opts} {:keys [fresh nq nq-cats]}]
+  {:gauge-std (some-> (:gauge-std opts) keyword)
    :catalogue-through (= "true" catalogue-through)
    :year-delay (some-> year-delay parse-long)
-   :leak-fixes (= "true" leak-fixes)
    :fresh-frailty fresh
    :next-quarter nq :nq-cats nq-cats
    :horizon-priors (horizon-priors-choice opts)
    :leading (leading-choice opts)
    :leading-priors (= "true" (:leading-priors opts))
-   :real-lags (real-lags-choice opts)
    :leading-food2 (leading-food2-choice opts)
    :lead-std (lead-std-choice opts)
    :dated-credit (dated-credit-choice opts)
@@ -1768,10 +1683,6 @@
    :recession-hold (recession-hold-choice opts)
    :wide-credit (wide-credit-choice opts)
    :fresh-inputs (fresh-inputs-choice opts)
-   :wdi-editions (wdi-editions-choice opts)
-   :pit-sources (pit-sources-choice opts)
-   :pit-releases (pit-releases-choice opts)
-   :availability (availability-choice opts)
    :backcast (backcast-choice opts)
    :lead-delay (lead-delay-choice opts)})
 
@@ -1785,7 +1696,7 @@
     (with-step2 {:world-gauges (= "true" (:world-gauges opts)) :world-once (= "true" (:world-once opts))
                  :world-extra (:world-extra opts) :world-gate (:world-gate opts)
                  :seed (:seed opts) :strength (:strength opts) :set (:set opts) :kind-set (:kind-set opts)
-                 :real-lags (real-lags-choice opts) :availability (availability-choice opts) :backcast (backcast-choice opts)}
+                 :backcast (backcast-choice opts)}
                 end)
     finer-where-fresh
     (#(if-let [ks (kind-theory-choice opts)]
@@ -1807,12 +1718,12 @@
     (with-regime (regime-choice opts)
       (when (regime-choice opts)
         (second (nm/leading (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                            (series-opts opts {:real-lags (real-lags-choice opts)}))))))
+                                            (series-opts opts))))))
     ;; step 5c: after --frailty-gauges, whose gauges it centres
     (with-regime-clim (regime-clim-choice opts)
       (when (regime-clim-choice opts)
         (second (nm/leading (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                            (series-opts opts {:real-lags (real-lags-choice opts)}))))))
+                                            (series-opts opts))))))
     ;; last: its gauges wrap whatever gauges the earlier steps left
     (with-aftermath-gauges (aftermath-gauges-choice opts ks) cats (some-> (:gauge-std opts) keyword))
     (#(if-let [gks (global-gauges-choice opts ks)]
@@ -1824,7 +1735,7 @@
           (let [clock (year-decay-clock-choice opts)
                 [annual db] (when (= :end clock)
                               [(es/read-annual)
-                               (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts {}))])]
+                               (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts))])]
             (into {} (for [k yks :let [d (year-decay-fn clock k cats annual db)]]
                        [k (case (year-decay-net-choice opts)
                             :none d
@@ -1833,12 +1744,12 @@
         %))
     (#(if-let [eks (year-events-choice opts ks)]
         (with-year-events % eks (es/violence-row (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                                                 (series-opts opts {:real-lags (real-lags-choice opts)})))
+                                                                 (series-opts opts)))
           (some-> (:gauge-std opts) keyword))
         %))
     (#(if-let [dks (direction-gauges-choice opts ks)]
         (let [[names row] (nm/direction (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                                        (series-opts opts {:real-lags (real-lags-choice opts)})))]
+                                                        (series-opts opts)))]
           (reduce (fn [acc [k sc]] (update acc k yg/with-scale-group sc row (count names) :direction names
                                            (some-> (:gauge-std opts) keyword) {:every 1 :min-periods 20}))
                   % (for [k dks sc (direction-at-choice opts)] [k sc])))
@@ -1858,14 +1769,14 @@
         parents (parents-of graph ks)
         warn (when ews
                (warnings (read-string (slurp ews))
-                         (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts {:real-lags (real-lags-choice opts)}))
+                         (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts))
                          (set (filter #(= 3 (count %)) (mapcat (comp keys :from) (vals cats))))))
         chosen (when states
                  (states-of (read-string (slurp states)) (set (filter #(= 3 (count %)) (mapcat (comp keys :from) (vals cats))))))
         fresh (fresh-kinds (:fresh-frailty opts) ks cats)
         ;; --next-quarter true (bnm-56c.38): the scale's catalogues and kinds
         nq-cats (when (next-quarter-choice opts)
-                  (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts {:real-lags (real-lags-choice opts)}))]
+                  (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts))]
                     (nq-catalogues cats {:food #(get (ee/with-monthly-food % db) "food_price_shock")
                                          :growth #(ee/quarterly-growth % db)
                                          :at-risk (:at-risk opts) :db db

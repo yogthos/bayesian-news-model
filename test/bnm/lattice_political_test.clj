@@ -2,22 +2,18 @@
   (:require [bnm.lattice-political :as lp]
             [bnm.named :as nm]
             [bnm.known]
-            [bnm.releases]
             [bnm.stocks :as sk]
             [clojure.test :refer [deftest is testing]]))
 
 (deftest bnm-h8d-the-lattice-reads-the-penn-world-table-at-its-publication-lag
   ;; the quarters' political economy (PWT profit rate, labour share) went
   ;; missing at every September origin under the default 30 months'
-  ;; staleness; with :pwt-stale the lattice reads bnm.named/publication-stale
-  ;; (36), as bnm.onsets does. Off, the base of record's reading
+  ;; staleness; the lattice reads bnm.named/publication-stale (36)
   (let [pwt (sk/series (for [y (range 2000 2024)] [(+ 11 (* 12 y)) (+ 11 (* 12 (+ y 2))) 0.1]))
         db {["X" "economy/profit_rate"] pwt ["X" "economy/labor_share"] pwt}
         sep (+ 8 (* 12 2024))
-        [_ base] (lp/political-economy-of db ["X"] [sep] {})
-        [_ fixed] (lp/political-economy-of db ["X"] [sep] {:pwt-stale true})]
-    (is (nil? (first (base "X" sep))))
-    (is (= 0.1 (first (fixed "X" sep))))))
+        [_ pe] (lp/political-economy-of db ["X"] [sep])]
+    (is (= 0.1 (first (pe "X" sep))))))
 
 (deftest bnm-pjg-6-the-delay-test-reads-the-year-row-a-year-later
   ;; the year gauges' annual rows are current revised downloads with an
@@ -26,62 +22,49 @@
     (is (= 2009 (lp/year-row-year dec2010 0)) "the base: the year before the one ended")
     (is (= 2008 (lp/year-row-year dec2010 1)))))
 
-(deftest bnm-56c-23-leak-fixes-read-the-year-row-by-release
-  ;; --leak-fixes passes the release table and the origin's year to the
-  ;; year row; off, the base's reading (no options)
-  (let [dec2014 (+ 11 (* 12 2014))]
-    (is (= {} (lp/year-row-opts nil dec2014 nil)))
-    (let [o (lp/year-row-opts true dec2014 nil)]
-      (is (= 2014 (:origin-year o)))
-      (is (= 2010 (bnm.releases/published (:releases o) "maddison" dec2014))))
-    (is (= 2014 (:origin-year (lp/year-row-opts true dec2014 1))) "the delay test's origin is still the origin")))
+(deftest bnm-56c-23-the-year-row-reads-by-release
+  ;; the year row gets the release table (per unit) and the origin's year
+  (let [dec2014 (+ 11 (* 12 2014))
+        o (lp/year-row-opts dec2014)]
+    (is (= 2014 (:origin-year o)))
+    (is (= 2010 (bnm.known/published (:releases o) "maddison" "USA" dec2014)))
+    (is (= 1985 (bnm.known/read-year (:releases o) "nmc" "USA" (+ 11 (* 12 2000)) 1999)))))
 
 (deftest fresh-inputs-the-year-row-reads-wdi-as-published-at-the-origin
   ;; --fresh-inputs: the year row's WDI growth per head and population, by
-  ;; data year, as known at the origin (each value at its first edition);
-  ;; off, no :fresh and the base's reading
+  ;; data year, as known at the origin (each value at its first edition)
   (let [dec2008 (+ 11 (* 12 2008))
         s (sk/series (for [y (range 2000 2009)]
                        ;; 2007 first in April 2009's edition, the rest at nine months
                        [(+ 11 (* 12 y)) (if (= y 2007) (+ 3 (* 12 2009)) (+ 8 (* 12 (inc y)))) (double y)]))
         fdb {["AAA" "economy/gdp_per_capita"] s}
-        fresh (:fresh (lp/year-row-opts true dec2008 nil fdb))]
-    (is (nil? (:fresh (lp/year-row-opts true dec2008 nil nil))))
-    (is (= (lp/year-row-opts true dec2008 nil) (lp/year-row-opts true dec2008 nil nil)))
+        fresh (:fresh (lp/year-row-opts dec2008 fdb nil))]
+    (is (nil? (:fresh (lp/year-row-opts dec2008))))
     (is (= (into {} (for [y (range 2000 2007)] [y (double y)])) (fresh "AAA" "economy/gdp_per_capita"))
         "2007 not yet published at December 2008, nor 2008")
-    (is (= 2007.0 (get ((:fresh (lp/year-row-opts true (+ 3 (* 12 2009)) nil fdb)) "AAA" "economy/gdp_per_capita") 2007)))
+    (is (= 2007.0 (get ((:fresh (lp/year-row-opts (+ 3 (* 12 2009)) fdb nil)) "AAA" "economy/gdp_per_capita") 2007)))
     (is (empty? (fresh "BBB" "economy/gdp_per_capita")))))
 
-(deftest bnm-56c-23-leak-fixes-carry-urban-growth-in-one-unit
-  (is (true? (:urban-log (lp/year-row-opts true (+ 11 (* 12 2014)) nil))))
-  (is (nil? (:urban-log (lp/year-row-opts nil (+ 11 (* 12 2014)) nil)))))
 
 (deftest bnm-x6o-each-slow-series-is-read-at-its-own-publication-lag
   ;; WDI's tertiary enrolment comes out 21 months after its year, so at a
   ;; December origin its newest value is 24 months old and {:stale 18}
-  ;; refused it at every country and origin: :tertiary5 and the protest and
-  ;; violence tensions on it were dead (docs/LEADING.md 4.1). With
-  ;; :lag-stale each series is read at its own lag (bnm.named/lag-stale);
-  ;; off, the base of record's 18
+  ;; refused it at every country and origin; each series is read at its own
+  ;; lag (bnm.named/lag-stale)
   (let [annual (fn [lag] (sk/series (for [y (range 1990 2024)] [(+ 11 (* 12 y)) (+ 11 (* 12 y) lag) (double y)])))
         db {["X" "people/tertiary_enrolment"] (annual 21) ["X" "people/infant_mortality"] (annual 9)}
-        base (lp/wdi-reader db {})
-        fixed (lp/wdi-reader db {:lag-stale true})]
-    (is (nil? (base "X" "people/tertiary_enrolment" 2010)) "the bug, kept off")
-    (is (= 2008.0 (fixed "X" "people/tertiary_enrolment" 2010)) "the year published by December 2010")
-    (is (= 2009.0 (base "X" "people/infant_mortality" 2010) (fixed "X" "people/infant_mortality" 2010)) "nine months' lag: unchanged")
-    (is (nil? (fixed "X" "people/tertiary_enrolment" 2030)) "a series that stopped still goes stale"))
+        r (lp/wdi-reader db #{})]
+    (is (= 2008.0 (r "X" "people/tertiary_enrolment" 2010)) "the year published by December 2010")
+    (is (= 2009.0 (r "X" "people/infant_mortality" 2010)) "nine months' lag")
+    (is (nil? (r "X" "people/tertiary_enrolment" 2030)) "a series that stopped still goes stale"))
   (testing "the Penn World Table between editions"
     ;; editions years apart: in 2023-24 the newest year, 2019, was four and
     ;; five years old, past 36 months, and the political economy went missing
     (let [pwt (sk/series (for [y (range 2000 2020)] [(+ 11 (* 12 y)) (+ 0 (* 12 2021)) 0.1]))
           db {["X" "economy/profit_rate"] pwt ["X" "economy/labor_share"] pwt}
           dec24 (+ 11 (* 12 2024))
-          [_ pwt36] (lp/political-economy-of db ["X"] [dec24] {:pwt-stale true})
-          [_ fixed] (lp/political-economy-of db ["X"] [dec24] {:pwt-stale true :lag-stale true})]
-      (is (nil? (first (pwt36 "X" dec24))))
-      (is (= 0.1 (first (fixed "X" dec24)))))))
+          [_ pe] (lp/political-economy-of db ["X"] [dec24])]
+      (is (= 0.1 (first (pe "X" dec24)))))))
 
 (deftest bnm-56c-36-leading-gauges-are-read-at-their-availability-date
   ;; the leading gauges (docs/LEADING.md "Priors") read each value only once
@@ -217,31 +200,24 @@
 
 (deftest pit-5-year-row-opts-take-strict-releases
   (let [t (+ 11 (* 12 1990))]
-    (is (nil? (bnm.releases/read-year (:releases (lp/year-row-opts true t nil nil true)) "nmc" t 1988)))
-    (is (= 1988 (bnm.releases/read-year (:releases (lp/year-row-opts true t nil nil false)) "nmc" t 1988)))))
+    (is (nil? (bnm.known/read-year (:releases (lp/year-row-opts t)) "nmc" "USA" t 1988)) "before NMC 1.0, nothing")))
 
 (deftest pit-2-wdi-editions-delay-the-year-rows-not-delete-them
   ;; before 2004 a WDI year reached its first edition 16 months on, so at a
-  ;; December origin the newest year held was 24 months old and the 18-month
-  ;; cap read nothing: t170-wdi's year rows had no WDI gauge 1975-2004.
-  ;; Under :wdi-editions a WDI series' cap grows by the newest edition
-  ;; year's age past 12 months (bnm.named/wdi-edition-delay)
-  (let [eds (into {} (for [y (range 1990 2024)] [y (if (< y 2004) (+ 3 (* 12 (+ y 2))) (+ 8 (* 12 (inc y))))]))
+  ;; December origin the newest year held was 24 months old and an 18-month
+  ;; cap read nothing; a WDI series' cap grows by the newest edition year's
+  ;; age past 12 months (bnm.named/wdi-edition-delay, resources/bnm/
+  ;; wdi-editions.tsv)
+  (let [eds (nm/read-wdi-editions)
         s (sk/series (for [y (range 1990 2024)] [(+ 11 (* 12 y)) (get eds y) (double y)]))
         db {["X" "economy/inflation"] s ["X" "other/series"] s}
-        r (lp/wdi-reader db {:wdi-editions eds :wdi-vars #{"economy/inflation"}})]
+        r (lp/wdi-reader db #{"economy/inflation"})]
     (is (= 1999.0 (r "X" "economy/inflation" 2001)) "the newest year the editions hold")
-    (is (nil? ((lp/wdi-reader db {}) "X" "economy/inflation" 2001)) "the bug: 24 months is past 18")
     (is (nil? (r "X" "other/series" 2001)) "a series not WDI's keeps its cap")
-    (is (= 2005.0 (r "X" "economy/inflation" 2006) ((lp/wdi-reader db {}) "X" "economy/inflation" 2006)) "after 2004 unchanged")
+    (is (= 2005.0 (r "X" "economy/inflation" 2006)))
     (is (nil? (r "X" "economy/inflation" 2030)) "a series that stopped still goes stale")))
 
-(deftest availability-pit-year-row-opts-read-releases-per-unit
-  ;; bnm-7yg.8.3.6: under --availability pit the year row reads bnm.known's
-  ;; releases (per unit, not-held releases passed by) as of the origin
-  (let [t (+ 11 (* 12 2000))
-        o (lp/year-row-opts true t nil nil true :pit)]
-    (is (true? (:as-of o)))
-    (is (= 1985 (bnm.known/read-year (:releases o) "nmc" "USA" t 1999)))
-    (is (nil? (:as-of (lp/year-row-opts true t nil nil true))) "legacy as before")
-    (is (nil? (:as-of (lp/year-row-opts nil t nil nil true :pit))) "only with the leak fixes")))
+(deftest year-row-opts-carry-the-editions
+  (let [t (+ 11 (* 12 2000))]
+    (is (nil? (:vintages (lp/year-row-opts t))))
+    (is (= {"mad_gdppc" []} (:vintages (lp/year-row-opts t nil {"mad_gdppc" []}))))))

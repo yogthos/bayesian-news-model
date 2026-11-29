@@ -92,31 +92,33 @@ staleness caps doubling as lags; WGI 1996-98 read as real time (unverified).
 
 ## Status (29 November 2026)
 
-One option turns the layer on: `--availability pit` (implies the PIT 2-5
-flags); `--backcast exclude` with it masks every source held only as one
-later file before it was public. `legacy`, the default, is the base's
-reading; the golden check (A0) verifies that.
+Reading every input as published is the only behaviour (the user's
+decision, 29 November): the earlier point-in-time switches are withdrawn
+(bnm.world-run/always-on), and the code before is in git at 15daf44, where
+t168-sov-boc reproduces. `--backcast exclude` remains as a reporting
+variant: it masks every source held only as one later file before it was
+public.
 
-| Audit item | Where it is fixed | Mode |
-|---|---|---|
-| Banking known at 12 months | `--pit-calendar` (18) | pit |
-| UCDP read before release in `published-through` | `--pit-calendar` | pit |
-| `by-data-year` credit and fx read every period | `lb/credit-by-year`, `extended-table :as-of` | pit |
-| One lag per source (BIS, FAOSTAT) | `bnm.known/ragged-available`, resources/bnm/ragged.edn | pit |
-| Release coverage per unit; releases not held | `bnm.known`, releases.tsv `units`/`held`, year row `:as-of` | pit (held: all modes) |
-| NMC 7.0 listed, not held | releases.tsv `held n`: never read | all modes; the 7.0 data is being fetched |
-| Python and Clojure release semantics | load-series `:released` (PWT in series.tsv strict, per unit) | pit |
-| Urban growth chosen on future file content | year row `:as-of` falls back to WDI | pit |
-| VIX and Baa dated twice | load-series `:quotes` | pit |
-| Seven series readers ignored the PIT options | `world-run/series-opts`, the lattices' `sopts` | pit |
-| `onset-decay` ignored `:release` | `wr/onset-decay` | all modes (base unaffected) |
-| WDI-dated catalogues known before their year's edition | `:known-floor` (`with-edition-floors`) | pit |
-| Duplicated lag constants | resources/bnm/lags.edn and test/bnm/lags_test.clj | - |
-| Single-vintage sources | resources/bnm/first-public.tsv, backcast-sources.edn | pit + `--backcast exclude` |
-| Old vintages (Maddison, PWT, Laeven-Valencia, V-Dem, WDI archives) | downloads under way (data/raw/vintages/) | to wire in |
+| Audit item | Where it is fixed |
+|---|---|
+| Banking known at 12 months | `lb/banking-known-lag` 18, in the catalogue itself (the banking lattice's own catalogue kept 12 even under the old `--pit-calendar`) |
+| UCDP read before release | release calendars always attached; `published-through` and `label-known-at` read them |
+| `by-data-year` credit and fx read every period | `lb/credit-by-year`, `extended-table` |
+| One lag per source (BIS, FAOSTAT) | `bnm.known/ragged-available`, resources/bnm/ragged.edn, applied by `load-series` |
+| Release coverage per unit; releases not held | `bnm.known`, releases.tsv `units`/`held` |
+| NMC 7.0 listed, not held | the 7.0 file is now held (data/raw/vintages/cow-nmc/7.0) and read as an edition |
+| Python and Clojure release semantics | `load-series` dates PWT in series.tsv by the release table, strictly, per unit |
+| Urban growth chosen on future file content | NMC as published, else WDI |
+| VIX and Baa dated twice | `load-series` dates daily quotes at their month's end |
+| Readers on different dating options | one `load-series` dating; `world-gauges/read-raw` likewise |
+| `onset-decay` ignored `:release` | `wr/onset-decay` |
+| WDI-dated catalogues known before their year's edition | `:known-floor` (`with-edition-floors`) |
+| Duplicated lag constants | resources/bnm/lags.edn and test/bnm/lags_test.clj |
+| Single-vintage sources | resources/bnm/first-public.tsv, backcast-sources.edn (`--backcast exclude`) |
+| Old vintages | Maddison and NMC editions in the year row, PWT's in banking's table, Laeven-Valencia's in banking's known onsets (data/raw/vintages, scripts/nmc-editions.py) |
 
 Decided, not changed: events.tsv's per-onset `known` column dates UCDP
-onsets on their own day, before the dataset's release, so the lattice's kind
+onsets on their own day, before the dataset's release, so the release
 calendars stay the rule; onset-history.tsv's 18-month conflict lag is more
 conservative than UCDP's October release at the December reads it is used
 at, so it does not leak.

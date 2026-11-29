@@ -72,7 +72,7 @@
   to January 2026, aside); the US series as their releases date them
   (consumer credit, trade, Case-Shiller in the second month after; the
   freight index and rail carloads in the second or third).
-  Read only under :real-lags (`load-series`), so the base reproduces."
+  Applied by `load-series`."
   {["world" "food/price_index"] 2 ["world" "commodities/copper"] 2 ["world" "commodities/aluminium"] 2
    ["world" "commodities/nickel"] 2 ["world" "commodities/iron_ore"] 2 ["world" "commodities/all_index"] 2
    ["world" "energy/price_index"] 2 ["world" "energy/gas_europe"] 2 ["world" "energy/gas_asia"] 2
@@ -123,28 +123,24 @@
                  (assoc-in acc [[iso v] (+ 11 (* 12 (parse-long y)))] (st/month-of (str m "-01")))))
              {} (rest (line-seq r))))))
 
-(def wdi-editions-path
-  "--wdi-editions: the month of the first archived WDI edition holding
-  each data year (scripts/wdi-first-published.py)."
-  "data/derived/wdi-editions.tsv")
-
 (defn read-wdi-editions
-  "{year month} from `wdi-editions-path`'s table (year, YYYY-MM)."
-  ([] (read-wdi-editions wdi-editions-path))
+  "{year month}: the month of the first archived WDI edition holding each
+  data year (resources/bnm/wdi-editions.tsv, scripts/wdi-first-published.py)."
+  ([] (read-wdi-editions (io/resource "bnm/wdi-editions.tsv")))
   ([path]
    (with-open [r (io/reader path)]
      (into {} (for [l (rest (line-seq r)) :let [[y m] (str/split l #"\t")]]
                 [(parse-long y) (st/month-of (str m "-01"))])))))
 
 (def wdi-derived
-  "Derived series built from WDI annual series, dated with them under
-  :wdi-editions (PIT 2, bnm-7yg.8.3.2): scripts/rer-annual.py's real rate
+  "Derived series built from WDI annual series, dated with them by the
+  editions (PIT 2, bnm-7yg.8.3.2): scripts/rer-annual.py's real rate
   from WDI's exchange rate and inflation."
   #{"derived/rer_usd"})
 
 (def bis-quarterly-lag
-  "Months after its quarter at which a BIS quarterly series is read under
-  :pit-sources (PIT 3, bnm-7yg.8.3.3, audit 5): bnm.lattice-banking/bis-lag's
+  "Months after its quarter at which a BIS quarterly series is read (PIT 3,
+  bnm-7yg.8.3.3, audit 5): bnm.lattice-banking/bis-lag's
   6, where series.tsv stores them at 4."
   6)
 
@@ -164,8 +160,8 @@
   (and (= "a" freq) (some? source) (str/starts-with? source "World Bank WDI")))
 
 (defn wdi-series
-  "The WDI annual series among `variables`, with `wdi-derived`: those
-  --wdi-editions dates."
+  "The WDI annual series among `variables`, with `wdi-derived`: those the
+  editions date."
   [variables]
   (into wdi-derived (map :name (filter wdi-annual? variables))))
 
@@ -174,7 +170,7 @@
   before month `t`'s: 12 for each year, counting back from it, whose first
   edition is still to come at t; 0 when that year is not in the table. A
   reader capping staleness for series.tsv's nine-month dating allows this
-  much more under --wdi-editions, so the editions delay a year's value and
+  much more, so the editions delay a year's value and
   do not drop it (before 2004 the newest year held was 24 months old at a
   December origin)."
   [eds t]
@@ -184,45 +180,9 @@
       (let [m (get eds (- y1 k))]
         (if (and m (> (long m) t)) (recur (inc k)) (* 12 k))))))
 
-(defn- availability-rules
-  "load-series' dating rules for `opts`, each (fn [[unit var] period month])
-  -> the month the value is available, or nil when it never is; only the
-  options given."
-  [variables {:keys [real-lags first-published wdi-editions pit-sources quotes released backcast-before]}]
-  (let [names (fn [pred] (set (map :name (filter pred variables))))
-        wdi (when wdi-editions (wdi-series variables))
-        bis (when pit-sources (names bis-quarterly?))
-        irr (when pit-sources (names irr?))
-        rels (when (seq irr) (rel/read-releases))
-        at-least (fn [a m] (if m (max a (long m)) a))]
-    (cond-> []
-      ;; :quotes (bnm-7yg.8.3.6): a month's mean of daily closes is known at
-      ;; the month's end, as series.tsv dates FRED's daily series; the global
-      ;; table stored them a month later, so one datum had two dates
-      (seq quotes) (conj (fn [[_ v] p a] (if (contains? quotes v) p a)))
-      real-lags (conj (fn [k p a] (at-least a (some->> (real-lag k) (+ p)))))
-      ;; :backcast-before ({var month}, --backcast exclude, bnm-7yg.8.3.6): a
-      ;; source held only as one later file, read no earlier than it was public
-      (seq backcast-before) (conj (fn [[_ v] _ a] (at-least a (get backcast-before v))))
-      ;; :released (bnm-7yg.8.3.6): each value no earlier than the first held
-      ;; release covering its unit and year (and introducing its column),
-      ;; never before any: the release table read strictly and per unit, as
-      ;; bnm.known reads it, where scripts/slow-normalize.py dated PWT's years
-      ;; before its first release 24 months after them
-      released (conj (let [rels (kn/read-releases)]
-                       (fn [[u v] p a]
-                         (if-let [[src col] (released v)]
-                           (some->> (kn/first-release rels src u (quot p 12) col) (at-least a))
-                           a))))
-      first-published (conj (fn [k p a] (at-least a (get-in first-published [k p]))))
-      wdi (conj (fn [[_ v] p a] (at-least a (when (wdi v) (get wdi-editions (quot p 12))))))
-      bis (conj (fn [[_ v] p a] (at-least a (when (bis v) (+ p bis-quarterly-lag)))))
-      ;; IRR's year at the first release holding it; in none, never
-      irr (conj (fn [[_ v] p a] (if (irr v) (some->> (rel/first-release rels "irr" (quot p 12)) (at-least a)) a))))))
-
 (defn read-ragged
   "resources/bnm/ragged.edn: the sources dated by their download's ragged
-  edge under --availability pit (load-series' :ragged)."
+  edge."
   []
   (edn/read-string (slurp (io/resource "bnm/ragged.edn"))))
 
@@ -233,11 +193,44 @@
   #{"global/vix" "global/baa_spread"})
 
 (def released-series
-  "series.tsv's series dated by a release table under --availability pit:
+  "series.tsv's series dated by a release table:
   {var [source column-or-nil]} (resources/bnm/releases.tsv; the columns as
   scripts/slow-normalize.py's pwt() reads them)."
   {"economy/labor_share" ["pwt" "labsh"] "economy/profit_rate" ["pwt" "irr"]
    "economy/investment_share" ["pwt" nil] "economy/capital_output" ["pwt" "rnna"]})
+
+(defn- availability-rules
+  "load-series' dating rules, each (fn [[unit var] period month]) -> the
+  month the value is available, or nil when it never is (bnm-7yg.8.3.6,
+  docs/AVAILABILITY.md): daily quotes at their month's end, the FRED
+  series at their true publication (`real-lags`), PWT's series by the
+  release table strictly and per unit (`released-series`), WDI's annual
+  series no earlier than the first edition holding their year
+  (`read-wdi-editions`), the BIS's quarterly series `bis-quarterly-lag`
+  months on, IRR's years at the first release holding them; with
+  :first-published, those values no earlier than listed; with
+  :backcast-before, those variables no earlier than their source was
+  public."
+  [variables {:keys [first-published backcast-before]}]
+  (let [names (fn [pred] (set (map :name (filter pred variables))))
+        wdi (wdi-series variables)
+        eds (read-wdi-editions)
+        bis (names bis-quarterly?)
+        irr (names irr?)
+        rels (rel/read-releases)
+        krels (kn/read-releases)
+        at-least (fn [a m] (if m (max a (long m)) a))]
+    (cond-> [(fn [[_ v] p a] (if (contains? quote-series v) p a))
+             (fn [k p a] (at-least a (some->> (real-lag k) (+ p))))
+             (fn [[u v] p a] (if-let [[src col] (released-series v)]
+                               (some->> (kn/first-release krels src u (quot p 12) col) (at-least a))
+                               a))
+             (fn [[_ v] p a] (at-least a (when (wdi v) (get eds (quot p 12)))))
+             (fn [[_ v] p a] (at-least a (when (bis v) (+ p bis-quarterly-lag))))
+             ;; IRR's year at the first release holding it; in none, never
+             (fn [[_ v] p a] (if (irr v) (some->> (rel/first-release rels "irr" (quot p 12)) (at-least a)) a))]
+      (seq backcast-before) (conj (fn [[_ v] _ a] (at-least a (get backcast-before v))))
+      first-published (conj (fn [k p a] (at-least a (get-in first-published [k p])))))))
 
 (defn backcast-before
   "{var month}: each variable of `variables` whose source is held only as
@@ -252,16 +245,9 @@
                    :when s]
                [name (or (fp s) (throw (ex-info (str "bnm.named: no first-public date for " s) {:source s})))]))))
 
-(defn pit-series-opts
-  "load-series' options under --availability pit (bnm-7yg.8.3.6): every
-  point-in-time dating rule."
-  []
-  {:real-lags true :wdi-editions (read-wdi-editions) :pit-sources true :ragged (read-ragged) :quotes quote-series
-   :released released-series})
-
 (defn- ragged-config
-  "{var {:download month :cap months}} for :ragged ({source-prefix {:download
-  \"YYYY-MM\" :cap n}}, resources/bnm/ragged.edn under --availability pit):
+  "{var {:download month :cap months}} from `cfg` ({source-prefix {:download
+  \"YYYY-MM\" :cap n}}, resources/bnm/ragged.edn):
   every variable whose data/slow/variables.tsv source starts with a prefix."
   [variables cfg]
   (into {} (for [{:keys [name source]} variables
@@ -277,20 +263,13 @@
 
 (defn load-series
   "{[unit var] series} for `vars`, values transformed as data/slow/variables.tsv says.
-  opts: :real-lags true, each series available no earlier than its true
-  publication (`real-lags`, bnm-a1e; off, as series.tsv dates it);
-  :first-published {[unit var] {period month}}, each value listed there
-  available no earlier than that month (`read-first-published`, the WDI
-  Database Archives; --fresh-inputs), the others as series.tsv dates them;
-  :wdi-editions {year month}, every WDI annual series' year available no
-  earlier than the first archived WDI edition holding it (`read-wdi-editions`,
-  --wdi-editions; also `wdi-derived`); :pit-sources, every BIS quarterly
-  series `bis-quarterly-lag` months after its quarter and every IRR year
-  at the first release holding it (resources/bnm/releases.tsv); :ragged
-  ({source-prefix {:download :cap}}, bnm-7yg.8.3.6), each unit of those
-  sources at its own lag, bounded by its last period in the dated download
-  (bnm.known/ragged-available); :vars, the variables to read in place of `vars`, none
-  of them `not-real-time` unless :vintage names its vintage."
+  Each value is dated by `availability-rules` and, for the sources in
+  resources/bnm/ragged.edn, at its unit's own lag (bnm.known/ragged-available).
+  opts: :first-published {[unit var] {period month}}, each value listed
+  there available no earlier than that month (`read-first-published`, the
+  WDI Database Archives; --fresh-inputs); :backcast-before {var month}
+  (--backcast exclude); :vars, the variables to read in place of `vars`,
+  none of them `not-real-time` unless :vintage names its vintage."
   ([series-path variables] (load-series series-path variables {}))
   ([series-path variables {:keys [vintage] :as opts}]
   (let [want (or (:vars opts) vars)
@@ -308,7 +287,7 @@
               p (st/month-of pend)]
           (when-let [a (available rules k p (st/month-of avail))]
             (.put acc k (conj (or (.get acc k) []) [p a z]))))))
-    (let [rag (ragged-config variables (:ragged opts))]
+    (let [rag (ragged-config variables (read-ragged))]
       (into {} (for [[[_ v :as k] es] acc]
                  [k (sk/series (if-let [{:keys [download cap]} (rag v)]
                                  (let [last (reduce max (map first es))]
@@ -331,7 +310,7 @@
 
 (def lag-stale
   "Staleness (months) at each slow series' own publication lag (bnm-x6o,
-  --lag-stale): the newest value is never refused while the next is not
+  bnm-x6o): the newest value is never refused while the next is not
   out. WDI's tertiary enrolment is published 21 months after its year (24
   months old at a December origin, refused by the year row's 18 at every
   country and origin); the Penn World Table's editions came years apart

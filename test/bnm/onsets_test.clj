@@ -194,7 +194,7 @@
 
 (deftest release-known-floors-uninformed-known-dates-at-the-sources-release
   ;; PIT 1 (bnm-7yg.8.3.1, audit finding 1): UCDP onsets known at UCDP's
-  ;; release (October of the next year, the lattice's --release-calendar),
+  ;; release (October of the next year, the lattice's release calendar),
   ;; banking onsets 18 months on (the catalogue's lag, audit 7)
   (let [m (fn [y mo] (+ (* 12 y) (dec mo)))]
     (is (= (m 2011 10) (on/release-known "conflict_onset" (m 2010 3) (m 2010 3))) "exact-dated, known the day: October next year")
@@ -204,14 +204,13 @@
     (is (= (m 2017 7) (on/release-known "banking_crisis" (m 2016 1) (m 2017 6))) "L-V's June next year: 18 months on")
     (is (= (m 2010 3) (on/release-known "coup" (m 2010 3) (m 2010 3))) "other kinds unchanged")))
 
-(deftest read-event-sets-applies-release-known-only-when-asked
+(deftest read-event-sets-applies-release-known
   (let [f (java.io.File/createTempFile "events" ".tsv")]
     (spit f "conflict_onset\tAAA\t2010-03-01\tx\t2010-03-01\t2010-03-01\n")
-    (is (= #{(quot (+ (* 12 2010) 2) 3)} (get-in (on/read-event-sets (str f)) [:known "conflict_onset" "AAA"])))
-    (is (= #{(quot (+ (* 12 2011) 9) 3)} (get-in (on/read-event-sets (str f) {:release-known true}) [:known "conflict_onset" "AAA"])))
-    (is (= 7 (get-in (on/read-event-sets (str f) {:release-known true}) [:lags "conflict_onset"])) "the lag follows")))
+    (is (= #{(quot (+ (* 12 2011) 9) 3)} (get-in (on/read-event-sets (str f)) [:known "conflict_onset" "AAA"])))
+    (is (= 7 (get-in (on/read-event-sets (str f)) [:lags "conflict_onset"])) "the lag follows")))
 
-(deftest run-options-are-off-unless-asked
-  (is (= {:events {:release-known false} :series {:real-lags false}} (on/run-options {})))
-  (is (= {:events {:release-known true} :series {:real-lags true}}
-         (on/run-options {:release-known "true" :real-lags "true"}))))
+(deftest the-point-in-time-switches-are-withdrawn
+  (is (nil? (on/withdrawn-check {})))
+  (is (thrown-with-msg? Exception #"--release-known is withdrawn" (on/withdrawn-check {:release-known "true"})))
+  (is (thrown-with-msg? Exception #"--real-lags is withdrawn" (on/withdrawn-check {:real-lags "true"}))))

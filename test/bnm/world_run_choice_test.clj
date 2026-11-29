@@ -7,9 +7,8 @@
 (defn- refusal [f opts] (try (f opts) nil (catch clojure.lang.ExceptionInfo e [(ex-message e) (ex-data e)])))
 
 (deftest flags
-  (doseq [[f k] [[wr/real-lags-choice :real-lags] [wr/dated-credit-choice :dated-credit] [wr/regime-choice :regime]
-                 [wr/fresh-inputs-choice :fresh-inputs] [wr/wdi-editions-choice :wdi-editions]
-                 [wr/banking-spans-choice :banking-spans]]]
+  (doseq [[f k] [[wr/dated-credit-choice :dated-credit] [wr/regime-choice :regime]
+                 [wr/fresh-inputs-choice :fresh-inputs] [wr/banking-spans-choice :banking-spans]]]
     (is (false? (f {})))
     (is (false? (f {k "false"})))
     (is (false? (f {k false})) "a false value is absent")
@@ -59,7 +58,6 @@
   ;; lattice never reads (lb/build makes its own); it must reach build-specs
   (is (true? (:banking-spans (wr/spec-opts {:banking-spans "true"} {}))))
   (is (not (:banking-spans (wr/spec-opts {} {}))))
-  (is (true? (:leak-fixes (wr/spec-opts {:leak-fixes "true"} {}))))
   (is (= #{"coup"} (:fresh-frailty (wr/spec-opts {} {:fresh #{"coup"}})))))
 
 (deftest the-fitted-aftermath-layers-are-withdrawn
@@ -304,51 +302,30 @@
   (is (= ["bnm.world-run: --theory-half-life-level names a kind without --theory-half-life: coup" {}]
          (refusal wr/theory-half-life-level-choice {:theory-half-life-level "coup" :theory-half-life "sovereign_default:10" :kind-theory "sovereign_default,coup"}))))
 
-(deftest availability-pit-turns-on-every-point-in-time-fix
-  ;; bnm-7yg.8.3.6: one option for the availability layer
-  (let [o (wr/options ["--availability" "pit"])]
-    (is (= :pit (wr/availability-choice o)))
-    (is (every? #(= "true" (get o %)) [:wdi-editions :pit-sources :pit-calendar :pit-releases])))
-  (is (= :legacy (wr/availability-choice (wr/options []))))
-  (is (= :legacy (wr/availability-choice (wr/options ["--availability" "legacy"]))))
-  (is (nil? (:pit-calendar (wr/options ["--availability" "legacy"]))))
-  (is (thrown-with-msg? Exception #"takes legacy or pit" (wr/options ["--availability" "now"])))
-  (is (thrown-with-msg? Exception #"--pit-calendar false contradicts --availability pit"
-                        (wr/options ["--availability" "pit" "--pit-calendar" "false"]))))
+(deftest the-point-in-time-switches-are-withdrawn
+  ;; bnm-7yg.8.3.6: every input is read as published; the switches that
+  ;; chose otherwise are refused, naming the commit that last had them
+  (doseq [k wr/always-on]
+    (is (thrown-with-msg? Exception #"is withdrawn: every input is read as published"
+                          (wr/withdrawn-check {k "true"}))
+        (name k)))
+  (is (nil? (wr/withdrawn-check {:backcast "exclude"}))))
 
-(deftest series-opts-put-every-reader-on-the-point-in-time-rules
-  (if-let [missing (seq (remove #(.exists (java.io.File. ^String %)) ["data/derived/wdi-editions.tsv" "data/slow/variables.tsv"]))]
-    (println "skipped: no" (first missing))
-    (do
-  ;; bnm-7yg.8.3.6: seven readers of series.tsv in the run took only
-  ;; :real-lags, past --wdi-editions and --pit-sources
-  (is (= {:real-lags false} (wr/series-opts (wr/options []) {:real-lags false})))
-  (let [o (wr/series-opts (wr/options ["--availability" "pit"]) {:vars #{"x"}})]
-    (is (= #{"x"} (:vars o)))
-    (is (true? (:real-lags o)))
-    (is (true? (:pit-sources o)))
-    (is (map? (:wdi-editions o)))
-    (is (contains? (:ragged o) "BIS"))))))
-
-(deftest backcast-choice-masks-only-under-pit
-  (is (= :allow (wr/backcast-choice (wr/options ["--availability" "pit"]))))
-  (is (= :exclude (wr/backcast-choice (wr/options ["--availability" "pit" "--backcast" "exclude"]))))
-  (is (thrown-with-msg? Exception #"needs --availability pit" (wr/backcast-choice (wr/options ["--backcast" "exclude"]))))
+(deftest backcast-choice
+  (is (= :allow (wr/backcast-choice (wr/options []))))
+  (is (= :exclude (wr/backcast-choice (wr/options ["--backcast" "exclude"]))))
   (is (thrown-with-msg? Exception #"allow or exclude" (wr/backcast-choice (wr/options ["--backcast" "x"])))))
 
 (deftest backcast-exclude-reaches-the-series-readers
-  (if-let [missing (seq (remove #(.exists (java.io.File. ^String %)) ["data/derived/wdi-editions.tsv" "data/slow/variables.tsv"]))]
+  (if-let [missing (seq (remove #(.exists (java.io.File. ^String %)) ["data/slow/variables.tsv"]))]
     (println "skipped: no" (first missing))
     (do
-  (is (nil? (:backcast-before (wr/series-opts (wr/options ["--availability" "pit"]) {}))))
-  (is (= (* 12 2016) (get (:backcast-before (wr/series-opts (wr/options ["--availability" "pit" "--backcast" "exclude"]) {}))
-                          "regime/electoral_democracy"))))))
+      (is (= {} (wr/series-opts (wr/options []))))
+      (is (= (* 12 2016) (get (:backcast-before (wr/series-opts (wr/options ["--backcast" "exclude"])))
+                              "regime/electoral_democracy"))))))
 
 (deftest edition-floors-on-the-wdi-catalogues
-  (if-let [missing (seq (remove #(.exists (java.io.File. ^String %)) ["data/derived/wdi-editions.tsv" "data/slow/variables.tsv"]))]
-    (println "skipped: no" (first missing))
-    (do
   (let [cs (wr/with-edition-floors {"growth_collapse" {:known-lag 18} "coup" {:known-lag 3}})]
     (is (map? (get-in cs ["growth_collapse" :known-floor])))
     (is (nil? (get-in cs ["coup" :known-floor])))
-    (is (not (contains? cs "currency_crisis")) "absent kinds stay absent")))))
+    (is (not (contains? cs "currency_crisis")) "absent kinds stay absent")))

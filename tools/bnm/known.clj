@@ -133,13 +133,17 @@
 
 (defn read-vintages
   "The vintage store of `source`'s `variable` from `dir`/MANIFEST.tsv (source,
-  version, published YYYY-MM, path) and each version's tidy.tsv, wide (iso3,
+  version, published YYYY-MM, ~ for approximate, path) and each version's
+  tidy.tsv, wide (iso3,
   year, one column per variable) or long (iso3, year, variable, value);
   blank cells are not values. Versions without the variable are left out."
   [dir source variable]
   (vintages
    (for [{:strs [version published path] :as row} (tsv (io/file dir "MANIFEST.tsv"))
          :when (= source (get row "source"))
+         ;; an approximate month (~) is taken as given; an unknown one is left out
+         :let [published (some-> published (str/replace "~" ""))]
+         :when (and published (re-matches #"\d{4}-\d{2}" published))
          :let [f (io/file dir path "tidy.tsv")]
          :when (.exists f)
          :let [rs (tsv f)
@@ -189,3 +193,19 @@
       (let [t (long t)]
         (vec (sort (concat (for [[m k] (known u) :when (<= (long k) t)] m)
                            (for [[m from gone] (extras u) :when (and (<= (long from) t) (or (nil? gone) (< t (long gone))))] m))))))))
+
+(def vintage-dir "data/raw/vintages")
+
+(defn with-current
+  "`store` (a source's older editions, `read-vintages`) with the edition on
+  disk, `rows` ({unit {period value}}) published in month `published`,
+  as its newest; nil when there are no older editions to read."
+  [store published rows]
+  (when (seq store)
+    (vintages (conj (vec (remove #(>= (long (:published %)) (long published)) store))
+                    {:vintage "on disk" :published published :rows rows}))))
+
+(defn held-by?
+  "Whether `store` holds an edition published by month t (for any unit)."
+  [store t]
+  (boolean (some #(<= (long (:published %)) (long t)) store)))

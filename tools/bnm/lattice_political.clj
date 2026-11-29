@@ -29,7 +29,6 @@
             [bnm.known :as kn]
             [bnm.lattice :as lt]
             [bnm.lattice-banking :as lb]
-            [bnm.releases :as rel]
             [bnm.macrohistory :as mh]
             [bnm.named :as nm]
             [bnm.onsets :as on]
@@ -195,30 +194,26 @@
       (when (seq us) (/ (double n) (count us))))))
 
 (defn political-economy-of
-  "bnm.named/political-economy for the lattice's quarters: with
-  :pwt-stale (bnm-h8d) the Penn World Table read at its publication lag
-  (bnm.named/publication-stale, 36 months), else the default 30 that the
-  bases to t50 read, under which the group went missing at every
-  September origin."
-  [db units months {:keys [pwt-stale lag-stale]}]
-  (nm/political-economy db units months (cond-> {}
-                                          pwt-stale (update :stale merge nm/publication-stale)
-                                          ;; bnm-x6o: the table between its editions
-                                          lag-stale (update :stale merge (select-keys nm/lag-stale ["economy/profit_rate" "economy/labor_share"])))))
+  "bnm.named/political-economy for the lattice's quarters: the Penn World
+  Table read at its publication lag (bnm.named/publication-stale, bnm-h8d)
+  and between its editions (bnm.named/lag-stale, bnm-x6o)."
+  [db units months]
+  (nm/political-economy db units months {:stale (merge nm/publication-stale
+                                                       (select-keys nm/lag-stale ["economy/profit_rate" "economy/labor_share"]))}))
 
 (defn wdi-reader
-  "(wdi iso var year): the WDI value known at the end of `year`, at most 18
-  months old, the base's reading; with :lag-stale (bnm-x6o) each series at
-  its own publication lag (bnm.named/lag-stale), so tertiary enrolment,
-  21 months late, is read at all."
-  [db {:keys [lag-stale wdi-editions wdi-vars]}]
-  (fn [iso v y]
-    (let [t (+ 11 (* 12 y))
-          cap (if lag-stale (get nm/lag-stale v 18) 18)
-          ;; --wdi-editions (PIT 2): the cap grows by the newest edition
-          ;; year's age past a year, so the editions delay values, not drop them
-          cap (if (and wdi-editions (contains? wdi-vars v)) (+ cap (nm/wdi-edition-delay wdi-editions t)) cap)]
-      (some-> (db [iso v]) (sk/value t {:stale cap})))))
+  "(wdi iso var year): the WDI value known at the end of `year`, each series
+  at its own publication lag (bnm.named/lag-stale, bnm-x6o; 18 months
+  otherwise), the cap of a series the editions date (`wdi-vars`) grown by
+  the newest edition year's age past a year (bnm.named/wdi-edition-delay),
+  so the editions delay values and do not drop them."
+  [db wdi-vars]
+  (let [eds (nm/read-wdi-editions)]
+    (fn [iso v y]
+      (let [t (+ 11 (* 12 y))
+            cap (get nm/lag-stale v 18)
+            cap (if (contains? wdi-vars v) (+ cap (nm/wdi-edition-delay eds t)) cap)]
+        (some-> (db [iso v]) (sk/value t {:stale cap}))))))
 
 (defn ended
   "The last year ended by month t (a year-end origin's own year): data
@@ -233,27 +228,42 @@
   [t delay]
   (- (ended t) 1 (long (or delay 0))))
 
-(def ^:private release-table (delay (rel/read-releases)))
-
-(def known-release-table
+(def ^:private release-table
   "bnm.known/read-releases, read once: releases with their units."
   (delay (kn/read-releases)))
 
+(defn political-vintages
+  "{var store} for the year row (bnm.political-gauges/year-row :vintages,
+  bnm-7yg.8.3.6): Maddison's GDP per head and population and NMC's
+  population, urban population, spending and soldiers from their editions
+  under bnm.known/vintage-dir, each with the edition on disk (`annual`,
+  data/derived/political-annual.csv: Maddison 2023, April 2024; NMC 6.0,
+  July 2021) as its newest; a variable without older editions is left out
+  (and read through the release table)."
+  [annual]
+  (let [m (fn [ym] (+ (* 12 (parse-long (subs ym 0 4))) (dec (parse-long (subs ym 5 7)))))
+        dir kn/vintage-dir
+        ed (fn [src col var published]
+             (when (.exists (io/file dir "MANIFEST.tsv"))
+               (kn/with-current (kn/read-vintages dir src col) (m published) (get annual var))))]
+    (into {} (remove (comp nil? val)
+                     {"mad_gdppc" (ed "maddison" "gdppc" "mad_gdppc" "2024-04")
+                      "mad_pop" (ed "maddison" "pop" "mad_pop" "2024-04")
+                      "nmc_tpop" (ed "cow-nmc" "tpop" "nmc_tpop" "2021-07")
+                      "nmc_upop" (ed "cow-nmc" "upop" "nmc_upop" "2021-07")
+                      "nmc_milex" (ed "cow-nmc" "milex" "nmc_milex" "2021-07")
+                      "nmc_milper" (ed "cow-nmc" "milper" "nmc_milper" "2021-07")}))))
+
 (defn year-row-opts
-  "bnm.political-gauges/year-row's options at origin t: with `leak-fixes`
-  (bnm-56c.23) the release table and the origin's year, so Maddison and NMC
-  are read no later than published, and urban growth in one unit across
-  2016; off, none (the base's reading). With `fresh-db` (--fresh-inputs,
-  `build`), :fresh. `availability` :pit: bnm.known's per-unit releases and
-  :as-of."
-  ([leak-fixes t year-delay] (year-row-opts leak-fixes t year-delay nil))
-  ([leak-fixes t year-delay fresh-db] (year-row-opts leak-fixes t year-delay fresh-db false))
-  ([leak-fixes t year-delay fresh-db pit-releases] (year-row-opts leak-fixes t year-delay fresh-db pit-releases :legacy))
-  ([leak-fixes t _year-delay fresh-db pit-releases availability]
-   (cond-> (if leak-fixes {:releases (cond-> @release-table pit-releases rel/strict) :origin-year (ended t) :urban-log true} {})
-     ;; --availability pit (bnm-7yg.8.3.6): releases per unit (bnm.known),
-     ;; read strictly, and the year row as of the origin
-     (and leak-fixes (= :pit availability)) (assoc :releases @known-release-table :as-of true)
+  "bnm.political-gauges/year-row's options at origin t: the releases per
+  unit and the origin's year, so Maddison and NMC are read no later than
+  published for the country; with `vintages`, their editions; with
+  `fresh-db` (--fresh-inputs, `build`), :fresh."
+  ([t] (year-row-opts t nil nil))
+  ([t fresh-db vintages] (year-row-opts t fresh-db vintages :allow))
+  ([t fresh-db vintages backcast]
+   (cond-> {:releases @release-table :origin-year (ended t) :backcast backcast}
+     vintages (assoc :vintages vintages)
      ;; --fresh-inputs: WDI's growth per head and population by data year,
      ;; each value as first published, known at t (bnm.political-gauges/splice)
      fresh-db (assoc :fresh (fn [iso v]
@@ -400,8 +410,8 @@
     f))
 
 (defn spec
-  [{:keys [kind db cats annual wdi units end known start pwt-stale lag-stale gauge-std year-delay leak-fixes fresh-frailty
-           leading leading-priors leading-food2 lead-std fresh-db next-quarter nq-cat horizon-priors lead-delay pit-releases availability backcast]}]
+  [{:keys [kind db cats annual wdi units end known start gauge-std year-delay fresh-frailty
+           leading leading-priors leading-food2 lead-std fresh-db next-quarter nq-cat horizon-priors lead-delay vintages backcast]}]
   (let [cat (cats kind)
         ;; :fresh-frailty: the frailty-only quarter scale first, so it runs
         ;; before every coarser node at a month they share; :next-quarter the
@@ -413,7 +423,7 @@
         start (or start (* 12 (pg/long-from kind)))
         [_ pol] (nm/political db)
         months (range (+ start 2) (inc end) 3)
-        [_ pe] (political-economy-of db units months {:pwt-stale pwt-stale :lag-stale lag-stale})
+        [_ pe] (political-economy-of db units months)
         sub (into {} (for [u units :let [s (first (geo/parents u))] :when s] [u s]))
         reg (into {} (for [s (set (vals sub))] [s (first (geo/parents s))]))
         parent (merge sub reg (zipmap (set (vals reg)) (repeat "world")))
@@ -426,7 +436,7 @@
         hist (fn [u t] (or (#'lb/history cat u t) [nil nil nil]))
         ;; --backcast exclude (bnm-7yg.8.3.6): sources not yet public read as nothing
         fp (when (= :exclude backcast) (kn/read-first-public))
-        row (memoize (fn [u t] (cond->> (pg/year-row annual wdi u (year-row-year t year-delay) (year-row-opts leak-fixes t year-delay fresh-db pit-releases availability))
+        row (memoize (fn [u t] (cond->> (pg/year-row annual wdi u (year-row-year t year-delay) (year-row-opts t fresh-db vintages backcast))
                                  fp (kn/mask-backcast pg/year-names pg/year-sources fp t))))
         year-raw (fn [u t]
                    (when (in-system u t)
@@ -554,19 +564,17 @@
   where any kind with a catalogue may be built this way."
   ([kind end known-run] (build kind end known-run nil nil))
   ([kind end known-run cats start] (build kind end known-run cats start {}))
-  ([kind end known-run cats start {:keys [pwt-stale lag-stale gauge-std year-delay leak-fixes fresh-frailty leading leading-priors
-                                         real-lags leading-food2 lead-std fresh-inputs wdi-editions next-quarter nq-cats horizon-priors lead-delay pit-sources pit-releases availability backcast]}]
+  ([kind end known-run cats start {:keys [gauge-std year-delay fresh-frailty leading leading-priors
+                                         leading-food2 lead-std fresh-inputs next-quarter nq-cats horizon-priors lead-delay backcast]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
-        eds (when wdi-editions (nm/read-wdi-editions))
         db (cond-> (nm/load-series "data/slow/series.tsv" variables
-                                   (cond-> {:real-lags real-lags :pit-sources pit-sources} eds (assoc :wdi-editions eds)
-                                     (= :pit availability) (merge (nm/pit-series-opts))
-                                     (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
+                                   (cond-> {} (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
              leading-food2 (merge (nm/load-food2)))
         cats (or cats (catalogues))
+        annual (merge (pg/read-annual) (lb/read-annual) (pg/read-annual "data/derived/fiscal.csv"))
         units (set (filter #(first (geo/parents %)) (keys (get-in cats [kind :onsets]))))]
-    (spec {:kind kind :db db :cats cats :units units :end end :start start :pwt-stale pwt-stale :lag-stale lag-stale :gauge-std gauge-std
-           :year-delay year-delay :leak-fixes leak-fixes :pit-releases pit-releases :availability availability :backcast backcast
+    (spec {:kind kind :db db :cats cats :units units :end end :start start :gauge-std gauge-std
+           :year-delay year-delay :backcast backcast
            :fresh-frailty fresh-frailty
            :next-quarter next-quarter :nq-cat (get nq-cats kind) :horizon-priors horizon-priors
            :leading leading :leading-priors leading-priors :leading-food2 leading-food2 :lead-std lead-std
@@ -577,8 +585,9 @@
                                        {:vars #{"economy/gdp_per_capita" "people/population"}
                                         :first-published (nm/read-first-published)}))
            :lead-delay lead-delay
-           :annual (merge (pg/read-annual) (lb/read-annual) (pg/read-annual "data/derived/fiscal.csv"))
-           :wdi (wdi-reader db (cond-> {:lag-stale lag-stale} eds (assoc :wdi-editions eds :wdi-vars (nm/wdi-series variables))))
+           :annual annual
+           :vintages (political-vintages annual)
+           :wdi (wdi-reader db (nm/wdi-series variables))
            :known (lb/read-known known-run kind)}))))
 
 (defn -main [& args]

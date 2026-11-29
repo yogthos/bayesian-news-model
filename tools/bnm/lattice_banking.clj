@@ -51,6 +51,12 @@
 
 (def known-lag "Months after a window closes before its outcome is known." 12)
 
+(def banking-known-lag
+  "Months after its onset before a banking crisis is known (PIT 4,
+  bnm-7yg.8.3.4): Laeven and Valencia date year-only onsets, published in
+  the year after (data/slow/events.tsv's known month, onsets/release-known)."
+  18)
+
 (def scales
   "Each scale's cadence, and its window (origin + offset, + horizon] in
   months: the quarter's two windows are bnm.onsets' lead (quarters 2-4)
@@ -107,7 +113,8 @@
     {:onsets (into {} (for [u units] [u (into (sorted-set) (get months u))]))
      :busy (into {} (for [u units] [u (into (sorted-set) (get busy u))]))
      :from (into {} (for [u units] [u (cond (rr-units u) (* 12 1800) (jst-units u) (* 12 1870) :else modern)]))
-     :through (into {} (for [u units] [u (max (* 3 (inc cov-q)) (if (rr-units u) (* 12 2017) 0) (if (jst-units u) (* 12 2021) 0))]))}))
+     :through (into {} (for [u units] [u (max (* 3 (inc cov-q)) (if (rr-units u) (* 12 2017) 0) (if (jst-units u) (* 12 2021) 0))]))
+     :known-lag banking-known-lag}))
 
 ;; bnm-suj: each crisis's span, onset to end (scripts/banking-spans.py)
 (def spans-path "data/derived/banking-spans.tsv")
@@ -180,7 +187,7 @@
   (let [k (if-let [{r :month} (:release cat)]
             (+ r (* 12 (inc (quot m 12))))
             (+ m (get cat :known-lag known-lag)))]
-    ;; :known-floor {year month} (bnm-7yg.8.3.6, --availability pit): no
+    ;; :known-floor {year month} (bnm-7yg.8.3.6): no
     ;; earlier than the first edition holding the onset's year
     (if-let [f (get (:known-floor cat) (quot m 12))] (max k (long f)) k)))
 
@@ -194,25 +201,26 @@
 
 (defn published-through
   "The last onset month of `cat` published at month t: t less its
-  :known-lag (0 when none); under :pit-calendar (PIT 4, bnm-7yg.8.3.4) a
-  catalogue published once a year in month r (:release) has published
-  through December of the year before from month r, else through the
-  December before that."
+  :known-lag (0 when none); a catalogue published once a year in month r
+  (:release; PIT 4, bnm-7yg.8.3.4) has published through December of the
+  year before from month r, else through the December before that."
   [cat t]
   (let [t (long t)
-        p (if-let [r (and (:pit-calendar cat) (get-in cat [:release :month]))]
+        p (if-let [r (get-in cat [:release :month])]
             (if (>= (mod t 12) (long r)) (dec (* 12 (quot t 12))) (- (* 12 (quot t 12)) 13))
             (- t (long (get cat :known-lag 0))))]
     (if-let [c (floor-cut cat t)] (min p (long c)) p)))
 
 (defn label-known-at
-  "The month a window ending `hi` resolves: its :known-lag after (the
-  lattice's `known-lag` when none); under :pit-calendar no earlier than the
-  release of hi's onsets (PIT 4, audit 9)."
+  "The month a window ending `hi` resolves: the release of hi's onsets for
+  a catalogue published once a year (PIT 4, audit 9), else its :known-lag
+  after (the lattice's `known-lag` when none); no earlier than the first
+  edition holding hi's year (:known-floor)."
   [cat hi]
-  (let [k (+ (long hi) (long (get cat :known-lag known-lag)))
-        k (if-let [f (get (:known-floor cat) (quot (long hi) 12))] (max k (long f)) k)]
-    (if (and (:pit-calendar cat) (:release cat)) (max k (long (known-month cat hi))) k)))
+  (let [k (if (:release cat)
+            (known-month cat hi)
+            (+ (long hi) (long (get cat :known-lag known-lag))))]
+    (if-let [f (get (:known-floor cat) (quot (long hi) 12))] (max (long k) (long f)) k)))
 
 (defn known-onsets
   "`unit`'s onsets of `cat` known by month t, in order (`known-month` rises
@@ -740,24 +748,26 @@
 
 (defn extended-table
   "{[iso year] [values in extended-names order]} for every country-year.
-  Row y is read at December of y + 1. opts :releases (bnm.releases;
-  bnm-56c.23, --leak-fixes): the Penn World Table no later than the latest
-  year published by then, and labour's share, the capital stock and TFP
-  unknown before PWT 8.0 first published them; without it, PWT at y - 1.
-  :epwt-gate (PIT 3, bnm-7yg.8.3.3), with :releases: the Extended PWT's
-  profit rate read no later than PWT's read year.
-  :stretch [window min] (--long-baseline), the level stretches' window."
+  Row y is read at December of y + 1, everything as published by then
+  (docs/AVAILABILITY.md): the Penn World Table no later than the latest
+  year published for the country (opts :releases, bnm.known's, by default
+  resources/bnm/releases.tsv; bnm-56c.23), labour's share, the capital
+  stock and TFP unknown before PWT 8.0 first published them, or with
+  :pwt-vintages from its editions; the Extended PWT's profit rate no later
+  than PWT's read year (PIT 3); credit and exchange rates as published
+  (`credit-by-year`). :stretch [window min] (--long-baseline), the level
+  stretches' window."
   ([jst-rows pwt db units annual] (extended-table jst-rows pwt db units annual {}))
-  ([jst-rows pwt db units annual {:keys [releases dated-hh stretch epwt-gate as-of pwt-vintages]}]
+  ([jst-rows pwt db units annual {:keys [releases dated-hh stretch pwt-vintages backcast]}]
   (let [;; --long-baseline: every level stretch against `stretch` [window min]
         sa (fn [ys y] (when y (stretch-at ys y stretch)))
         origin (fn [y] (+ 11 (* 12 (inc y))))
-        ;; PWT's read year for row y, and whether a column was out by then
-        py (fn [y] (if releases (rel/read-year releases "pwt" (origin y) (dec y)) (dec y)))
-        ;; :epwt-gate (PIT 3): the Extended PWT no later than the PWT it is built from
-        ey (fn [y] (if (and epwt-gate releases) (py y) (dec y)))
-        out? (fn [col y] (or (nil? releases)
-                             (some-> (rel/introduced releases "pwt" col) (<= (origin y)))))
+        releases (or releases (kn/read-releases))
+        ;; PWT's read year for row y and the country, and whether a column was out by then
+        py (fn [u y] (kn/read-year releases "pwt" u (origin y) (dec y)))
+        ;; the Extended PWT no later than the PWT it is built from (PIT 3)
+        ey py
+        out? (fn [col y] (some-> (rel/introduced releases "pwt" col) (<= (origin y))))
         div (fn [a b] (when (and a b (not (zero? (double b)))) (/ (double a) (double b))))
         lg (fn [x] (when (and x (pos? x)) (Math/log x)))
         jst (fn [f] (by-country-year jst-rows :iso :year f))
@@ -768,34 +778,34 @@
         tfp0 (update-vals (pwt "rtfpna") #(update-vals % lg))
         ko-of (fn [ks qs] (into {} (for [[y k] ks :let [q (get qs y)] :when (and q (pos? k) (pos? q))] [y (Math/log (/ k q))])))
         ko0 (into {} (for [[c ys] (pwt "rkna")] [c (ko-of ys (get-in pwt ["rgdpna" c]))]))
-        ;; :pwt-vintages {column store} (bnm-7yg.8.3.6, --availability pit):
+        ;; :pwt-vintages {column store} (bnm-7yg.8.3.6):
         ;; each column of row y from the newest PWT edition published by the
         ;; row's origin holding the country, capital and output from one
         ;; edition; the read year that edition's last, no later than y - 1
+        ;; before the oldest held edition, the release table over the file's
+        ;; values, a backcast (none under :backcast :exclude)
         pv pwt-vintages
+        edition? (fn [col y] (when-let [st (get pv col)] (kn/held-by? st (origin y))))
         ed (fn [col u y] (kn/as-of (get pv col) u (origin y)))
-        ser (fn [col u y] (if (get pv col) (or (:series (ed col u y)) {}) (get-in pwt [col u])))
-        tfp (fn [u y] (if pv (update-vals (ser "rtfpna" u y) lg) (tfp0 u)))
-        ko (fn [u y] (if pv
+        ser (fn [col u y] (cond (edition? col y) (or (:series (ed col u y)) {})
+                                (and (get pv col) (= :exclude backcast)) {}
+                                :else (get-in pwt [col u])))
+        tfp (fn [u y] (if (edition? "rtfpna" y) (update-vals (ser "rtfpna" u y) lg) (when-not (and pv (= :exclude backcast)) (tfp0 u))))
+        ko (fn [u y] (if (edition? "rkna" y)
                        (let [k (ed "rkna" u y)
                              q (some #(when (= (:vintage %) (:vintage k)) (get-in % [:rows u])) (get pv "rgdpna"))]
                          (ko-of (:series k) q))
-                       (ko0 u)))
-        pyc (fn [col u y] (if pv
+                       (when-not (and pv (= :exclude backcast)) (ko0 u))))
+        pyc (fn [col u y] (if (edition? col y)
                             (when-let [ys (seq (keys (ser col u y)))] (min (dec y) (long (apply max ys))))
-                            (py y)))
-        out? (if pv (constantly true) out?)
+                            (py u y)))
         ;; credit to the private sector by the year the data describe (its
         ;; publication comes before the origin that reads it, the year
         ;; after): the BIS's where it has the country (longer, and through
-        ;; the euro members' WDI gap), else WDI's; under :as-of (--availability
-        ;; pit) both as published by the row's origin (`credit-by-year`)
-        credit (if as-of
-                 (memoize (fn [u y] (credit-by-year db u (origin y))))
-                 (let [m (into {} (for [u units] [u (credit-by-year db u nil)]))] (fn [u _] (m u))))
-        fx (if as-of
-             (memoize (fn [u y] (:v (fx-of-unit db u (origin y)))))
-             (let [m (into {} (for [u units] [u (:v (fx-of-unit db u nil))]))] (fn [u _] (m u))))
+        ;; the euro members' WDI gap), else WDI's; both as published by the
+        ;; row's origin (`credit-by-year`)
+        credit (memoize (fn [u y] (credit-by-year db u (origin y))))
+        fx (memoize (fn [u y] (:v (fx-of-unit db u (origin y)))))
         a (fn [v] (get annual v {}))
         sum3 (fn [ys y] (let [xs (keep #(get ys %) [(- y 2) (dec y) y])] (when (= 3 (count xs)) (reduce + xs))))
         years (range 1870 2027)]
@@ -813,7 +823,7 @@
                        (sum3 (get-in annual ["bvx_bank_ret" u]) y) (sum3 (get-in annual ["bvx_nonfin_ret" u]) y)
                        (count10 (get-in annual ["bvx_bank_crash" u]) y)
                        (sa (get-in annual ["mv_unproductive" u]) (dec y)) (change (get-in annual ["mv_unproductive" u]) (dec y) 3)
-                       (sa (get-in annual ["epwt_profit_rate" u]) (ey y)) (change (get-in annual ["epwt_profit_rate" u]) (ey y) 3)
+                       (sa (get-in annual ["epwt_profit_rate" u]) (ey u y)) (change (get-in annual ["epwt_profit_rate" u]) (ey u y) 3)
                        (sa (get-in annual ["wid_top10" u]) (dec y)) (sa (get-in annual ["wid_bottom50" u]) (dec y))
                        (sa (get-in annual ["wid_top1_wealth" u]) (dec y))
                        (sa (get-in annual ["gdd_household" u]) (dec y)) (sa (get-in annual ["gdd_corporate" u]) (dec y))
@@ -976,15 +986,14 @@
     (th/any-of (keep #(get theory [% t]) (members place)))))
 
 (defn valuation-quarter
-  "The quarter the OECD's house valuation is read at month `t`: the one
-  before t's quarter (published late), or two before under :pit-sources
-  (PIT 3, bnm-7yg.8.3.3: it comes out 4-6 months on)."
-  [t pit-sources]
-  (- (quot (- (long t) 2) 3) (if pit-sources 2 1)))
+  "The quarter the OECD's house valuation is read at month `t`: two before
+  t's quarter (PIT 3, bnm-7yg.8.3.3: it comes out 4-6 months on)."
+  [t]
+  (- (quot (- (long t) 2) 3) 2))
 
 (defn spec
   "The lattice spec for banking crises."
-  [{:keys [db wc jst ext cat units end regimes known quarterly gauge-std dated-credit banking-gauges coverage-db theory-offset theory-world theory-outside-panel world-db panel recession-growth recession-mode contagion pit-sources first-public]}]
+  [{:keys [db wc jst ext cat units end regimes known quarterly gauge-std dated-credit banking-gauges coverage-db theory-offset theory-world theory-outside-panel world-db panel recession-growth recession-mode contagion first-public]}]
   (let [[_ fin] (nm/financial db wc)
         ;; --banking-gauges (bnm-cpv): the world's leading gauges after the
         ;; year node's own columns
@@ -996,7 +1005,7 @@
         members (fn [place] (if (sub place) [place] (filter #(let [s (sub %)] (or (= s place) (= (reg s) place) (= "world" place))) countries)))
         origins (fn [{:keys [per]}] (filter #(zero? (mod (inc (- % start)) per)) (range start (inc end))))
         ;; the OECD's house valuation, as of the quarter before (published late)
-        valuation (fn [u t] (let [q (valuation-quarter t pit-sources)]
+        valuation (fn [u t] (let [q (valuation-quarter t)]
                               [(quarter-stretch (get-in quarterly ["oecd_price_income" u]) q)
                                (quarter-stretch (get-in quarterly ["oecd_price_rent" u]) q)]))
         raw {:quarter-lead (fn [u t] (into (vec (fin u t)) (valuation u t)))
@@ -1201,31 +1210,42 @@
   (reduce (fn [acc l] (let [[iso y v] (str/split l #",")] (assoc-in acc [iso (parse-long y)] (parse-double v))))
           {} (rest (str/split-lines (slurp (str bnm.paths/derived "bis-bank-credit.csv"))))))
 
+(defn pwt-vintages
+  "{column store} of the Penn World Table's editions under
+  bnm.known/vintage-dir (extended-table :pwt-vintages, bnm-7yg.8.3.6), each
+  with the edition on disk (`pwt`, PWT 11.0, October 2025) as its newest,
+  PWT 5.6-7.1's investment share (ki, percent) as csh_i; nil without older
+  editions (then read through the release table)."
+  [pwt]
+  (when (.exists (io/file kn/vintage-dir "MANIFEST.tsv"))
+    (let [ed (fn [c] (kn/read-vintages kn/vintage-dir "pwt" c))
+          ;; PWT 5.6-7.1's investment share, ki, in percent of real GDP
+          ki (for [v (ed "ki")] (update v :rows update-vals #(update-vals % (fn [x] (/ (double x) 100.0)))))]
+      (not-empty (into {} (for [c ["csh_i" "labsh" "rtfpna" "rkna" "rgdpna"]
+                                :let [st (kn/with-current (kn/vintages (concat (ed c) (when (= c "csh_i") ki)))
+                                                          (+ 9 (* 12 2025)) (get pwt c))]
+                                :when st]
+                            [c st]))))))
+
 (defn build
   "The banking lattice's spec to month `end`, from the data on disk, with
   `known-run`'s named forecasts as what is known. opts :catalogue-through,
-  the catalogue's uncovered tail unknown (loop audit Test 7); :leak-fixes,
-  PWT read by its releases (bnm-56c.23, extended-table); :gauge-std
+  the catalogue's uncovered tail unknown (loop audit Test 7); :gauge-std
   :stable, the gauges' standardizer without its flat-history cap (bnm-9fg);
-  :real-lags, each slow series read at its true publication (bnm-a1e);
   :dated-credit, the credit-family inputs from the BIS from the December
   2003 origin (bnm-9vm option A, `dated-from`); :banking-gauges :theory or
   :flat, the world's leading gauges at the year node (bnm-cpv,
   `leading-names`); :wide-credit (with it), the same and house prices for
   the countries outside the panel (`wide-credit-values`; :bank, the credit
-  input from the BIS's bank credit); :wdi-editions, WDI's annual series by
-  their archived editions; :banking-coverage, the declared signals of
+  input from the BIS's bank credit); :banking-coverage, the declared signals of
   `coverage-decls` at the year node; :banking-spans, each crisis busy to its
-  end (`spans-path`, bnm-suj)."
+  end (`spans-path`, bnm-suj); :backcast :exclude (--backcast exclude). Every input
+  as published at each origin (docs/AVAILABILITY.md)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [catalogue-through leak-fixes gauge-std real-lags dated-credit banking-gauges wide-credit wdi-editions banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans pit-sources pit-releases availability backcast]}]
+  ([end known-run {:keys [catalogue-through gauge-std dated-credit banking-gauges wide-credit banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans backcast]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
-        ;; load-series' dating for every read of series.tsv here; under
-        ;; --availability pit every point-in-time rule (bnm-7yg.8.3.6)
-        sopts (fn [extra] (cond-> (merge {:real-lags real-lags :pit-sources pit-sources} extra)
-                            wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))
-                            (= :pit availability) (merge (nm/pit-series-opts))
-                            (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
+        ;; --backcast exclude: series.tsv's later compilations no earlier than public
+        sopts (fn [extra] (cond-> extra (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
         db (nm/load-series "data/slow/series.tsv" variables (sopts {}))
         jst-rows (mh/read-jst "data/raw/slow/jst/jst.csv")
         ;; --long-baseline N: the level stretches against N years (at least 10)
@@ -1243,18 +1263,19 @@
         dated (when dated-credit (dated-credit-inputs db jst-rows win (when (= :bank splice-credit) (read-bank-credit)) gdp))
         jst (into {} (for [r (mh/build jst-rows (mh/read-intensity nil) (mh/read-regimes) (mh/read-credit-gap) dated (when win {:stretch win}))]
                        [[(:iso r) (:year r)] r]))
-        cat (run-catalogue (catalogue jst-rows) {:catalogue-through catalogue-through
-                                                 :banking-spans (when banking-spans (read-spans spans-path))})
+        cat (-> (run-catalogue (catalogue jst-rows) {:catalogue-through catalogue-through
+                                                     :banking-spans (when banking-spans (read-spans spans-path))})
+                ;; known onsets as the catalogue's editions listed them (bnm-7yg.8.3.6)
+                (with-editions (banking-editions jst-rows) (not= :exclude backcast)))
         units (set (filter #(first (geo/parents %)) (keys (:onsets cat))))
         dated (cond-> dated (and dated wide-credit)
                 (update :values merge (wide-credit-values db jst-rows units (if (= :bank wide-credit) {:bank (read-bank-credit)} {}))))
         ;; the quarter nodes' origins: the last month of each quarter
         months (range (+ start 2) (inc end) 3)
         wc (nm/world-credit db units months)
-        ext (extended-table jst-rows (read-pwt) db units (read-annual)
-                            (cond-> (if leak-fixes {:releases (cond-> (rel/read-releases) pit-releases rel/strict)} {})
-                              pit-sources (assoc :epwt-gate true)
-                              (= :pit availability) (assoc :as-of true)
+        pwt (read-pwt)
+        ext (extended-table jst-rows pwt db units (read-annual)
+                            (cond-> {:pwt-vintages (pwt-vintages pwt) :backcast backcast}
                               win (assoc :stretch win)
                               dated (assoc :dated-hh {:from dated-from
                                                       :series (into {} (for [u (if wide-credit (into (set units) (map :iso jst-rows)) (set (map :iso jst-rows)))
@@ -1262,7 +1283,6 @@
                                                                          [u (q4-annual s)]))})))]
     (spec {:db db :wc wc :jst jst :ext ext :cat cat :units units :end end :regimes (mh/read-regimes)
            :known (read-known known-run) :quarterly (read-quarterly) :gauge-std gauge-std :dated-credit dated
-           :pit-sources pit-sources
            :first-public (when (= :exclude backcast) (kn/read-first-public))
            :banking-gauges banking-gauges
            :theory-offset theory-offset

@@ -100,21 +100,17 @@
 
 (deftest bnm-a1e-imf-prices-are-not-read-before-their-publication
   (let [path (tsv-file (food-rows))
-        base (nm/load-series path food-vars)
-        real (nm/load-series path food-vars {:real-lags true})
+        real (nm/load-series path food-vars)
         oct (+ 9 (* 12 2020)) nov (inc oct)
         at (fn [db t] (sk/value (db ["world" "food/price_index"]) t))]
-    (testing "the base: October's value read at the November origin"
-      (is (= (Math/log 150.0) (at base nov))))
     (testing "real lags: published two months after its month"
       (is (= 2 (nm/real-lag ["world" "food/price_index"])))
       (is (= (Math/log 150.0) (at real nov)) "September's, also 150")
       (is (nil? (sk/value (real ["world" "food/price_index"]) (+ 1 (* 12 2019)))) "January 2019's not before March")
       (is (= (Math/log 100.0) (sk/value (real ["world" "food/price_index"]) (+ 2 (* 12 2019))))))
     (testing "the leading food gauge reads the published value only"
-      (let [[_ fb] (nm/leading base) [_ fr] (nm/leading real)
+      (let [[_ fr] (nm/leading real)
             jan (* 12 2020) feb (inc jan) mar (+ 2 jan)]
-        (is (< 0.4 (nth (fb "XXX" feb) 3)) "base: January's jump read at February")
         (is (nil? (nth (fr "XXX" feb) 3)) "real: at February December is the newest, and no December before it")
         (is (< 0.4 (nth (fr "XXX" mar) 3)) "real: read at March")))))
 
@@ -207,13 +203,10 @@
         _ (spit f (apply str (for [[u v pe av x] rows] (str u "\t" v "\ta\t" pe "\t" av "\t" x "\n"))))
         vars [{:name "economy/inflation" :transform "id" :freq "a" :source "World Bank WDI FP.CPI.TOTL.ZG"}
               {:name "other/annual" :transform "id" :freq "a" :source "Someone else"}]
-        eds {2002 (+ 3 (* 12 2004)) 2003 (+ 3 (* 12 2005))}
         o {:vars #{"economy/inflation" "other/annual"}}
-        base (nm/load-series (.getPath f) vars o)
-        fixed (nm/load-series (.getPath f) vars (assoc o :wdi-editions eds))
+        fixed (nm/load-series (.getPath f) vars o)
         at (fn [db v t] (some-> (db ["AAA" v]) (sk/value t)))
         dec03 (+ 11 (* 12 2003)) dec04 (+ 11 (* 12 2004))]
-    (is (= 2002.0 (at base "economy/inflation" dec03)) "the base: 2002 at September 2003")
     (is (= 2001.0 (at fixed "economy/inflation" dec03)) "2002 not before April 2004")
     (is (= 2002.0 (at fixed "economy/inflation" dec04)) "2003 not before April 2005")
     (is (= 2003.0 (at fixed "economy/inflation" (+ 3 (* 12 2005)))))
@@ -256,11 +249,9 @@
   (let [f (java.io.File/createTempFile "bnm-rer" ".tsv")
         _ (spit f (apply str (for [y [2001 2002]] (str "AAA\tderived/rer_usd\ta\t" y "-12-31\t" (inc y) "-09-30\t" (double y) "\n"))))
         o {:vars #{"derived/rer_usd"}}
-        eds {2002 (+ 3 (* 12 2004))}
         at (fn [db t] (some-> (db ["AAA" "derived/rer_usd"]) (sk/value t)))
         dec03 (+ 11 (* 12 2003))]
-    (is (= 2002.0 (at (nm/load-series (.getPath f) [] o) dec03)))
-    (is (= 2001.0 (at (nm/load-series (.getPath f) [] (assoc o :wdi-editions eds)) dec03)))))
+    (is (= 2001.0 (at (nm/load-series (.getPath f) [] o) dec03)) "2002 not before its edition, April 2004")))
 
 (deftest pit-3-bis-quarterly-series-read-six-months-on
   ;; PIT 3 (bnm-7yg.8.3.3, audit 5): series.tsv stores the BIS's quarterly
@@ -273,23 +264,21 @@
         o {:vars #{"finance/credit_gdp" "finance/policy_rate"}}
         at (fn [db v t] (some-> (db ["AAA" v]) (sk/value t)))
         jul (+ 6 (* 12 2003)) sep (+ 8 (* 12 2003))]
-    (is (= 100.0 (at (nm/load-series (.getPath f) vars o) "finance/credit_gdp" jul)))
-    (is (nil? (at (nm/load-series (.getPath f) vars (assoc o :pit-sources true)) "finance/credit_gdp" jul)))
-    (is (= 100.0 (at (nm/load-series (.getPath f) vars (assoc o :pit-sources true)) "finance/credit_gdp" sep)))
-    (is (= 5.0 (at (nm/load-series (.getPath f) vars (assoc o :pit-sources true)) "finance/policy_rate" (+ 2 (* 12 2003))))
+    (is (nil? (at (nm/load-series (.getPath f) vars o) "finance/credit_gdp" jul)))
+    (is (= 100.0 (at (nm/load-series (.getPath f) vars o) "finance/credit_gdp" sep)))
+    (is (= 5.0 (at (nm/load-series (.getPath f) vars o) "finance/policy_rate" (+ 2 (* 12 2003))))
         "the BIS's monthly series unchanged")))
 
 (deftest pit-3-irr-years-read-at-their-release
-  ;; PIT 3 (audit 6): series.tsv dates IRR's coding 12 months on; under
-  ;; :pit-sources a year waits for the first release holding it
+  ;; PIT 3 (audit 6): series.tsv dates IRR's coding 12 months on; a year
+  ;; waits for the first release holding it
   (let [f (java.io.File/createTempFile "bnm-irr" ".tsv")
         _ (spit f (apply str (for [y [2001 2005 2026]] (str "AAA\tfinance/fx_peg\ta\t" y "-12-31\t" (inc y) "-12-31\t" (double y) "\n"))))
         vars [{:name "finance/fx_peg" :transform "id" :freq "a" :source "Ilzetzki, Reinhart & Rogoff coarse classification"}]
         o {:vars #{"finance/fx_peg"}}
         at (fn [db t] (some-> (db ["AAA" "finance/fx_peg"]) (sk/value t)))
         m (fn [y mo] (+ (* 12 y) (dec mo)))
-        pit (nm/load-series (.getPath f) vars (assoc o :pit-sources true))]
-    (is (= 2005.0 (at (nm/load-series (.getPath f) vars o) (m 2007 1))) "the base: 2005 at December 2006")
+        pit (nm/load-series (.getPath f) vars o)]
     (is (= 2001.0 (at pit (m 2007 1))) "2005 waited for September 2008")
     (is (= 2005.0 (at pit (m 2008 9))))
     (is (= 2005.0 (at pit (m 2028 1))) "2026: in no release, never read")))
@@ -310,41 +299,34 @@
 
 (deftest ragged-edges-date-each-unit-at-its-own-lag
   ;; bnm-7yg.8.3.6: a download's ragged edge bounds each unit's publication
-  ;; lag; series.tsv gives every unit the source's one lag (four months here)
+  ;; lag (resources/bnm/ragged.edn: the BIS's download of October 2026);
+  ;; series.tsv stores every unit at four months, read at six (the BIS lag)
   (let [v "finance/credit_gdp"
         vars [{:name v :transform "id" :source "BIS credit-to-GDP gaps" :freq "q"}]
         path (tsv-file [["FAST" v "2025-12-31" "2026-04-30" 1.0] ["FAST" v "2026-03-31" "2026-07-31" 1.0]
                         ["FAST" v "2026-06-30" "2026-10-31" 1.0]
                         ["SLOW" v "2025-12-31" "2026-04-30" 1.0] ["SLOW" v "2026-03-31" "2026-07-31" 1.0]
                         ["GONE" v "2016-12-31" "2017-04-30" 1.0]])
-        base (nm/load-series path vars)
-        rag (nm/load-series path vars {:ragged {"BIS" {:download "2026-10" :cap 12}}})
-        avail (fn [db u] (vec (:available (db [u v]))))
+        db (nm/load-series path vars {:vars #{v}})
+        avail (fn [u] (vec (:available (db [u v]))))
         mi (fn [y m] (+ (* 12 y) (dec m)))]
-    (is (= [(mi 2026 4) (mi 2026 7)] (avail base "SLOW")) "series.tsv: four months for all")
-    (is (= (avail base "FAST") (avail rag "FAST")) "Q2 out by October: the source's lag")
-    (is (= [(mi 2026 7) (mi 2026 10)] (avail rag "SLOW")) "Q1 its last in October: seven months")
-    (is (= (avail base "GONE") (avail rag "GONE")) "stopped reporting: the source's lag")))
+    (is (= [(mi 2026 6) (mi 2026 9) (mi 2026 12)] (avail "FAST")) "Q2 out by October: the six months")
+    (is (= [(mi 2026 7) (mi 2026 10)] (avail "SLOW")) "Q1 its last in October: seven months")
+    (is (= [(mi 2017 6)] (avail "GONE")) "stopped reporting: the six months")))
 
 (deftest a-daily-quote-is-known-at-its-month's-end-wherever-it-is-stored
   ;; bnm-7yg.8.3.6: the global table stores the VIX a month after; series.tsv
   ;; at the month's end
   (let [vars [{:name "global/vix" :transform "id"}]
-        path (tsv-file [["world" "global/vix" "2020-01-31" "2020-02-29" 3.0]])
-        mi (+ (* 12 2020) 0)]
-    (is (= [(inc mi)] (vec (:available ((nm/load-series path vars {:vars #{"global/vix"}}) ["world" "global/vix"])))))
-    (is (= [mi] (vec (:available ((nm/load-series path vars {:vars #{"global/vix"} :quotes nm/quote-series}) ["world" "global/vix"])))))))
+        path (tsv-file [["world" "global/vix" "2020-01-31" "2020-02-29" 3.0]])]
+    (is (= [(* 12 2020)] (vec (:available ((nm/load-series path vars {:vars #{"global/vix"}}) ["world" "global/vix"])))))))
 
 (deftest a-released-series-is-read-strictly-by-its-release-table
   ;; bnm-7yg.8.3.6: PWT's investment share for 1985, dated 24 months on by
   ;; series.tsv (before PWT 5, May 1991), is nothing until PWT 5
   (let [v "economy/investment_share"
-        vars [{:name v :transform "id"}]
-        path (tsv-file [["USA" v "1985-12-31" "1987-12-31" 0.2]])
-        mi (fn [y m] (+ (* 12 y) (dec m)))
-        rd (fn [o] (vec (:available ((nm/load-series path vars (merge {:vars #{v}} o)) ["USA" v]))))]
-    (is (= [(mi 1987 12)] (rd {})))
-    (is (= [(mi 1991 5)] (rd {:released {v ["pwt" nil]}})))))
+        path (tsv-file [["USA" v "1985-12-31" "1987-12-31" 0.2]])]
+    (is (= [(+ 4 (* 12 1991))] (vec (:available ((nm/load-series path [{:name v :transform "id"}] {:vars #{v}}) ["USA" v])))))))
 
 (deftest backcast-before-dates-each-later-compilation-at-its-publication
   (let [vs [{:name "regime/electoral_democracy" :source "V-Dem v16 v2x_polyarchy"}

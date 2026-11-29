@@ -220,8 +220,12 @@
   (is (not= "d3bb74dc08a93f37b62cd50587ece6ac5dd524e9349a0817fcdb1b50f6be097b" (lg/base-files "banking_crisis")) "banking unchanged")
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
-    (is (= "conflict_onset,war_onset" (opt "--release-calendar")))
     (is (nil? (opt "--release-calendar-scope")) "t151's scope not adopted")))
+
+(deftest the-base-command-passes-no-withdrawn-switch
+  ;; bnm-7yg.8.3.6: every input is read as published; the point-in-time
+  ;; switches are refused
+  (is (nil? (bnm.world-run/withdrawn-check (bnm.world-run/options (lg/command "ledger-x" 24323))))))
 
 (deftest the-base-before-was-t149-with-violence-surges'-memory
   ;; twentieth note to L1, 25 November 2026: t140-base's command with
@@ -392,13 +396,9 @@
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
     (is (= "true" (opt "--without-relations")))
-    (is (= "true" (opt "--leak-fixes")))
-    (is (= "true" (opt "--pwt-stale")))
-    (is (= "true" (opt "--lag-stale")))
     (is (= "stable" (opt "--gauge-std")))
     (is (= "true" (opt "--leading")))
     (is (= "true" (opt "--leading-priors")))
-    (is (= "true" (opt "--real-lags")))
     (is (= "catalogue" (opt "--at-risk")))
     (is (= "history" (opt "--lead-std")))
     (is (= "true" (opt "--frailty-gauges")))
@@ -682,12 +682,9 @@
            (ks (lg/reference-shadow-command "x" lg/base-end))))))
 
 (deftest pit-4-hard-rows-read-onsets-as-published
-  ;; PIT 4 (audit 16): wl/hard? reads onsets not yet known at the origin;
-  ;; under :pit-calendar a hard row is one without an onset published in the
+  ;; PIT 4 (audit 16): a hard row is one without an onset published in the
   ;; ten years (bm/ten-years?, the definition L1 names)
   (let [o (+ 11 (* 12 2010))
         cat {:known-lag 18 :onsets {"AAA" (sorted-set (- o 6))} :busy {} :from {"AAA" 0} :through {"AAA" (+ o 100)}}
-        row {:place "AAA" :origin o :lo o :hi (+ o 12)}
-        hard (fn [c] (:hard (first (lg/score-rows c [row]))))]
-    (is (false? (hard cat)) "the base: an onset six months before, not yet known, makes the row not hard")
-    (is (true? (hard (assoc cat :pit-calendar true))) "as published: hard")))
+        row {:place "AAA" :origin o :lo o :hi (+ o 12)}]
+    (is (true? (:hard (first (lg/score-rows cat [row])))) "an onset six months before, not yet known: hard")))

@@ -569,11 +569,18 @@
   world gauges moving frailty (--frailty-gauges, bnm-v1y), and the
   banking node's credit inputs from the BIS from the December 2003
   origin, each source read once published (--dated-credit, bnm-9vm option
-  A); its quarters pooled with `known`."
+  A); its quarters pooled with `known`.
+
+  Since bnm-7yg.8.3.6 (29 November 2026) every input is read as published
+  without a switch (docs/AVAILABILITY.md): the command no longer passes
+  --leak-fixes, --pwt-stale, --lag-stale, --real-lags or --release-calendar,
+  which are withdrawn, and on this code it is not t168-sov-boc's reading;
+  t168-sov-boc and the runs before it reproduce at
+  bnm.world-run/last-switched."
   [out end]
   ["--out" out "--without-relations" "true" "--end" (str end) "--known" known
-   "--leak-fixes" "true" "--pwt-stale" "true" "--lag-stale" "true" "--gauge-std" "stable"
-   "--leading" "true" "--leading-priors" "true" "--real-lags" "true" "--at-risk" "catalogue"
+   "--gauge-std" "stable"
+   "--leading" "true" "--leading-priors" "true" "--at-risk" "catalogue"
    "--lead-std" "history" "--frailty-gauges" "true" "--dated-credit" "true"
    "--theory-offset" "true" "--theory-world" "true" "--theory-outside-panel" "true" "--recession-hold" "rows"
    "--kind-theory" "sovereign_default,inflation_crisis@monthly,currency_crisis,coup,fiscal_consolidation" "--shapes" "currency_crisis,coup,fiscal_consolidation"
@@ -583,7 +590,7 @@
    "--theory-decay" "coup,inflation_crisis,currency_crisis"
    "--set" "{:learn-offsets :mixture :flow-std-from :resolved :clim-learn :current :frailty {} :discount-from :data :flow-std :stable :evidence-at :issue-joint}"
    "--kind-set" "{\"banking_crisis\" {:frailty {:rhos [0.0]} :up-net-of-downscale true} \"currency_crisis\" {:forget-half-life 10} \"violence_surge\" {:forget-half-life 10 :up-net-of-downscale true} \"conflict_onset\" {:forget-half-life 5 :up-net-of-downscale true} \"coup\" {:up-net-of-downscale true} \"war_onset\" {:up-net-of-downscale true}}"
-   "--release-calendar" "conflict_onset,war_onset" "--recalibrate-intercept" "inflation_crisis"
+   "--recalibrate-intercept" "inflation_crisis"
    "--theory-half-life" "sovereign_default:10" "--theory-half-life-level" "sovereign_default"
    "--sovereign-catalogue" "boc"])
 
@@ -928,10 +935,8 @@ To check by hand:
   (vec (keep (fn [{:keys [place origin lo hi] :as r}]
                (let [y (#'lb/onset-in? cat place origin lo hi)]
                  (when (some? y)
-                   (assoc r :y y :hard (if (:pit-calendar cat)
-                                         ;; PIT 4: no onset published in the ten years
-                                         (not (bm/ten-years? cat place origin))
-                                         (wl/hard? (get-in cat [:onsets place] (sorted-set)) origin))))))
+                   ;; PIT 4: no onset published in the ten years
+                   (assoc r :y y :hard (not (bm/ten-years? cat place origin))))))
              rows)))
 
 (defn- today-month []

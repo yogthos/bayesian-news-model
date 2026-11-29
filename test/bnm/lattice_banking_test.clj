@@ -1,6 +1,5 @@
 (ns bnm.lattice-banking-test
   (:require [bnm.lattice-banking :as lb]
-            [bnm.releases]
             [bnm.known]
             [bnm.stocks :as sk]
             [clojure.test :refer [deftest is testing]]))
@@ -35,26 +34,22 @@
   (is (= #{} (lb/currency-crises {2001 1.0 2003 2.0})) "no year before: unknown, not a crisis"))
 
 (deftest bnm-56c-23-banking-reads-the-penn-world-table-by-its-releases
-  ;; row y is read at December of y + 1 and read PWT at y - 1; the latest
-  ;; published at Dec 2015 was 2011 (PWT 8.0/8.1), and labour's share, the
-  ;; capital stock and TFP did not exist before 8.0 (July 2013)
-  (let [rs (bnm.releases/read-releases)
-        ys (into {} (for [y (range 1990 2020)] [y (+ 0.5 (* 0.001 (- y 1990) (- y 1990)))]))
+  ;; row y is read at December of y + 1; the latest PWT published at Dec
+  ;; 2015 held 2011 (PWT 8.0/8.1), and labour's share, the capital stock and
+  ;; TFP did not exist before 8.0 (July 2013)
+  (let [ys (into {} (for [y (range 1990 2020)] [y (+ 0.5 (* 0.001 (- y 1990) (- y 1990)))]))
         pwt {"labsh" {"AAA" ys} "csh_i" {"AAA" ys} "rtfpna" {"AAA" ys} "rkna" {"AAA" ys} "rgdpna" {"AAA" ys}}
         ix (zipmap lb/extended-names (range))
-        base (lb/extended-table [] pwt {} #{"AAA"} {})
-        fixed (lb/extended-table [] pwt {} #{"AAA"} {} {:releases rs})
-        at (fn [tb y k] (nth (tb ["AAA" y]) (ix k)))
-        late (lb/extended-table [] (update-vals pwt (fn [m] (update-vals m (fn [ys] (into {} (for [[y x] ys] [(+ y 2) x])))))) {} #{"AAA"} {})]
-    (is (some? (at base 2014 :labour-share)))
-    (is (= (at late 2014 :labour-share) (at fixed 2014 :labour-share)) "2011's value, two years staler")
-    (is (= (at late 2014 :investment-share) (at fixed 2014 :investment-share)))
-    (is (= (at late 2014 :tfp3) (at fixed 2014 :tfp3)))
-    (is (some? (at base 2010 :labour-share)))
-    (is (nil? (at fixed 2010 :labour-share)) "Dec 2011: no labour share published yet")
-    (is (nil? (at fixed 2010 :tfp3)))
-    (is (some? (at fixed 2010 :investment-share)) "the investment share was")
-    (is (= (at base 2014 :credit-wide) (at fixed 2014 :credit-wide)) "other columns untouched")))
+        tb (lb/extended-table [] pwt {} #{"AAA"} {})
+        to-2011 (lb/extended-table [] (update-vals pwt (fn [m] (update-vals m #(into {} (filter (fn [[y _]] (<= y 2011)) %))))) {} #{"AAA"} {})
+        at (fn [t y k] (nth (t ["AAA" y]) (ix k)))]
+    (is (some? (at tb 2014 :labour-share)))
+    (is (= (at to-2011 2014 :labour-share) (at tb 2014 :labour-share)) "2011's value: nothing later read")
+    (is (= (at to-2011 2014 :investment-share) (at tb 2014 :investment-share)))
+    (is (= (at to-2011 2014 :tfp3) (at tb 2014 :tfp3)))
+    (is (nil? (at tb 2010 :labour-share)) "Dec 2011: no labour share published yet")
+    (is (nil? (at tb 2010 :tfp3)))
+    (is (some? (at tb 2010 :investment-share)) "the investment share was")))
 
 (deftest bnm-9fg-a-gauge-flat-until-now-is-not-put-on-the-cap
   ;; world3 (the share of countries with an onset known in three years) is
@@ -141,60 +136,47 @@
     (is (= (lb/with-spans cat spans) (lb/run-catalogue cat {:banking-spans spans})))))
 
 (deftest pit-3-the-extended-pwt-profit-rate-waits-for-the-pwt-it-is-built-from
-  ;; PIT 3 (bnm-7yg.8.3.3, audit 3): EPWT is built from PWT, so under
-  ;; :epwt-gate a year is not read before PWT published it
-  (let [rs (bnm.releases/read-releases)
-        ys (into {} (for [y (range 1980 2020)] [y (+ 10.0 (* 0.01 (- y 1980) (- y 1980)))]))
-        annual {"epwt_profit_rate" {"AAA" ys}}
+  ;; PIT 3 (bnm-7yg.8.3.3, audit 3): EPWT is built from PWT, so a year is not
+  ;; read before PWT published it: at Dec 2015 PWT held 2011
+  (let [ys (into {} (for [y (range 1980 2020)] [y (+ 10.0 (* 0.01 (- y 1980) (- y 1980)))]))
         ix (zipmap lb/extended-names (range))
         at (fn [tb y k] (nth (tb ["AAA" y]) (ix k)))
-        base (lb/extended-table [] {} {} #{"AAA"} annual {:releases rs})
-        gated (lb/extended-table [] {} {} #{"AAA"} annual {:releases rs :epwt-gate true})
-        late (lb/extended-table [] {} {} #{"AAA"} {"epwt_profit_rate" {"AAA" (into {} (for [[y x] ys] [(+ y 2) x]))}} {:releases rs})]
-    (is (some? (at base 2014 :profit-rate)))
-    (is (= (at late 2014 :profit-rate) (at gated 2014 :profit-rate)) "PWT had published 2011 by Dec 2015: two years staler than y - 1")
-    (is (= (at late 2014 :profit-rate3) (at gated 2014 :profit-rate3)))
-    (is (= (at base 2014 :profit-rate) (at (lb/extended-table [] {} {} #{"AAA"} annual {:epwt-gate true}) 2014 :profit-rate))
-        "without the release table there is nothing to gate on")))
+        tb (lb/extended-table [] {} {} #{"AAA"} {"epwt_profit_rate" {"AAA" ys}})
+        to-2011 (lb/extended-table [] {} {} #{"AAA"} {"epwt_profit_rate" {"AAA" (into {} (filter (fn [[y _]] (<= y 2011)) ys))}})]
+    (is (some? (at tb 2014 :profit-rate)))
+    (is (= (at to-2011 2014 :profit-rate) (at tb 2014 :profit-rate)) "nothing past 2011 read")
+    (is (= (at to-2011 2014 :profit-rate3) (at tb 2014 :profit-rate3)))))
 
 (deftest pit-3-the-oecd-valuation-reads-two-quarters-back
   ;; PIT 3 (bnm-7yg.8.3.3, audit 14): the OECD's price-to-income and rent
-  ;; come out 4-6 months after the quarter; the base reads one quarter back
+  ;; come out 4-6 months after the quarter
   (let [t (+ 11 (* 12 2003)) q (quot (- t 2) 3)]
-    (is (= (dec q) (lb/valuation-quarter t false)))
-    (is (= (- q 2) (lb/valuation-quarter t true)))))
+    (is (= (- q 2) (lb/valuation-quarter t)))))
 
 (deftest pit-4-the-release-calendar-reaches-what-is-published-and-the-labels
-  ;; PIT 4 (bnm-7yg.8.3.4, audit 8, 9, 16): under a catalogue's :pit-calendar
-  ;; a catalogue published each year in month r (:release) has published
-  ;; through December of the year before once month r is reached, else the
-  ;; year before that; labels wait for the release of their window's end
+  ;; PIT 4 (bnm-7yg.8.3.4, audit 8, 9, 16): a catalogue published each year
+  ;; in month r (:release) has published through December of the year
+  ;; before once month r is reached, else the year before that; labels wait
+  ;; for the release of their window's end
   (let [m (fn [y mo] (+ (* 12 y) (dec mo)))
-        rel {:known-lag 18 :release {:month 9}}
-        pit (assoc rel :pit-calendar true)]
-    (is (= (- (m 2011 3) 18) (lb/published-through rel (m 2011 3))) "without the flag: the lag")
-    (is (= (m 2009 12) (lb/published-through pit (m 2011 3))) "March 2011: UCDP's 2010 not out until October")
-    (is (= (m 2010 12) (lb/published-through pit (m 2011 10))))
-    (is (= (- (m 2011 3) 12) (lb/published-through {:known-lag 12 :pit-calendar true} (m 2011 3))) "no calendar: the lag")
-    (is (= (+ (m 2011 2) 18) (lb/label-known-at rel (m 2011 2))) "without the flag: hi + lag")
-    (is (= (m 2012 10) (lb/label-known-at pit (m 2011 2))) "a window ending Feb 2011 waits for October 2012")
-    (is (= (+ (m 2011 11) 18) (lb/label-known-at pit (m 2011 11))) "hi + 18 later than the release: kept")
+        rel {:known-lag 18 :release {:month 9}}]
+    (is (= (m 2009 12) (lb/published-through rel (m 2011 3))) "March 2011: UCDP's 2010 not out until October")
+    (is (= (m 2010 12) (lb/published-through rel (m 2011 10))))
+    (is (= (- (m 2011 3) 12) (lb/published-through {:known-lag 12} (m 2011 3))) "no calendar: the lag")
+    (is (= (m 2012 10) (lb/label-known-at rel (m 2011 2))) "a window ending Feb 2011 waits for October 2012")
+    (is (= (m 2012 10) (lb/label-known-at rel (m 2011 11))) "the release, the lag aside")
     (is (= (+ (m 2011 2) 12) (lb/label-known-at {} (m 2011 2))) "no lag given: the lattice's 12")))
 
 (deftest pit-5-no-pwt-before-its-first-release
   ;; PIT 5 (audit 13): PWT 5 came out May 1991; row 1988 is read at
-  ;; December 1989, before any PWT, so under strict releases its PWT columns
-  ;; are unknown
-  (let [rs (bnm.releases/read-releases)
-        ys (into {} (for [y (range 1960 2020)] [y (+ 0.5 (* 0.001 (- y 1960)))]))
+  ;; December 1989, before any PWT, so its PWT columns are unknown
+  (let [ys (into {} (for [y (range 1960 2020)] [y (+ 0.5 (* 0.001 (- y 1960)))]))
         pwt {"labsh" {"AAA" ys} "csh_i" {"AAA" ys} "rtfpna" {"AAA" ys} "rkna" {"AAA" ys} "rgdpna" {"AAA" ys}}
         ix (zipmap lb/extended-names (range))
-        at (fn [tb y k] (nth (tb ["AAA" y]) (ix k)))
-        loose (lb/extended-table [] pwt {} #{"AAA"} {} {:releases rs})
-        strict (lb/extended-table [] pwt {} #{"AAA"} {} {:releases (bnm.releases/strict rs)})]
-    (is (some? (at loose 1988 :investment-share)) "the offset's fallback")
-    (is (nil? (at strict 1988 :investment-share)))
-    (is (= (at loose 1995 :investment-share) (at strict 1995 :investment-share)) "after PWT 5: as before")))
+        tb (lb/extended-table [] pwt {} #{"AAA"} {})
+        at (fn [y k] (nth (tb ["AAA" y]) (ix k)))]
+    (is (nil? (at 1988 :investment-share)))
+    (is (some? (at 1995 :investment-share)) "after PWT 5")))
 
 (deftest credit-by-data-year-as-known-at-an-origin
   ;; bnm-7yg.8.3.6: the BIS-or-WDI choice and the years read were taken from

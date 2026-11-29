@@ -1,7 +1,6 @@
 (ns bnm.political-gauges-test
   (:require [bnm.political-gauges :as pg]
             [bnm.known]
-            [bnm.releases]
             [clojure.test :refer [deftest is testing]]))
 
 (def sets
@@ -36,14 +35,14 @@
 
 (deftest the-year-row-reads-only-the-past
   (let [annual {"vdem_polyarchy" {"AAA" {1997 0.2 2000 0.5 2001 0.9}}
-                "mad_gdppc" {"AAA" {1996 100.0 1999 121.0 2000 150.0}}}
+                "mad_gdppc" {"AAA" {1995 100.0 1998 121.0 1999 140.0 2000 150.0}}}
         row (pg/year-row annual (fn [_ _ _] nil) "AAA" 2000)
         ix (zipmap pg/year-names (range))]
     (is (= (count pg/year-names) (count row)))
     (is (= 0.5 (nth row (ix :polyarchy))) "V-Dem's year is published by the next origin")
     (is (< (Math/abs (- (nth row (ix :polyarchy3)) 0.3)) 1e-12) "against three years before")
     (is (< (Math/abs (- (nth row (ix :growth3)) (Math/log 1.21))) 1e-12)
-        "national accounts a year further back: 1999 against 1996")
+        "national accounts as published by December 2001 (Maddison 2001, through 1998): 1998 against 1995")
     (is (nil? (nth row (ix :infant-mortality))) "no WDI: nil, not zero")))
 
 (deftest spending-cuts-in-the-year-row
@@ -70,43 +69,34 @@
     (is (not-any? (fn [[_ y]] (> y 2001)) @asked) "nothing past the origin")))
 
 (deftest bnm-56c-23-maddison-and-nmc-read-by-their-releases
-  ;; at December 2014 (data year 2013) the fixed offset read Maddison and
-  ;; NMC at 2012; the latest published were 2010 (MPD 2013) and 2007 (NMC
-  ;; 4.0). With :releases each is read no later than published
-  (let [rs (bnm.releases/read-releases)
-        gdp (into {} (for [y (range 2000 2016)] [y (Math/exp (* 0.01 (- y 2000) (- y 2000)))]))
+  ;; at December 2014 (data year 2013) a fixed offset read Maddison and NMC
+  ;; at 2012; the latest published were 2010 (MPD 2013) and 2007 (NMC 4.0)
+  (let [gdp (into {} (for [y (range 2000 2016)] [y (Math/exp (* 0.01 (- y 2000) (- y 2000)))]))
         annual {"mad_gdppc" {"AAA" gdp}
                 "nmc_milper" {"AAA" {2007 7.0 2012 12.0}} "nmc_tpop" {"AAA" {2007 1000.0 2012 1000.0}}}
         ix (zipmap pg/year-names (range))
-        base (pg/year-row annual (fn [_ _ _] nil) "AAA" 2013)
-        fixed (pg/year-row annual (fn [_ _ _] nil) "AAA" 2013 {:releases rs})]
-    (is (= 0.012 (nth base (ix :soldiers-per-capita))) "the base reads 2012")
-    (is (= 0.007 (nth fixed (ix :soldiers-per-capita))) "NMC 4.0's 2007")
-    (is (< (Math/abs (- (nth fixed (ix :log-gdppc)) 1.0)) 1e-12) "MPD 2013's 2010")
-    (is (< (Math/abs (- (nth fixed (ix :growth3)) (- 1.0 0.49))) 1e-12) "2010 against 2007")
-    (is (= (nth base (ix :log-gdppc)) (nth (pg/year-row annual (fn [_ _ _] nil) "AAA" 2013 {}) (ix :log-gdppc)))
-        "without :releases, the base's reading")))
+        row (pg/year-row annual (fn [_ _ _] nil) "AAA" 2013)]
+    (is (= 0.007 (nth row (ix :soldiers-per-capita))) "NMC 4.0's 2007")
+    (is (< (Math/abs (- (nth row (ix :log-gdppc)) 1.0)) 1e-12) "MPD 2013's 2010")
+    (is (< (Math/abs (- (nth row (ix :growth3)) (- 1.0 0.49))) 1e-12) "2010 against 2007")))
 
 (deftest bnm-56c-23-urban-growth-in-one-unit-across-2016
-  ;; NMC's urban growth to 2016 is the five-year log change of the urban
-  ;; share; WDI's after it was the change in share points over 100. With
-  ;; :urban-log both are the log change
+  ;; urban growth is the five-year log change, NMC's urban share as
+  ;; published, else WDI's
   (let [wdi (fn [_ v y] (when (= v "people/urban_share") ({2014 50.0 2019 55.0} y)))
         ix (zipmap pg/year-names (range))
-        base (pg/year-row {} wdi "AAA" 2018)
-        fixed (pg/year-row {} wdi "AAA" 2018 {:urban-log true})
+        w (pg/year-row {} wdi "AAA" 2018)
         nmc (pg/year-row {"nmc_tpop" {"AAA" {2011 100.0 2016 100.0}} "nmc_upop" {"AAA" {2011 50.0 2016 55.0}}}
-                         (fn [_ _ _] nil) "AAA" 2017 {:urban-log true})]
-    (is (< (Math/abs (- (nth base (ix :urban-growth5)) 0.05)) 1e-12) "the base: points over 100")
-    (is (< (Math/abs (- (nth fixed (ix :urban-growth5)) (Math/log 1.1))) 1e-12) "WDI as a log change")
-    (is (< (Math/abs (- (nth nmc (ix :urban-growth5)) (Math/log 1.1))) 1e-12) "NMC's, the same unit")))
+                         (fn [_ _ _] nil) "AAA" 2021)]
+    (is (< (Math/abs (- (nth w (ix :urban-growth5)) (Math/log 1.1))) 1e-12) "WDI as a log change")
+    (is (< (Math/abs (- (nth nmc (ix :urban-growth5)) (Math/log 1.1))) 1e-12) "NMC 6.0's, the same unit")))
 
 (deftest fresh-inputs-carry-maddison-on-with-wdi-growth
   ;; --fresh-inputs: Maddison read at its release (2010 at December 2014)
   ;; carried on by WDI's growth per head and population growth, each WDI
   ;; year as known at the origin; growth rates spliced, never WDI's level
   ;; (constant USD, not Maddison's PPP dollars)
-  (let [rs (bnm.releases/read-releases)
+  (let [rs (bnm.known/read-releases)
         mad (into {} (for [y (range 2000 2014)] [y (Math/exp (* 0.02 (- y 2000)))]))
         mpop (into {} (for [y (range 2000 2014)] [y (Math/exp (+ 10.0 (* 0.01 (- y 2000))))]))
         annual {"mad_gdppc" {"AAA" mad} "mad_pop" {"AAA" mpop}}
@@ -145,17 +135,13 @@
 (deftest urban-growth-as-of-falls-back-to-wdi-when-nmc-is-not-out
   ;; bnm-7yg.8.3.6: the NMC-or-WDI choice was made on whether the file holds
   ;; the offset's year (what is on disk now), and gave nothing when NMC had
-  ;; not published it; :as-of reads NMC as published, else WDI
-  (let [rels (bnm.releases/strict {"nmc" [{:release "1.0" :published (+ 3 (* 12 1993)) :last-year 1985 :adds #{} :held true}]
-                                   "maddison" []})
-        annual {"nmc_tpop" {"AAA" (into {} (for [y (range 1975 2017)] [y 100.0]))}
+  ;; not published it; NMC is read as published, else WDI
+  (let [annual {"nmc_tpop" {"AAA" (into {} (for [y (range 1975 2017)] [y 100.0]))}
                 "nmc_upop" {"AAA" (into {} (for [y (range 1975 2017)] [y (+ 40.0 (* 0.5 (- y 1975)))]))}}
         wdi (fn [_ v y] (when (= v "people/urban_share") ({1986 50.0 1991 55.0} y)))
         ix (zipmap pg/year-names (range))
-        legacy (pg/year-row annual wdi "AAA" 1990 {:releases rels :urban-log true})
-        as-of (pg/year-row annual wdi "AAA" 1990 {:releases rels :urban-log true :as-of true})]
-    (is (nil? (nth legacy (ix :urban-growth5))) "legacy: NMC chosen, nothing published")
-    (is (< (Math/abs (- (nth as-of (ix :urban-growth5)) (Math/log 1.1))) 1e-12) "as of: WDI")))
+        row (pg/year-row annual wdi "AAA" 1990)]
+    (is (< (Math/abs (- (nth row (ix :urban-growth5)) (Math/log 1.1))) 1e-12) "NMC 1.0 (April 1993) not out at December 1991: WDI")))
 
 (deftest the-year-row's-backcast-sources
   (is (= (count pg/year-names) (count (pg/year-row {} (fn [_ _ _] nil) "AAA" 2000))) "a row as wide as its names")
@@ -178,3 +164,17 @@
     (is (< (Math/abs (- (nth (row "AAA" 1996) (ix :growth3)) (- (Math/log 146.41) (Math/log 110.0)))) 1e-12))
     (is (nil? (nth (row "BBB" 1996) (ix :log-gdppc))) "BBB in no edition before 2001")
     (is (< (Math/abs (- (nth (row "BBB" 2001) (ix :log-gdppc)) (Math/log 6.0))) 1e-12) "Dec 2002: the 2001 edition")))
+
+(deftest before-the-oldest-held-edition-the-release-table-reads-the-file
+  ;; the oldest Maddison edition held is 2004's; at December 1997 the 1995
+  ;; release had published 1992, read from the file on disk (a backcast),
+  ;; and nothing under :backcast :exclude
+  (let [mi (fn [y mo] (+ (* 12 y) (dec mo)))
+        gdp (into {} (for [y (range 1980 2003)] [y (* 100.0 (Math/exp (* 0.01 (- y 1980))))]))
+        ed (bnm.known/vintages [{:vintage "2004" :published (mi 2004 4) :rows {"AAA" gdp}}])
+        ix (zipmap pg/year-names (range))
+        row (fn [o] (nth (pg/year-row {"mad_gdppc" {"AAA" gdp}} (fn [_ _ _] nil) "AAA" 1996 (merge {:vintages {"mad_gdppc" ed}} o)) (ix :log-gdppc)))]
+    (is (< (Math/abs (- (row {}) (Math/log (gdp 1992)))) 1e-12))
+    (is (nil? (row {:backcast :exclude})))
+    (testing "once an edition is held, a country it does not hold reads nothing"
+      (is (nil? (nth (pg/year-row {"mad_gdppc" {"BBB" gdp}} (fn [_ _ _] nil) "BBB" 2005 {:vintages {"mad_gdppc" ed}}) (ix :log-gdppc)))))))

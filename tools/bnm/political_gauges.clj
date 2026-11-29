@@ -18,7 +18,6 @@
   overproduction (tertiary enrolment against growth, Turchin 2003) and
   polarization (the top's income share against the bottom half's)."
   (:require [bnm.known :as kn]
-            [bnm.releases :as rel]
             [clojure.java.io :as io]
             [clojure.string :as str]))
 
@@ -118,6 +117,10 @@
           (recur (inc k) (assoc acc k (+ (get acc (dec k)) (- a b))))
           (if (= k (inc pm)) [pm mad] [(dec k) acc]))))))
 
+(def ^:private release-table
+  "bnm.known/read-releases, read once."
+  (delay (kn/read-releases)))
+
 (defn year-row
   "The year gauges for a country in data year `y`, in year-names' order (nil
   where unknown): V-Dem's year (published by the next origin), the
@@ -126,37 +129,35 @@
   known at that year's end, each value's publication applied) as known at
   the origin, data year + 1.
 
-  opts :releases (bnm.releases/read-releases; bnm-56c.23): Maddison and
-  NMC no later than the latest year published by the origin (December of
-  :origin-year, by default y + 1), not the fixed offset, which ran up to
-  five years ahead of their releases. :urban-log: urban growth after 2016
-  (WDI's share) as the five-year log change, NMC's unit before it, not
-  the change in share points over 100. :fresh ((fresh iso var) -> {year
-  log-level} known at the origin; --fresh-inputs): log GDP per head,
-  growth3 and population growth carried past Maddison's read year by
-  WDI's growth per head and population growth (`splice`). :as-of
-  (--availability pit): urban growth from NMC as published, else WDI.
-  Without them, the base's reading."
+  Maddison and NMC are read no later than the latest year published by
+  the origin (December of :origin-year, by default y + 1) for the country
+  (bnm.known/read-year over :releases, by default resources/bnm/
+  releases.tsv: a release covering other countries publishes nothing
+  here), or, with :vintages {var store}, from the newest edition published
+  by the origin holding the country (bnm.known/as-of); before the oldest
+  held edition through the release table, the file's values a backcast
+  (nothing with :backcast :exclude). Urban growth is
+  NMC's five-year log change as published, else WDI's share's. :fresh
+  ((fresh iso var) -> {year log-level} known at the origin; --fresh-inputs):
+  log GDP per head, growth3 and population growth carried past Maddison's
+  read year by WDI's growth per head and population growth (`splice`)."
   ([annual wdi iso y] (year-row annual wdi iso y {}))
-  ([annual wdi iso y {:keys [releases origin-year urban-log fresh as-of vintages]}]
-  (let [v (fn [k] (get-in annual [k iso y]))
+  ([annual wdi iso y {:keys [releases origin-year fresh vintages backcast]}]
+  (let [releases (or releases @release-table)
+        v (fn [k] (get-in annual [k iso y]))
         p (dec y)
         origin (+ 11 (* 12 (or origin-year (inc y))))
-        ;; :vintages {var store} (bnm-7yg.8.3.6, --availability pit): a
-        ;; variable read from the newest edition published by the origin that
-        ;; holds the country (bnm.known/as-of), nothing when none does
-        vy (fn [k] (if-let [st (get vintages k)]
-                     (or (:series (kn/as-of st iso origin)) {})
-                     (by-year annual k iso)))
+        ;; a variable with editions held by the origin is read from the newest
+        ;; holding the country (nothing when it does not); before the oldest
+        ;; held edition, through the release table: the file's values at the
+        ;; published years, a backcast (none under :backcast :exclude)
+        edition? (fn [k] (when-let [st (get vintages k)] (kn/held-by? st origin)))
+        vy (fn [k] (if (edition? k)
+                     (or (:series (kn/as-of (get vintages k) iso origin)) {})
+                     (if (and (get vintages k) (= :exclude backcast)) {} (by-year annual k iso))))
         newest (fn [k] (when-let [ys (seq (keys (vy k)))] (min (long p) (long (apply max ys)))))
-        ;; Maddison's and NMC's read year: the offset's, or the latest published
-        ;; :as-of: bnm.known's releases, per unit (a release covering others
-        ;; publishes nothing here), strict
-        ry (fn [src] (cond (and releases as-of) (kn/read-year releases src iso origin p)
-                           releases (rel/read-year releases src origin p)
-                           :else p))
-        pm (if (get vintages "mad_gdppc") (newest "mad_gdppc") (ry "maddison"))
-        pn (if (get vintages "nmc_tpop") (newest "nmc_tpop") (ry "nmc"))
+        pm (if (edition? "mad_gdppc") (newest "mad_gdppc") (kn/read-year releases "maddison" iso origin p))
+        pn (if (edition? "nmc_tpop") (newest "nmc_tpop") (kn/read-year releases "nmc" iso origin p))
         gdppc (update-vals (vy "mad_gdppc") lg)
         pop (update-vals (vy "mad_pop") lg)
         ;; --fresh-inputs: each carried on by WDI past Maddison's read year
@@ -180,18 +181,12 @@
      (v "vdem_cspart") (v "vdem_ex_military") (v "vdem_neopat") (v "vdem_xpe_exlsocgr") (v "vdem_xpe_exlecon")
      (v "vdem_rule") (v "vdem_caassemb")
      (get gdppc pg) (change gdppc pg 3) (change pop pp 3)
-     ;; urbanization: material capabilities to 2016, WDI's urban share after
-     ;; (NMC where the offset's year has it, read at its release's year)
-     ;; :as-of (bnm-7yg.8.3.6): NMC's as published by the origin, else WDI;
-     ;; without it the choice reads whether the file holds the offset's year
-     (let [wdi-urban #(if urban-log
-                        (when-let [a (w "people/urban_share" q)]
-                          (when-let [b (w "people/urban_share" (- q 5))]
-                            (when (and (pos? a) (pos? b)) (Math/log (/ a b)))))
-                        (some-> (wchange "people/urban_share" q 5) (/ 100.0)))]
-       (cond as-of (or (when pn (change urban pn 5)) (wdi-urban))
-             (some? (change urban p 5)) (change urban pn 5)
-             :else (wdi-urban)))
+     ;; urbanization: NMC's as published by the origin, else WDI's share,
+     ;; both as five-year log changes
+     (or (when pn (change urban pn 5))
+         (when-let [a (w "people/urban_share" q)]
+           (when-let [b (w "people/urban_share" (- q 5))]
+             (when (and (pos? a) (pos? b)) (Math/log (/ a b))))))
      soldiers (change per-soldier pn 3)
      (w "people/infant_mortality" q) (w "people/working_age_share" q) (wchange "people/tertiary_enrolment" q 5)
      (slog (w "economy/inflation" q)) (slog (w "food/food_inflation" q))

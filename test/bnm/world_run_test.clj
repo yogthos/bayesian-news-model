@@ -248,14 +248,6 @@
     (is (= {:known-lag 12} ((wr/food-outcomes cats db "monthly") "coup")))
     (is (thrown? Exception (wr/food-outcomes cats db "quarterly")))))
 
-(deftest bnm-a1e-real-lags-option
-  ;; --real-lags true reads every slow series at its true publication;
-  ;; absent or false, the base's dating; anything else is refused
-  (is (false? (wr/real-lags-choice {})))
-  (is (false? (wr/real-lags-choice {:real-lags "false"})))
-  (is (true? (wr/real-lags-choice {:real-lags "true"})))
-  (is (thrown? Exception (wr/real-lags-choice {:real-lags "yes"}))))
-
 (deftest fresh-inputs-option
   ;; --fresh-inputs true: the year row's Maddison growth carried on by WDI
   ;; as first published; absent or false, the base's reading
@@ -263,12 +255,6 @@
   (is (false? (wr/fresh-inputs-choice {:fresh-inputs "false"})))
   (is (true? (wr/fresh-inputs-choice {:fresh-inputs "true"})))
   (is (thrown? Exception (wr/fresh-inputs-choice {:fresh-inputs "yes"}))))
-
-(deftest wdi-editions-option
-  (is (false? (wr/wdi-editions-choice {})))
-  (is (false? (wr/wdi-editions-choice {:wdi-editions "false"})))
-  (is (true? (wr/wdi-editions-choice {:wdi-editions "true"})))
-  (is (thrown? Exception (wr/wdi-editions-choice {:wdi-editions "1"}))))
 
 (deftest bnm-5rn-leading-food2-option
   (is (false? (wr/leading-food2-choice {:leading "true"})))
@@ -513,36 +499,9 @@
     (is (= d (get (wr/sovereign-outcomes cats "gmd" (fn [nm] (is (= "gmd" nm)) d)) "sovereign_default")))
     (is (thrown? Exception (wr/sovereign-outcomes cats "imf" (fn [_] d))))))
 
-(deftest the-theory-tables-take-the-wdi-editions
-  ;; PIT 2 (bnm-7yg.8.3.2): --wdi-editions reaches the kind theories' tables,
-  ;; not only the lattice's; real lags stay the slow table's alone
-  (let [eds {2002 100}]
-    (is (= {:vars #{"x"} :real-lags true :wdi-editions eds} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} {:real-lags true :wdi-editions eds})))
-    (is (= {:vars #{"x"} :wdi-editions eds} (wr/theory-db-opts "data/derived/rer-annual.tsv" #{"x"} {:real-lags true :wdi-editions eds})))
-    (is (= {:vars #{"x"}} (wr/theory-db-opts "data/derived/rer-annual.tsv" #{"x"} {:real-lags true})))
-    (is (= {:vars #{"x"} :real-lags false} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} {:real-lags false})) "the base's options, unchanged")
-    (is (= {:vars #{"x"} :real-lags true :pit-sources true} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} {:real-lags true :pit-sources true})) "PIT 3")))
+(deftest the-theory-tables-take-the-backcast-mask
+  ;; every dating rule is load-series' own; the theory tables take only
+  ;; --backcast exclude's mask
+  (is (= {:vars #{"x"}} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} {})))
+  (is (= {:vars #{"x"} :backcast-before {"x" 1}} (wr/theory-db-opts "data/derived/rer-annual.tsv" #{"x"} {:backcast-before {"x" 1}}))))
 
-(deftest pit-sources-option
-  (is (false? (wr/pit-sources-choice {})))
-  (is (true? (wr/pit-sources-choice {:pit-sources "true"})))
-  (is (thrown? Exception (wr/pit-sources-choice {:pit-sources "yes"})))
-  (is (true? (:pit-sources (wr/spec-opts {:pit-sources "true"} {}))))
-  (is (false? (:pit-sources (wr/spec-opts {} {})))))
-
-(deftest pit-calendar-option
-  ;; PIT 4 (bnm-7yg.8.3.4, audit 7): banking onsets known 18 months on, and
-  ;; every catalogue flagged so the calendar reaches the labels, kernels and
-  ;; benchmarks (bnm.lattice-banking/published-through, label-known-at)
-  (let [cats {"banking_crisis" {:known-lag 12} "coup" {:known-lag 1}}
-        p (wr/with-pit-calendar cats)]
-    (is (= 18 (get-in p ["banking_crisis" :known-lag])))
-    (is (= 1 (get-in p ["coup" :known-lag])))
-    (is (every? :pit-calendar (vals p))))
-  (is (false? (wr/pit-calendar-choice {})))
-  (is (true? (wr/pit-calendar-choice {:pit-calendar "true"}))))
-
-(deftest pit-releases-option
-  (is (false? (wr/pit-releases-choice {})))
-  (is (true? (wr/pit-releases-choice {:pit-releases "true"})))
-  (is (true? (:pit-releases (wr/spec-opts {:pit-releases "true"} {})))))

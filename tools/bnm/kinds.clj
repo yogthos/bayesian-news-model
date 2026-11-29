@@ -40,7 +40,7 @@
   catalogue gives them."
   []
   (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv"))]
-    (merge {"banking_crisis" (assoc (lb/catalogue (mh/read-jst "data/raw/slow/jst/jst.csv")) :known-lag lb/known-lag)
+    (merge {"banking_crisis" (lb/catalogue (mh/read-jst "data/raw/slow/jst/jst.csv"))
             "market_crash" (market-crashes db)}
            (lp/catalogues)
            (ee/read-catalogues))))
