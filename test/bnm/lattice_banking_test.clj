@@ -240,3 +240,17 @@
       (is (= (- (+ 7 (* 12 1993)) 18) (lb/published-through cat (+ 7 (* 12 1993)))) "the lag binds"))
     (is (= (+ 3 (* 12 1992)) (lb/label-known-at cat (* 12 1990))) "a window resolves with its year's edition")
     (is (= (+ 18 11 (* 12 1990)) (lb/label-known-at cat (+ 11 (* 12 1990)))) "or its lag, the later")))
+
+(deftest extended-table-reads-pwt-as-of-its-editions
+  ;; bnm-7yg.8.3.6: row y (read at December y + 1) from the newest PWT
+  ;; edition published by then holding the country
+  (let [mi (fn [y mo] (+ (* 12 y) (dec mo)))
+        csh (fn [ys] (into {} (for [y ys] [y (+ 0.2 (* 0.001 (- y 1980)))])))
+        pv {"csh_i" (bnm.known/vintages [{:vintage "5.6" :published (mi 1995 1) :rows {"A" (csh (range 1970 1993))}}
+                                         {:vintage "6.1" :published (mi 2002 10) :rows {"A" (csh (range 1970 2001)) "B" (csh (range 1970 2001))}}])}
+        ext (lb/extended-table [] {} {} ["A" "B"] {} {:pwt-vintages pv})
+        ix (zipmap lb/extended-names (range))
+        inv (fn [u y] (nth (get ext [u y]) (ix :investment-share)))]
+    (is (some? (inv "A" 1996)) "Dec 1997: PWT 5.6, through 1992")
+    (is (nil? (inv "B" 1996)) "B in no edition before 6.1")
+    (is (some? (inv "B" 2002)) "Dec 2003: PWT 6.1")))

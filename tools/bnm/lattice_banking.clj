@@ -697,7 +697,7 @@
   profit rate read no later than PWT's read year.
   :stretch [window min] (--long-baseline), the level stretches' window."
   ([jst-rows pwt db units annual] (extended-table jst-rows pwt db units annual {}))
-  ([jst-rows pwt db units annual {:keys [releases dated-hh stretch epwt-gate as-of]}]
+  ([jst-rows pwt db units annual {:keys [releases dated-hh stretch epwt-gate as-of pwt-vintages]}]
   (let [;; --long-baseline: every level stretch against `stretch` [window min]
         sa (fn [ys y] (when y (stretch-at ys y stretch)))
         origin (fn [y] (+ 11 (* 12 (inc y))))
@@ -714,9 +714,26 @@
         biz (jst #(div (:tbus %) (:gdp %)))
         ltd (jst :ltd) noncore (jst :noncore) rent (jst :housing_rent_yd) dp (jst :eq_dp)
         fiscal (jst #(when (and (:revenue %) (:expenditure %)) (div (- (:revenue %) (:expenditure %)) (:gdp %))))
-        tfp (update-vals (pwt "rtfpna") #(update-vals % lg))
-        ko (into {} (for [[c ys] (pwt "rkna")]
-                      [c (into {} (for [[y k] ys :let [q (get-in pwt ["rgdpna" c y])] :when (and q (pos? k) (pos? q))] [y (Math/log (/ k q))]))]))
+        tfp0 (update-vals (pwt "rtfpna") #(update-vals % lg))
+        ko-of (fn [ks qs] (into {} (for [[y k] ks :let [q (get qs y)] :when (and q (pos? k) (pos? q))] [y (Math/log (/ k q))])))
+        ko0 (into {} (for [[c ys] (pwt "rkna")] [c (ko-of ys (get-in pwt ["rgdpna" c]))]))
+        ;; :pwt-vintages {column store} (bnm-7yg.8.3.6, --availability pit):
+        ;; each column of row y from the newest PWT edition published by the
+        ;; row's origin holding the country, capital and output from one
+        ;; edition; the read year that edition's last, no later than y - 1
+        pv pwt-vintages
+        ed (fn [col u y] (kn/as-of (get pv col) u (origin y)))
+        ser (fn [col u y] (if (get pv col) (or (:series (ed col u y)) {}) (get-in pwt [col u])))
+        tfp (fn [u y] (if pv (update-vals (ser "rtfpna" u y) lg) (tfp0 u)))
+        ko (fn [u y] (if pv
+                       (let [k (ed "rkna" u y)
+                             q (some #(when (= (:vintage %) (:vintage k)) (get-in % [:rows u])) (get pv "rgdpna"))]
+                         (ko-of (:series k) q))
+                       (ko0 u)))
+        pyc (fn [col u y] (if pv
+                            (when-let [ys (seq (keys (ser col u y)))] (min (dec y) (long (apply max ys))))
+                            (py y)))
+        out? (if pv (constantly true) out?)
         ;; credit to the private sector by the year the data describe (its
         ;; publication comes before the origin that reads it, the year
         ;; after): the BIS's where it has the country (longer, and through
@@ -737,10 +754,10 @@
                        (sa (rent u) y) (sa (dp u) y) (sa (fiscal u) y)
                        ;; the national accounts' and distribution sources a further year
                        ;; back: they are published one to three years late
-                       (when (out? "rtfpna" y) (change (tfp u) (py y) 3))
-                       (when (out? "rkna" y) (change (ko u) (py y) 3))
-                       (when (out? "labsh" y) (sa (get-in pwt ["labsh" u]) (py y)))
-                       (sa (get-in pwt ["csh_i" u]) (py y))
+                       (when (out? "rtfpna" y) (change (tfp u y) (pyc "rtfpna" u y) 3))
+                       (when (out? "rkna" y) (change (ko u y) (pyc "rkna" u y) 3))
+                       (when (out? "labsh" y) (sa (ser "labsh" u y) (pyc "labsh" u y)))
+                       (sa (ser "csh_i" u y) (pyc "csh_i" u y))
                        (sa (credit u y) y)
                        (sum3 (get-in annual ["bvx_bank_ret" u]) y) (sum3 (get-in annual ["bvx_nonfin_ret" u]) y)
                        (count10 (get-in annual ["bvx_bank_crash" u]) y)

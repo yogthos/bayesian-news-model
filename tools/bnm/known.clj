@@ -76,12 +76,12 @@
 (defn as-of
   "{:vintage :published :series {period value}}: `unit`'s series in the
   newest vintage of `store` published by month `t` that holds the unit;
-  nil when none."
+  nil when none (or without a store)."
   [store unit t]
   (some (fn [{:keys [published rows] :as v}]
           (when-let [s (and (<= (long published) (long t)) (get rows unit))]
             {:vintage (:vintage v) :published published :series s}))
-        (rseq store)))
+        (rseq (vec store))))
 
 (defn ragged-lags
   "{unit lag}: each unit's publication lag in months, from `last` ({unit
