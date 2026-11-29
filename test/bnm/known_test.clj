@@ -1,0 +1,62 @@
+(ns bnm.known-test
+  (:require [bnm.known :as kn]
+            [clojure.test :refer [deftest is testing]]))
+
+(defn- m [y mo] (+ (* 12 y) (dec mo)))
+
+(def rels
+  {"mad" [{:release "1982" :published (m 1982 12) :last-year 1979 :adds #{} :units #{"USA" "FRA"}}
+          {:release "1995" :published (m 1995 12) :last-year 1992 :adds #{}}
+          {:release "2026" :published (m 2026 6) :last-year 2024 :adds #{} :held false}]
+   "pwt" [{:release "8.0" :published (m 2013 7) :last-year 2011 :adds #{"labsh"}}]})
+
+(deftest a-release-counts-only-for-the-units-it-covers
+  (is (= 1979 (kn/published rels "mad" "USA" (m 1990 1))))
+  (is (nil? (kn/published rels "mad" "NGA" (m 1990 1))) "NGA is not in the 1982 book")
+  (is (= 1992 (kn/published rels "mad" "NGA" (m 1996 1))))
+  (is (nil? (kn/published rels "nope" "USA" (m 1996 1)))))
+
+(deftest a-release-not-held-on-disk-is-not-read
+  (is (= 1992 (kn/published rels "mad" "USA" (m 2027 1))) "2026 is listed but not held"))
+
+(deftest read-year-is-strict-and-per-unit
+  (is (= 1979 (kn/read-year rels "mad" "USA" (m 1990 1) 1988)))
+  (is (nil? (kn/read-year rels "mad" "NGA" (m 1990 1) 1988)) "nothing published for NGA yet")
+  (is (= 1990 (kn/read-year rels "mad" "NGA" (m 1996 1) 1990)) "no later than wanted"))
+
+(deftest first-release-of-a-unit's-year
+  (is (= (m 1982 12) (kn/first-release rels "mad" "FRA" 1970)))
+  (is (= (m 1995 12) (kn/first-release rels "mad" "NGA" 1970)) "NGA's 1970 first in 1995")
+  (is (nil? (kn/first-release rels "mad" "NGA" 2000)) "2026 not held")
+  (testing "a column waits for the release introducing it"
+    (is (= (m 2013 7) (kn/first-release rels "pwt" "USA" 1990 "labsh")))
+    (is (nil? (kn/first-release rels "pwt" "USA" 1990 "irr")))))
+
+(deftest as-of-reads-the-newest-vintage-published-holding-the-unit
+  (let [store (kn/vintages
+               [{:vintage "1982" :published (m 1982 12) :rows {"USA" {1978 10.0 1979 11.0}}}
+                {:vintage "1995" :published (m 1995 12) :rows {"USA" {1978 10.5 1979 11.5} "NGA" {1979 2.0}}}])]
+    (is (nil? (kn/as-of store "USA" (m 1982 11))))
+    (is (= {1978 10.0 1979 11.0} (:series (kn/as-of store "USA" (m 1990 1)))))
+    (is (= "1982" (:vintage (kn/as-of store "USA" (m 1990 1)))))
+    (is (nil? (kn/as-of store "NGA" (m 1990 1))) "NGA first appears in 1995")
+    (is (= {1978 10.5 1979 11.5} (:series (kn/as-of store "USA" (m 1996 1)))) "one vintage, never mixed")))
+
+(deftest a-unit's-own-publication-lag-from-a-download's-ragged-edge
+  ;; downloaded in October 2026; each unit's last period was out by then, so
+  ;; its lag is no more than the download less that period's month, and no
+  ;; less than the source's; a unit stopped for more than a year past the
+  ;; source's lag is discontinued, its history at the source's lag
+  (let [lags (kn/ragged-lags {"A" (m 2026 6) "B" (m 2026 3) "C" (m 2025 12) "D" (m 2017 12)} (m 2026 10) 4 12)]
+    (is (= 4 (lags "A")) "the source's lag")
+    (is (= 7 (lags "B")) "Q1 out by October, Q2 not: at most 7 months")
+    (is (= 10 (lags "C")))
+    (is (= 4 (lags "D")) "discontinued")
+    (is (nil? (lags "E")))))
+
+(deftest the-release-table-reads-coverage-and-holding
+  (let [rs (kn/read-releases)]
+    (is (false? (:held (last (rs "nmc")))) "NMC 7.0 is listed, not held")
+    (is (every? :held (butlast (rs "nmc"))))
+    (is (every? (comp nil? :units) (rs "maddison")) "a blank units column: every unit")
+    (is (= 2016 (kn/published rs "nmc" "USA" (m 2027 1))))))

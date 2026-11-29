@@ -1,0 +1,95 @@
+(ns bnm.known
+  "What was known, where, when (bnm-7yg.8.3.6, docs/AVAILABILITY.md): the
+  availability layer's primitives, each at the grain the world has.
+
+  - Releases (resources/bnm/releases.tsv, bnm.releases) carry the units each
+    covered (`units`: a file under resources/bnm/coverage/, one unit per
+    line; blank, every unit) and whether the release is held on disk
+    (`held` n: listed, not downloaded, so never read). A release counts for
+    a unit only when it covers it.
+  - Vintages: a source held in several editions is read as of month t from
+    the newest edition published by t that holds the unit, one edition at a
+    time, never mixed.
+  - Ragged edges: a unit's publication lag bounded from the last period it
+    had in a dated download.
+
+  Time is in months (year x 12 + month - 1)."
+  (:require [bnm.releases :as rel]
+            [clojure.java.io :as io]
+            [clojure.string :as str]))
+
+(defn- read-units [f]
+  (when-not (str/blank? f)
+    (let [r (or (io/resource (str "bnm/coverage/" f))
+                (throw (ex-info (str "bnm.known: no coverage file " f) {:file f})))]
+      (with-open [rd (io/reader r)]
+        (into #{} (comp (map str/trim) (remove str/blank?) (remove #(str/starts-with? % "#"))) (line-seq rd))))))
+
+(defn read-releases
+  "bnm.releases/read-releases (with :held) and each release's :units, a
+  set, nil for every unit."
+  ([] (read-releases (io/resource "bnm/releases.tsv")))
+  ([src]
+   (let [units (with-open [r (io/reader src)]
+                 (let [[header & rows] (line-seq r)
+                       ks (map keyword (str/split header #"\t"))]
+                   (into {} (for [row rows :let [mp (zipmap ks (str/split row #"\t" -1))]]
+                              [[(:source mp) (:release mp)] (read-units (:units mp))]))))]
+     (into {} (for [[s rs] (rel/read-releases src)]
+                [s (mapv #(assoc % :units (units [s (:release %)])) rs)])))))
+
+(defn- usable [rels source unit]
+  (filter #(and (not (false? (:held %))) (or (nil? (:units %)) (contains? (:units %) unit)))
+          (get rels source)))
+
+(defn published
+  "The latest data year of `source` published for `unit` by month `t`, nil
+  before any held release covering the unit."
+  [rels source unit t]
+  (some->> (usable rels source unit) (filter #(<= (long (:published %)) (long t))) seq (map :last-year) (reduce max)))
+
+(defn read-year
+  "The data year of `source` to read for `unit` at month `t`, where the
+  model would read `y`: no later than published, nil before anything is."
+  [rels source unit t y]
+  (when-let [p (published rels source unit t)] (min (long y) (long p))))
+
+(defn first-release
+  "The month the first held release of `source` covering `unit` and data
+  year `y` came out, not before the release introducing `column` when
+  given; nil when none does."
+  ([rels source unit y] (first-release rels source unit y nil))
+  ([rels source unit y column]
+   (let [rs (usable rels source unit)
+         at (some #(when (>= (long (:last-year %)) (long y)) (:published %)) rs)]
+     (if column
+       (when-let [intro (some #(when (contains? (:adds %) column) (:published %)) (get rels source))]
+         (when at (max (long at) (long intro))))
+       at))))
+
+(defn vintages
+  "A vintage store from [{:vintage :published (month) :rows {unit {period
+  value}}}], newest last."
+  [vs]
+  (vec (sort-by :published vs)))
+
+(defn as-of
+  "{:vintage :published :series {period value}}: `unit`'s series in the
+  newest vintage of `store` published by month `t` that holds the unit;
+  nil when none."
+  [store unit t]
+  (some (fn [{:keys [published rows] :as v}]
+          (when-let [s (and (<= (long published) (long t)) (get rows unit))]
+            {:vintage (:vintage v) :published published :series s}))
+        (rseq store)))
+
+(defn ragged-lags
+  "{unit lag}: each unit's publication lag in months, from `last` ({unit
+  last period's month}) in a download made in month `download`. The last
+  period was out by then, so the lag is at most download less it; never
+  less than the source's `lag`; a unit whose last period is more than
+  `cap` months past the source's lag stopped reporting, its history at the
+  source's lag."
+  [last download lag cap]
+  (into {} (for [[u p] last :let [d (- (long download) (long p))]]
+             [u (if (> d (+ (long lag) (long cap))) lag (max (long lag) d))])))

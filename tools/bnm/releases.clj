@@ -14,7 +14,10 @@
 
 (defn read-releases
   "{source [{:release :published (month) :last-year :last-month (month,
-  for a monthly source; nil otherwise) :adds #{columns}}]}, oldest first."
+  for a monthly source; nil otherwise) :adds #{columns} :held}]}, oldest
+  first. :held false (the table's held column n): listed but not on disk,
+  so `published` and `first-release` pass it by (bnm-7yg.8.3.6: NMC 7.0's
+  2022 was read from a file ending in 2016)."
   ([] (read-releases (io/resource "bnm/releases.tsv")))
   ([src]
    (with-open [r (io/reader src)]
@@ -22,8 +25,9 @@
            ks (map keyword (str/split header #"\t"))]
        (->> rows
             (map #(zipmap ks (str/split % #"\t" -1)))
-            (map (fn [{:keys [source release published last_year adds last_month]}]
+            (map (fn [{:keys [source release published last_year adds last_month held]}]
                    {:source source :release release :published (month-of published)
+                    :held (not= "n" (str/trim (or held "")))
                     :last-year (parse-long last_year)
                     :last-month (when-not (str/blank? last_month) (month-of last_month))
                     :adds (set (remove str/blank? (str/split (or adds "") #",")))}))
@@ -34,13 +38,13 @@
   "The latest data year `source` had published by month `t`, nil before
   its first tabulated release."
   [rels source t]
-  (some->> (get rels source) (filter #(<= (:published %) t)) seq (map :last-year) (reduce max)))
+  (some->> (get rels source) (remove #(false? (:held %))) (filter #(<= (:published %) t)) seq (map :last-year) (reduce max)))
 
 (defn first-release
   "The month the first tabulated release of `source` holding data year `y`
   came out, nil when none does."
   [rels source y]
-  (some #(when (>= (long (:last-year %)) (long y)) (:published %)) (get rels source)))
+  (some #(when (and (>= (long (:last-year %)) (long y)) (not (false? (:held %)))) (:published %)) (get rels source)))
 
 (defn introduced
   "The month the release that first published `column` of `source` came

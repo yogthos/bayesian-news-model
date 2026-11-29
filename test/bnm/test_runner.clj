@@ -37,6 +37,7 @@
             [bnm.lead-test-test]
             [bnm.lattice-political-test]
             [bnm.releases-test]
+            [bnm.known-test]
             [bnm.hazard-revised-test]
             [bnm.compose-test]
             [bnm.node-test]
@@ -204,6 +205,7 @@
     bnm.lead-test-test
     bnm.lattice-political-test
     bnm.releases-test
+    bnm.known-test
     bnm.hazard-revised-test
     bnm.compose-test
     bnm.node-test

@@ -42,3 +42,12 @@
     (is (= 1985 (rel/read-year rs "nmc" (+ 11 (* 12 1993)) 1992)) "after 1.0: its last year")
     (is (= 2010 (rel/read-year rs "maddison" dec2014 2012)) "otherwise as before")
     (is (= (rel/published (rel/read-releases) "pwt" dec2014) (rel/published rs "pwt" dec2014)))))
+
+(deftest a-release-listed-but-not-held-is-not-read
+  ;; bnm-7yg.8.3.6: NMC 7.0 (June 2026, through 2022) is not on disk; its
+  ;; file ends in 2016, so reading 2022 read nothing at live origins
+  (let [rs (rel/read-releases)
+        t (+ (* 12 2027) 0)]
+    (is (= 2016 (rel/published rs "nmc" t)))
+    (is (= 2016 (rel/read-year rs "nmc" t 2025)))
+    (is (nil? (rel/first-release rs "nmc" 2020)))))
