@@ -223,3 +223,20 @@
   (is (every? (set lb/year-raw-names) (keys lb/year-raw-sources)))
   (is (= #{"jst" "bvx" "mv" "epwt" "wid" "gdd" "romer"} (set (vals lb/year-raw-sources))))
   (is (every? (set (keys (bnm.known/read-first-public))) (vals lb/year-raw-sources)) "every source has a date"))
+
+(deftest a-known-floor-holds-onsets-to-their-year's-first-edition
+  ;; bnm-7yg.8.3.6: growth, inflation and currency onsets are read from
+  ;; annual WDI data; a year's onset is known no earlier than the edition
+  ;; first holding the year
+  (let [floor {1990 (+ 3 (* 12 1992)) 1991 (+ 3 (* 12 1993))}
+        cat {:onsets {"A" (sorted-set (* 12 1990) (* 12 1991))} :known-lag 18 :known-floor floor}]
+    (is (= (+ 3 (* 12 1992)) (lb/known-month cat (* 12 1990))) "April 1992, not July 1991")
+    (is (= [(* 12 1990)] (lb/known-onsets cat "A" (+ 3 (* 12 1992)))))
+    (is (= (+ 18 (* 12 1990)) (lb/known-month (dissoc cat :known-floor) (* 12 1990))) "without the floor, the lag")
+    (testing "published through the last December whose edition is out, and no later than the lag"
+      (is (= (+ 11 (* 12 1990)) (lb/published-through cat (+ 5 (* 12 1992)))))
+      (is (= (dec (* 12 1990)) (lb/published-through cat (dec (+ 3 (* 12 1992)))))
+          "before 1990's edition: the lag's month, cut to 1989's December")
+      (is (= (- (+ 7 (* 12 1993)) 18) (lb/published-through cat (+ 7 (* 12 1993)))) "the lag binds"))
+    (is (= (+ 3 (* 12 1992)) (lb/label-known-at cat (* 12 1990))) "a window resolves with its year's edition")
+    (is (= (+ 18 11 (* 12 1990)) (lb/label-known-at cat (+ 11 (* 12 1990)))) "or its lag, the later")))

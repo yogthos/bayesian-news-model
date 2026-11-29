@@ -337,3 +337,9 @@
   (is (nil? (:backcast-before (wr/series-opts (wr/options ["--availability" "pit"]) {}))))
   (is (= (* 12 2016) (get (:backcast-before (wr/series-opts (wr/options ["--availability" "pit" "--backcast" "exclude"]) {}))
                           "regime/electoral_democracy"))))
+
+(deftest edition-floors-on-the-wdi-catalogues
+  (let [cs (wr/with-edition-floors {"growth_collapse" {:known-lag 18} "coup" {:known-lag 3}})]
+    (is (map? (get-in cs ["growth_collapse" :known-floor])))
+    (is (nil? (get-in cs ["coup" :known-floor])))
+    (is (not (contains? cs "currency_crisis")) "absent kinds stay absent")))

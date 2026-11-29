@@ -1236,6 +1236,19 @@
   (cond-> (update-vals cats #(assoc % :pit-calendar true))
     (cats lb/kind) (assoc-in [lb/kind :known-lag] 18)))
 
+(def edition-kinds
+  "Catalogues dated from WDI's annual data (bnm.economic-events): a year's
+  onset is known no earlier than the first WDI edition holding the year."
+  ["growth_collapse" "inflation_crisis" "currency_crisis"])
+
+(defn with-edition-floors
+  "`cats` under --availability pit (bnm-7yg.8.3.6): `edition-kinds` with
+  bnm.named/read-wdi-editions as their :known-floor
+  (bnm.lattice-banking/known-month)."
+  [cats]
+  (let [eds (nm/read-wdi-editions)]
+    (reduce (fn [cs k] (if (cs k) (assoc-in cs [k :known-floor] eds) cs)) cats edition-kinds)))
+
 (defn run-catalogues
   "The catalogues a run with `opts` fits and scores on: --food-outcomes,
   --at-risk and --catalogue-through applied to bnm.kinds/catalogues. The
@@ -1257,7 +1270,8 @@
       (banking-spans-choice opts) (update lb/kind lb/with-spans (lb/read-spans lb/spans-path))
       (:release-calendar opts)
       (#(with-release-calendar % (release-calendar-choice opts (keys %))))
-      (pit-calendar-choice opts) with-pit-calendar)))
+      (pit-calendar-choice opts) with-pit-calendar
+      (= :pit (availability-choice opts)) with-edition-floors)))
 
 (defn fresh-inputs-choice
   "--fresh-inputs true: the political and economic kinds' year row reads

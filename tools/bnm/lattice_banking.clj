@@ -177,9 +177,20 @@
   for a catalogue published once a year (:release {:month r}, t150), month
   r of the year after the onset's."
   [cat m]
-  (if-let [{r :month} (:release cat)]
-    (+ r (* 12 (inc (quot m 12))))
-    (+ m (get cat :known-lag known-lag))))
+  (let [k (if-let [{r :month} (:release cat)]
+            (+ r (* 12 (inc (quot m 12))))
+            (+ m (get cat :known-lag known-lag)))]
+    ;; :known-floor {year month} (bnm-7yg.8.3.6, --availability pit): no
+    ;; earlier than the first edition holding the onset's year
+    (if-let [f (get (:known-floor cat) (quot m 12))] (max k (long f)) k)))
+
+(defn- floor-cut
+  "The last month of the year before the first year of `cat`'s :known-floor
+  whose edition is still to come at month t; nil when none is, or without
+  a floor."
+  [cat t]
+  (when-let [ys (seq (for [[y f] (:known-floor cat) :when (> (long f) (long t))] y))]
+    (dec (* 12 (long (apply min ys))))))
 
 (defn published-through
   "The last onset month of `cat` published at month t: t less its
@@ -188,17 +199,19 @@
   through December of the year before from month r, else through the
   December before that."
   [cat t]
-  (let [t (long t)]
-    (if-let [r (and (:pit-calendar cat) (get-in cat [:release :month]))]
-      (if (>= (mod t 12) (long r)) (dec (* 12 (quot t 12))) (- (* 12 (quot t 12)) 13))
-      (- t (long (get cat :known-lag 0))))))
+  (let [t (long t)
+        p (if-let [r (and (:pit-calendar cat) (get-in cat [:release :month]))]
+            (if (>= (mod t 12) (long r)) (dec (* 12 (quot t 12))) (- (* 12 (quot t 12)) 13))
+            (- t (long (get cat :known-lag 0))))]
+    (if-let [c (floor-cut cat t)] (min p (long c)) p)))
 
 (defn label-known-at
   "The month a window ending `hi` resolves: its :known-lag after (the
   lattice's `known-lag` when none); under :pit-calendar no earlier than the
   release of hi's onsets (PIT 4, audit 9)."
   [cat hi]
-  (let [k (+ (long hi) (long (get cat :known-lag known-lag)))]
+  (let [k (+ (long hi) (long (get cat :known-lag known-lag)))
+        k (if-let [f (get (:known-floor cat) (quot (long hi) 12))] (max k (long f)) k)]
     (if (and (:pit-calendar cat) (:release cat)) (max k (long (known-month cat hi))) k)))
 
 (defn known-onsets
