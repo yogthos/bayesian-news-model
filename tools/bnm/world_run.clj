@@ -1141,10 +1141,29 @@
       (throw (ex-info (str "bnm.world-run: --wide-credit " wide-credit " needs --dated-credit true") {})))
     on))
 
+(def pit-flags
+  "The point-in-time options --availability pit implies (PIT 2-5)."
+  [:wdi-editions :pit-sources :pit-calendar :pit-releases])
+
 (defn options
-  "The options of bnm.world-run `args`: {:out \"x\" ...}, values as given."
+  "The options of bnm.world-run `args`: {:out \"x\" ...}, values as given.
+  --availability pit (bnm-7yg.8.3.6, docs/AVAILABILITY.md) sets every
+  `pit-flags` option true; legacy (the default) leaves them as given."
   [args]
-  (cli/opts args))
+  (let [o (cli/opts args)
+        a (:availability o)]
+    (when (and a (not (#{"legacy" "pit"} a)))
+      (throw (ex-info (str "bnm.world-run: --availability takes legacy or pit, not " a) {})))
+    (if (= "pit" a)
+      (do (doseq [k pit-flags :when (= "false" (get o k))]
+            (throw (ex-info (str "bnm.world-run: --" (name k) " false contradicts --availability pit") {})))
+          (merge o (zipmap pit-flags (repeat "true"))))
+      o)))
+
+(defn availability-choice
+  "--availability: :pit, the availability layer's fixes, or :legacy."
+  [opts]
+  (if (= "pit" (:availability opts)) :pit :legacy))
 
 (def release-calendars
   "t150: the catalogues published once a year, {kind {:month r}}, a year's

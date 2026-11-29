@@ -303,3 +303,15 @@
   (is (= #{"sovereign_default"} (wr/theory-half-life-level-choice {:theory-half-life-level "sovereign_default" :theory-half-life "sovereign_default:10" :kind-theory "sovereign_default"})))
   (is (= ["bnm.world-run: --theory-half-life-level names a kind without --theory-half-life: coup" {}]
          (refusal wr/theory-half-life-level-choice {:theory-half-life-level "coup" :theory-half-life "sovereign_default:10" :kind-theory "sovereign_default,coup"}))))
+
+(deftest availability-pit-turns-on-every-point-in-time-fix
+  ;; bnm-7yg.8.3.6: one option for the availability layer
+  (let [o (wr/options ["--availability" "pit"])]
+    (is (= :pit (wr/availability-choice o)))
+    (is (every? #(= "true" (get o %)) [:wdi-editions :pit-sources :pit-calendar :pit-releases])))
+  (is (= :legacy (wr/availability-choice (wr/options []))))
+  (is (= :legacy (wr/availability-choice (wr/options ["--availability" "legacy"]))))
+  (is (nil? (:pit-calendar (wr/options ["--availability" "legacy"]))))
+  (is (thrown-with-msg? Exception #"takes legacy or pit" (wr/options ["--availability" "now"])))
+  (is (thrown-with-msg? Exception #"--pit-calendar false contradicts --availability pit"
+                        (wr/options ["--availability" "pit" "--pit-calendar" "false"]))))
