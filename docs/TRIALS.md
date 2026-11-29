@@ -351,8 +351,8 @@ for this file.
 | t174-known | 2026-11-28 | t168-sov-boc plus `--known r8-pit` (single-option diagnosis of t169-pit) | growth (13 run) | growth 0.0000; pooled +0.0001 | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
 | t175-wdi | 2026-11-29 | t170-wdi on the fixed code (999d67e) | growth (13 run) | growth +0.0015 [-0.0024, +0.0062]: fix removes the loss | no (diagnosis) | Root cause of t169-pit growth loss (bnm-7yg.8.3) |
 | t176-pit | 2026-11-29 | t169-pit's command on the fixed code (999d67e); replaces t169-pit as the shadow | 13 | fold rule fails (2003-06): pooled log -0.0033 [-0.0062, -0.0009], log skill vs clim +0.0412 to +0.0378; growth -0.019 (Maddison before release), market -0.020, coup +0.004 | user's | Point-in-time audit R0.3 (bnm-7yg.8.3) |
-| t177-avail | 2026-11-29 | bnm.ledger/command on the availability layer (every input as published, editions), `--known r10-avail` | 13 | pending | user's | Availability layer A4 (bnm-7yg.8.3.6) |
-| t178-avail-x | 2026-11-29 | t177-avail with `--backcast exclude` | 13 | pending | user's | Availability layer A4 (bnm-7yg.8.3.6) |
+| t177-avail | 2026-11-29 | bnm.ledger/command on the availability layer (every input as published, editions), `--known r10-avail` | 13 | fold rule fails: pooled log -0.0048 [-0.0107, +0.0001], log skill vs clim +0.0412 to +0.0363, AUC 0.760 to 0.724; banking -0.017, conflict +0.008, coup +0.004 | user's | Availability layer A4 (bnm-7yg.8.3.6) |
+| t178-avail-x | 2026-11-29 | t177-avail with `--backcast exclude` | 13 | fold rule fails: pooled log -0.0112 [-0.0174, -0.0056], log skill vs clim +0.0296; against t177-avail -0.0064 (coup -0.025) | user's | Availability layer A4 (bnm-7yg.8.3.6) |
 
 ### Registered and not run
 

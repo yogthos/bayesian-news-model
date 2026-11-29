@@ -5254,3 +5254,16 @@ Design and audit in docs/AVAILABILITY.md; the user chose to fetch old vintages (
 3. **Run t178-avail-x:** t177-avail's command with `--backcast exclude`. The named run is r10-avail's own, which reads revised values.
 
 Read, each against t168-sov-boc and against t176-pit: the fold rule as amended 18 and 20 November, pooled and by kind; alerts at p >= 0.2; AUC; the scorecard; and the rank-0 tables, with the same scripts as t176-pit. t178-avail-x against t177-avail gives the cost of excluding backcasts. Expected: lower measured skill than t168-sov-boc, as t176-pit found. A loss is not a reason to bring back a reading the user has withdrawn. Nothing is adopted; the user decides the base. The forward ledger stays on t168-sov-boc's code (bnm.ledger/base-code) until then.
+
+**A4 results (29 November 2026, commit ff3eaea; logs data/runs/logs/t177-avail-vs-{t168,t176}-*.txt, t178-avail-x-vs-{t168,t176,t177}-*.txt).** r10-avail ran 12:26-14:40, t177-avail 14:40-15:23, t178-avail-x 15:23-16:03.
+- t177-avail against t168-sov-boc: pooled Brier -0.00077 [-0.00274, +0.00085], log -0.00480 [-0.01065, +0.00014]. Log skill against climatology +0.0412 to +0.0363. Pooled AUC 0.760 to 0.724, within-origin 0.749 to 0.729. Alert cost 0.260 to 0.278, dcost -0.0178 [-0.0480, +0.0060]. Fold rule: fail. 2003-06 log -0.0120 [-0.0289, +0.0054] and 2020-22 log -0.0051 [-0.0096, -0.0011]; dominance cannot override, since Brier, alert cost and AUC all fall.
+- By kind (t177-avail against t168-sov-boc):
+  - banking_crisis log -0.0168 [-0.0252, -0.0087] (Brier -0.0022 [-0.0037, -0.0010]); log skill against climatology +0.023 to +0.006. Banking's own lattice now reads onsets at 18 months and as the catalogue's editions listed them. It read 12 months even under the old --pit-calendar.
+  - conflict_onset log +0.0083 [+0.0030, +0.0153] GAIN; coup log +0.0038 [+0.0019, +0.0062] GAIN.
+  - growth_collapse log -0.0081 [-0.0218, +0.0058]; within-origin AUC 0.609 to 0.455.
+  - market_crash log -0.031 [-0.110, +0.022].
+  - The rest are within their intervals.
+- t177-avail against t176-pit, the earlier point-in-time shadow: pooled log -0.0015 [-0.0072, +0.0032]. Banking -0.0150 [-0.0237, -0.0077], conflict +0.0063 [+0.0008, +0.0124] GAIN, growth +0.011 [-0.001, +0.030].
+- t178-avail-x (backcasts excluded) against t168-sov-boc: pooled Brier -0.00271 [-0.00466, -0.00085], log -0.01122 [-0.01735, -0.00555]. Log skill against climatology +0.0296. Pooled AUC 0.705, alert cost 0.290, dcost -0.0297 [-0.0576, -0.0025] LOSS. Fold rule: fail (2010-12, 2013-19 and 2020-22 lose).
+- t178-avail-x against t177-avail, the cost of excluding backcasts: pooled log -0.0064 [-0.0100, -0.0025]. Coup -0.025 [-0.050, -0.010] (V-Dem before its first public release), banking -0.009, growth -0.018 [-0.045, +0.013].
+- Read: with every input read as published, the model keeps about 88% of t168-sov-boc's measured skill against climatology (+0.0363 against +0.0412), or 72% when backcasts are excluded (+0.0296). The losses sit in banking (the corrected 18-month lag and its editions), growth and market crashes. Conflict onsets and coups gain. As registered, a loss is no reason to bring back a withdrawn reading. Nothing is adopted; the user chooses the base. The forward ledger stays on t168-sov-boc's code.
