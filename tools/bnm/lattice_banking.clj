@@ -233,8 +233,6 @@
 
 (def edition-dir "data/raw/vintages/laeven-valencia")
 
-(defn- month-of-ym [s] (+ (* 12 (parse-long (subs s 0 4))) (dec (parse-long (subs s 5 7)))))
-
 (defn- lv-edition
   "One Laeven-Valencia edition's systemic onsets ({iso #{years}}, borderline
   episodes out, as the catalogue leaves them out) from its onsets.tsv."
@@ -246,12 +244,12 @@
 
 (defn banking-editions
   "The banking catalogue's editions, oldest first ([{:source :published
-  :onsets {iso #{years}}}], bnm.known/catalogue-as-of): Laeven and
-  Valencia's of October 2008, June 2010, June 2012 and September 2018
-  (data/raw/vintages/laeven-valencia, their title pages) and of 2026 (IMF
-  WP/26/94, data/raw/slow/lv/lv2026.csv; month unverified, taken as May);
-  Reinhart and Rogoff's (This Time Is Different, September 2009); the
-  Macrohistory panel's (October 2016); the ESRB's (July 2017)."
+  :onsets {iso #{years}}}], bnm.known/catalogue-as-of), each dated by
+  resources/bnm/releases.tsv (its approx column marks the unverified
+  months): Laeven and Valencia's of 2008, 2010, 2012 and 2018
+  (data/raw/vintages/laeven-valencia) and of 2026 (IMF WP/26/94,
+  data/raw/slow/lv/lv2026.csv); Reinhart and Rogoff's; the Macrohistory
+  panel's; the ESRB's."
   [jst-rows]
   (let [lv26 (with-open [r (io/reader "data/raw/slow/lv/lv2026.csv")]
                (reduce (fn [acc l] (let [[iso _ start _ b] (str/split l #",")]
@@ -263,13 +261,15 @@
                (reduce (fn [acc l] (let [[k iso d desc] (str/split l #"\t")]
                                      (if (and (= k kind) (str/starts-with? desc "ESRB")) (update acc iso (fnil conj #{}) (parse-long (subs d 0 4))) acc)))
                        {} (line-seq r)))]
-    (vec (sort-by :published
-                  (concat (for [[d ym] [["2008-wp08224" "2008-10"] ["2010-wp10146" "2010-06"] ["2012-wp12163" "2012-06"] ["2018-wp18206" "2018-09"]]]
-                            {:source "lv" :published (month-of-ym ym) :onsets (lv-edition (str edition-dir "/" d "/onsets.tsv"))})
-                          [{:source "lv" :published (month-of-ym "2026-05") :onsets lv26}
-                           {:source "rr" :published (month-of-ym "2009-09") :onsets rr}
-                           {:source "jst" :published (month-of-ym "2016-10") :onsets jst}
-                           {:source "esrb" :published (month-of-ym "2017-07") :onsets esrb}])))))
+    (let [rels (kn/read-releases)
+          at #(kn/release-month rels %1 %2)]
+      (vec (sort-by :published
+                    (concat (for [[d r] [["2008-wp08224" "WP/08/224"] ["2010-wp10146" "WP/10/146"] ["2012-wp12163" "WP/12/163"] ["2018-wp18206" "WP/18/206"]]]
+                              {:source "lv" :published (at "lv" r) :onsets (lv-edition (str edition-dir "/" d "/onsets.tsv"))})
+                            [{:source "lv" :published (at "lv" "WP/26/94") :onsets lv26}
+                             {:source "rr" :published (at "rr" "This Time Is Different") :onsets rr}
+                             {:source "jst" :published (at "jst" "first public") :onsets jst}
+                             {:source "esrb" :published (at "esrb" "Occasional Paper 13") :onsets esrb}]))))))
 
 (defn with-editions
   "`cat` with :as-of-onsets from its `editions` (bnm.known/catalogue-as-of),
@@ -709,7 +709,7 @@
 
 (def extended-sources
   "The source of each `extended-names` dimension held only as one later
-  file (resources/bnm/first-public.tsv), masked before it was public under
+  file (resources/bnm/releases.tsv (first public)), masked before it was public under
   --backcast exclude; PWT, credit and exchange rates are dated otherwise."
   (merge (zipmap [:household-credit :business-credit :loans-to-deposits :noncore :rent-yield :dividend-yield :fiscal-balance] (repeat "jst"))
          (zipmap [:bank-return3 :nonfin-return3 :bank-crashes10] (repeat "bvx"))
@@ -1213,7 +1213,7 @@
 (defn pwt-vintages
   "{column store} of the Penn World Table's editions under
   bnm.known/vintage-dir (extended-table :pwt-vintages, bnm-7yg.8.3.6), each
-  with the edition on disk (`pwt`, PWT 11.0, October 2025) as its newest,
+  with the edition on disk (`pwt`, PWT 11.0, dated by releases.tsv) as its newest,
   PWT 5.6-7.1's investment share (ki, percent) as csh_i; nil without older
   editions (then read through the release table)."
   [pwt]
@@ -1223,7 +1223,7 @@
           ki (for [v (ed "ki")] (update v :rows update-vals #(update-vals % (fn [x] (/ (double x) 100.0)))))]
       (not-empty (into {} (for [c ["csh_i" "labsh" "rtfpna" "rkna" "rgdpna"]
                                 :let [st (kn/with-current (kn/vintages (concat (ed c) (when (= c "csh_i") ki)))
-                                                          (+ 9 (* 12 2025)) (get pwt c))]
+                                                          (kn/release-month (kn/read-releases) "pwt" "11.0") (get pwt c))]
                                 :when st]
                             [c st]))))))
 

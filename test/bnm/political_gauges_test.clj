@@ -178,3 +178,17 @@
     (is (nil? (row {:backcast :exclude})))
     (testing "once an edition is held, a country it does not hold reads nothing"
       (is (nil? (nth (pg/year-row {"mad_gdppc" {"BBB" gdp}} (fn [_ _ _] nil) "BBB" 2005 {:vintages {"mad_gdppc" ed}}) (ix :log-gdppc)))))))
+
+(deftest v-dem-is-read-as-of-its-editions
+  ;; bnm-7yg.8.3.6: V-Dem revises its whole history each March; the year
+  ;; row reads the edition out by the origin
+  (let [mi (fn [y mo] (+ (* 12 y) (dec mo)))
+        ed (bnm.known/vintages [{:vintage "v10" :published (mi 2020 3) :rows {"AAA" {2015 0.3 2018 0.4}}}
+                                {:vintage "v12" :published (mi 2022 3) :rows {"AAA" {2015 0.5 2018 0.6}}}])
+        ix (zipmap pg/year-names (range))
+        row (fn [oy] (pg/year-row {"vdem_polyarchy" {"AAA" {2015 0.9 2018 0.9}}} (fn [_ _ _] nil) "AAA" 2018
+                                  {:vintages {"vdem_polyarchy" ed} :origin-year oy}))]
+    (is (= 0.9 (nth (row 2019) (ix :polyarchy))) "Dec 2019: no edition held yet, the file (a backcast)")
+    (is (= 0.4 (nth (row 2020) (ix :polyarchy))) "Dec 2020: v10")
+    (is (< (Math/abs (- 0.1 (nth (row 2020) (ix :polyarchy3)))) 1e-12) "one edition's change")
+    (is (= 0.6 (nth (row 2022) (ix :polyarchy))) "Dec 2022: v12")))

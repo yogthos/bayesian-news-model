@@ -688,3 +688,9 @@
         cat {:known-lag 18 :onsets {"AAA" (sorted-set (- o 6))} :busy {} :from {"AAA" 0} :through {"AAA" (+ o 100)}}
         row {:place "AAA" :origin o :lo o :hi (+ o 12)}]
     (is (true? (:hard (first (lg/score-rows cat [row])))) "an onset six months before, not yet known: hard")))
+
+(deftest an-issue-runs-on-the-base's-code
+  ;; bnm-7yg.8.3.6: after every input became read as published the code no
+  ;; longer reproduces t168-sov-boc; issues run from its commit
+  (is (nil? (lg/base-code-check "")))
+  (is (thrown-with-msg? Exception #"issue from a worktree at 15daf44" (lg/base-code-check "tools/bnm/named.clj\n"))))

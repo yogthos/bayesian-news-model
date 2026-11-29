@@ -1,6 +1,7 @@
 (ns bnm.releases-test
   "bnm-56c.23: each annual source read no later than its releases allow."
   (:require [bnm.releases :as rel]
+            [clojure.string :as str]
             [clojure.test :refer [deftest is]]))
 
 (def dec2014 (+ 11 (* 12 2014)))
@@ -14,7 +15,7 @@
     (is (= 2011 (rel/published rs "pwt" (+ 4 (* 12 2016)))) "not in May")
     (is (nil? (rel/published rs "nmc" (* 12 1990))) "before the first tabulated release: nil")
     (is (= (+ 6 (* 12 2013)) (rel/introduced rs "pwt" "labsh")) "labour's share from PWT 8.0, July 2013")
-    (is (= (+ 5 (* 12 2016)) (rel/introduced rs "pwt" "irr")))))
+    (is (= (+ 3 (* 12 2019)) (rel/introduced rs "pwt" "irr")) "irr from PWT 9.1, April 2019: 9.0 has no irr column")))
 
 (deftest a-year-is-read-no-later-than-published
   (let [rs (rel/read-releases)]
@@ -51,3 +52,37 @@
     (is (= 2016 (rel/published rs "nmc" t)))
     (is (= 2016 (rel/read-year rs "nmc" t 2025)))
     (is (nil? (rel/first-release rs "nmc" 2020)))))
+
+(defn- tsv-rows [f]
+  (let [[h & ls] (str/split-lines (slurp f)) ks (str/split h #"\t")]
+    (map #(zipmap ks (str/split % #"\t" -1)) ls)))
+
+(deftest the-release-table-and-the-held-editions-agree
+  ;; bnm-7yg.8.3.6: releases.tsv is the one authority for when an edition
+  ;; came out; a release naming its held edition (the vintage column) must
+  ;; carry the edition's month, and a column it says it introduced must first
+  ;; appear in that edition's data (PWT 9.0 was said to add irr; 9.1 did)
+  (let [dir "data/raw/vintages"]
+    (if-not (.exists (java.io.File. (str dir "/MANIFEST.tsv")))
+      (println "skipped: no" dir)
+      (let [man (into {} (for [r (tsv-rows (str dir "/MANIFEST.tsv"))] [(str (r "source") "/" (r "version")) r]))
+            cols (fn [path] (let [f (java.io.File. (str dir "/" path "/tidy.tsv"))]
+                              (when (.exists f)
+                                (let [[h & ls] (str/split-lines (slurp f)) hs (set (str/split h #"\t"))]
+                                  (if (hs "variable") (set (map #(nth (str/split % #"\t") 2) ls)) hs)))))]
+        (doseq [r (tsv-rows "resources/bnm/releases.tsv")
+                :let [v (r "vintage")] :when (seq v)
+                :let [m (man v)]]
+          (is (some? m) (str v " is in the manifest"))
+          (when m
+            (is (= (r "published") (str/replace (m "published") "~" "")) (str v ": one month for one edition"))
+            ;; only the columns the extracts carry can be checked
+            (doseq [c (remove str/blank? (str/split (r "adds") #","))
+                    :when (some #(contains? (or (cols (get % "path")) #{}) c) (vals man))]
+              (is (contains? (or (cols (m "path")) #{c}) c) (str v " holds the " c " it introduced"))
+              (let [earlier (for [r2 (tsv-rows "resources/bnm/releases.tsv")
+                                  :when (and (= (r2 "source") (r "source")) (seq (r2 "vintage"))
+                                             (neg? (compare (r2 "published") (r "published"))))
+                                  :let [cs (some-> (man (r2 "vintage")) (get "path") cols)] :when cs]
+                              [(r2 "release") (contains? cs c)])]
+                (is (not-any? second earlier) (str c " in no edition before " v))))))))))

@@ -234,25 +234,33 @@
 
 (defn political-vintages
   "{var store} for the year row (bnm.political-gauges/year-row :vintages,
-  bnm-7yg.8.3.6): Maddison's GDP per head and population and NMC's
-  population, urban population, spending and soldiers from their editions
+  bnm-7yg.8.3.6): Maddison's GDP per head and population, NMC's
+  population, urban population, spending and soldiers and V-Dem's indices
+  from their editions
   under bnm.known/vintage-dir, each with the edition on disk (`annual`,
-  data/derived/political-annual.csv: Maddison 2023, April 2024; NMC 6.0,
-  July 2021) as its newest; a variable without older editions is left out
+  data/derived/political-annual.csv: Maddison 2023, NMC 6.0 and V-Dem v16, dated by
+  releases.tsv) as its newest; a variable without older editions is left out
   (and read through the release table)."
   [annual]
-  (let [m (fn [ym] (+ (* 12 (parse-long (subs ym 0 4))) (dec (parse-long (subs ym 5 7)))))
-        dir kn/vintage-dir
+  (let [dir kn/vintage-dir
+        mad (kn/release-month @release-table "maddison" "Maddison Project Database 2023")
+        nmc (kn/release-month @release-table "nmc" "6.0")
+        vdem (kn/release-month @release-table "vdem" "v16")
         ed (fn [src col var published]
              (when (.exists (io/file dir "MANIFEST.tsv"))
-               (kn/with-current (kn/read-vintages dir src col) (m published) (get annual var))))]
-    (into {} (remove (comp nil? val)
-                     {"mad_gdppc" (ed "maddison" "gdppc" "mad_gdppc" "2024-04")
-                      "mad_pop" (ed "maddison" "pop" "mad_pop" "2024-04")
-                      "nmc_tpop" (ed "cow-nmc" "tpop" "nmc_tpop" "2021-07")
-                      "nmc_upop" (ed "cow-nmc" "upop" "nmc_upop" "2021-07")
-                      "nmc_milex" (ed "cow-nmc" "milex" "nmc_milex" "2021-07")
-                      "nmc_milper" (ed "cow-nmc" "milper" "nmc_milper" "2021-07")}))))
+               (kn/with-current (kn/read-vintages dir src col) published (get annual var))))]
+    (into {} (remove (comp nil? second)
+                     (concat
+                      {"mad_gdppc" (ed "maddison" "gdppc" "mad_gdppc" mad)
+                      "mad_pop" (ed "maddison" "pop" "mad_pop" mad)
+                      "nmc_tpop" (ed "cow-nmc" "tpop" "nmc_tpop" nmc)
+                      "nmc_upop" (ed "cow-nmc" "upop" "nmc_upop" nmc)
+                      "nmc_milex" (ed "cow-nmc" "milex" "nmc_milex" nmc)
+                      "nmc_milper" (ed "cow-nmc" "milper" "nmc_milper" nmc)}
+                     (for [k ["polyarchy" "clphy" "csreprss" "cspart" "ex_military" "neopat"
+                              "xpe_exlsocgr" "xpe_exlecon" "rule" "caassemb"]
+                           :let [var (str "vdem_" k)]]
+                       [var (ed "vdem" var var vdem)]))))))
 
 (defn year-row-opts
   "bnm.political-gauges/year-row's options at origin t: the releases per

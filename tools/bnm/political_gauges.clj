@@ -90,7 +90,7 @@
 
 (def year-sources
   "The backcast source of each `year-names` dimension held only as one later
-  file (resources/bnm/first-public.tsv; --backcast exclude): V-Dem's, WID's
+  file (resources/bnm/releases.tsv (first public); --backcast exclude): V-Dem's, WID's
   and the Global Macro Database's fiscal series. Maddison, NMC and WDI are
   dated by their releases and editions."
   (merge (zipmap (take 14 year-names) (repeat "vdem"))
@@ -144,7 +144,6 @@
   ([annual wdi iso y] (year-row annual wdi iso y {}))
   ([annual wdi iso y {:keys [releases origin-year fresh vintages backcast]}]
   (let [releases (or releases @release-table)
-        v (fn [k] (get-in annual [k iso y]))
         p (dec y)
         origin (+ 11 (* 12 (or origin-year (inc y))))
         ;; a variable with editions held by the origin is read from the newest
@@ -155,6 +154,7 @@
         vy (fn [k] (if (edition? k)
                      (or (:series (kn/as-of (get vintages k) iso origin)) {})
                      (if (and (get vintages k) (= :exclude backcast)) {} (by-year annual k iso))))
+        v (fn [k] (get (vy k) y))
         newest (fn [k] (when-let [ys (seq (keys (vy k)))] (min (long p) (long (apply max ys)))))
         pm (if (edition? "mad_gdppc") (newest "mad_gdppc") (kn/read-year releases "maddison" iso origin p))
         pn (if (edition? "nmc_tpop") (newest "nmc_tpop") (kn/read-year releases "nmc" iso origin p))

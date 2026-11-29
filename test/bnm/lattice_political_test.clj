@@ -1,5 +1,6 @@
 (ns bnm.lattice-political-test
   (:require [bnm.lattice-political :as lp]
+            [bnm.political-gauges]
             [bnm.named :as nm]
             [bnm.known]
             [bnm.stocks :as sk]
@@ -221,3 +222,11 @@
   (let [t (+ 11 (* 12 2000))]
     (is (nil? (:vintages (lp/year-row-opts t))))
     (is (= {"mad_gdppc" []} (:vintages (lp/year-row-opts t nil {"mad_gdppc" []}))))))
+
+(deftest the-political-editions-build-from-the-vintage-store
+  (if-not (and (.exists (java.io.File. "data/raw/vintages/MANIFEST.tsv")) (.exists (java.io.File. "data/derived/political-annual.csv")))
+    (println "skipped: no data/raw/vintages or political-annual.csv")
+    (let [pv (lp/political-vintages (bnm.political-gauges/read-annual))]
+      (doseq [k ["mad_gdppc" "mad_pop" "nmc_tpop" "nmc_milper" "vdem_polyarchy" "vdem_caassemb"]]
+        (is (seq (pv k)) k))
+      (is (= "on disk" (:vintage (last (pv "vdem_polyarchy"))))))))

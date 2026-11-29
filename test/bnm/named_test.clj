@@ -339,3 +339,21 @@
     (let [path (tsv-file [["USA" "regime/electoral_democracy" "2000-12-31" "2001-03-31" 0.9]])
           db (nm/load-series path vs {:vars #{"regime/electoral_democracy"} :backcast-before bb})]
       (is (= [(* 12 2016)] (vec (:available (db ["USA" "regime/electoral_democracy"]))))))))
+
+(deftest a-wdi-country-year-at-its-own-first-edition
+  ;; bnm-7yg.8.3.6: the WDI Database Archives show when each country-year
+  ;; first appeared; where they do, that edition dates it, not the year's
+  ;; first edition for any country
+  (let [arch (java.io.File/createTempFile "wdi-arch" ".tsv")
+        _ (spit arch (str "iso3\tindicator\tyear\tfirst_edition\tedition_month\tleft_censored\n"
+                          "ABW\tFP.CPI.TOTL.ZG\t2005\t201307\t2013-07\t0\n"
+                          "ABW\tFP.CPI.TOTL.ZG\t1985\t199704\t1997-04\t1\n"))
+        a (nm/read-wdi-archive (.getPath arch))]
+    (is (= {[ "ABW" "FP.CPI.TOTL.ZG"] {2005 (+ 6 (* 12 2013))}} a) "left-censored rows only bound the date")
+    (is (= {} (nm/read-wdi-archive "/no/such/file")))
+    (with-redefs [nm/read-wdi-archive (constantly a)]
+      (let [v "economy/inflation"
+            path (tsv-file [["ABW" v "2005-12-31" "2006-09-30" 3.0] ["ABW" v "1985-12-31" "1986-09-30" 9.0]])
+            db (nm/load-series path [{:name v :transform "id" :freq "a" :source "World Bank WDI FP.CPI.TOTL.ZG"}] {:vars #{v}})]
+        (is (= [(+ 3 (* 12 1987)) (+ 6 (* 12 2013))] (vec (:available (db ["ABW" v]))))
+            "1985 by the editions table (April 1987); 2005 at Aruba's first edition, July 2013")))))

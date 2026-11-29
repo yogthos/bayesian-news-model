@@ -1,5 +1,5 @@
 ;; bnm-7yg.8.3.6: data/slow/variables.tsv sources (by prefix) held only as
-;; one later file, and their resources/bnm/first-public.tsv source: under
+;; one later file, and their resources/bnm/releases.tsv (first public) source: under
 ;; --backcast exclude every value is read no earlier than then.
 {"V-Dem" "vdem"
  "GDELT" "gdelt"

@@ -28,7 +28,7 @@
             (map (fn [{:keys [source release published last_year adds last_month held]}]
                    {:source source :release release :published (month-of published)
                     :held (not= "n" (str/trim (or held "")))
-                    :last-year (parse-long last_year)
+                    :last-year (when-not (str/blank? last_year) (parse-long last_year))
                     :last-month (when-not (str/blank? last_month) (month-of last_month))
                     :adds (set (remove str/blank? (str/split (or adds "") #",")))}))
             (group-by :source)
@@ -38,13 +38,13 @@
   "The latest data year `source` had published by month `t`, nil before
   its first tabulated release."
   [rels source t]
-  (some->> (get rels source) (remove #(false? (:held %))) (filter #(<= (:published %) t)) seq (map :last-year) (reduce max)))
+  (some->> (get rels source) (remove #(false? (:held %))) (filter #(<= (:published %) t)) (keep :last-year) seq (reduce max)))
 
 (defn first-release
   "The month the first tabulated release of `source` holding data year `y`
   came out, nil when none does."
   [rels source y]
-  (some #(when (and (>= (long (:last-year %)) (long y)) (not (false? (:held %)))) (:published %)) (get rels source)))
+  (some #(when (and (:last-year %) (>= (long (:last-year %)) (long y)) (not (false? (:held %)))) (:published %)) (get rels source)))
 
 (defn introduced
   "The month the release that first published `column` of `source` came

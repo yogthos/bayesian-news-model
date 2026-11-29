@@ -106,6 +106,27 @@
     (throw (ex-info (str "bnm.named: " v " is not real time (" (not-real-time v) "); name its vintage to read it")
                     {:var v}))))
 
+(def wdi-archive-path
+  "When each country-year of six WDI series first appeared in the WDI
+  Database Archives (data/raw/vintages/wdi, every edition 1989-2026):
+  iso3, indicator, year, first_edition, edition_month, left_censored."
+  "data/raw/vintages/wdi/first-published.tsv")
+
+(defn read-wdi-archive
+  "{[iso3 indicator] {year month}}: each country-year's first archived WDI
+  edition, where the archives show it (left-censored rows, already in a
+  series' first archived edition, only bound it and are left out); {}
+  without the archive table."
+  ([] (read-wdi-archive wdi-archive-path))
+  ([path]
+   (if-not (.exists (io/file path))
+     (do (binding [*out* *err*] (println "bnm.named: no" path "; WDI dated by its editions table only")) {})
+     (with-open [r (io/reader path)]
+       (reduce (fn [acc l]
+                 (let [[iso code y _ m cens] (str/split l #"\t")]
+                   (if (= "1" cens) acc (assoc-in acc [[iso code] (parse-long y)] (st/month-of (str m "-01"))))))
+               {} (rest (line-seq r)))))))
+
 (def first-published-path
   "--fresh-inputs: when each country's year of WDI's growth per head and
   population was first published, from the WDI Database Archives
@@ -114,8 +135,17 @@
 
 (defn read-first-published
   "{[iso var] {period month}} from `first-published-path`'s table (iso,
-  var, year, YYYY-MM): an annual value's period is its year's December."
-  ([] (read-first-published first-published-path))
+  var, year, YYYY-MM): an annual value's period is its year's December.
+  The table filled each edition's older years by rule; where the archives
+  show a country-year's first edition (`read-wdi-archive`: growth per head
+  and population growth) that month replaces it."
+  ([] (let [t (read-first-published first-published-path)
+            arch (read-wdi-archive)]
+        (reduce (fn [acc [[iso code] ys]]
+                  (if-let [v ({"NY.GDP.PCAP.KD.ZG" "economy/gdp_per_capita" "SP.POP.GROW" "people/population"} code)]
+                    (reduce (fn [a [y m]] (assoc-in a [[iso v] (+ 11 (* 12 y))] m)) acc ys)
+                    acc))
+                t arch)))
   ([path]
    (with-open [r (io/reader path)]
      (reduce (fn [acc l]
@@ -180,6 +210,12 @@
       (let [m (get eds (- y1 k))]
         (if (and m (> (long m) t)) (recur (inc k)) (* 12 k))))))
 
+(defn- wdi-code
+  "The WDI indicator of a variable, from data/slow/variables.tsv's source."
+  [{:keys [source]}]
+  (when (and source (str/starts-with? source "World Bank WDI "))
+    (subs source (count "World Bank WDI "))))
+
 (defn read-ragged
   "resources/bnm/ragged.edn: the sources dated by their download's ragged
   edge."
@@ -206,7 +242,8 @@
   series at their true publication (`real-lags`), PWT's series by the
   release table strictly and per unit (`released-series`), WDI's annual
   series no earlier than the first edition holding their year
-  (`read-wdi-editions`), the BIS's quarterly series `bis-quarterly-lag`
+  (`read-wdi-editions`; the country's own first edition where the
+  archives show it, `read-wdi-archive`), the BIS's quarterly series `bis-quarterly-lag`
   months on, IRR's years at the first release holding them; with
   :first-published, those values no earlier than listed; with
   :backcast-before, those variables no earlier than their source was
@@ -215,6 +252,8 @@
   (let [names (fn [pred] (set (map :name (filter pred variables))))
         wdi (wdi-series variables)
         eds (read-wdi-editions)
+        arch (read-wdi-archive)
+        code (into {} (for [v variables :let [c (wdi-code v)] :when c] [(:name v) c]))
         bis (names bis-quarterly?)
         irr (names irr?)
         rels (rel/read-releases)
@@ -225,7 +264,11 @@
              (fn [[u v] p a] (if-let [[src col] (released-series v)]
                                (some->> (kn/first-release krels src u (quot p 12) col) (at-least a))
                                a))
-             (fn [[_ v] p a] (at-least a (when (wdi v) (get eds (quot p 12)))))
+             ;; a WDI year no earlier than the first edition holding it: the
+             ;; country's own, where the archives show it, else the year's
+             (fn [[u v] p a] (if (wdi v)
+                               (at-least a (or (get-in arch [[u (code v)] (quot p 12)]) (get eds (quot p 12))))
+                               a))
              (fn [[_ v] p a] (at-least a (when (bis v) (+ p bis-quarterly-lag))))
              ;; IRR's year at the first release holding it; in none, never
              (fn [[_ v] p a] (if (irr v) (some->> (rel/first-release rels "irr" (quot p 12)) (at-least a)) a))]

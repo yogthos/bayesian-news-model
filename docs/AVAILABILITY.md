@@ -30,31 +30,68 @@ inputs, the onset catalogues and the aggregates) found:
 
 ## The rule
 
-A datum is a record (source, series, unit, period, vintage, value,
-available). The value is visible at month t when `available <= t` and no
-later vintage of it is available at t. Readers ask one view, `known-at`, and
-hold no timing logic. Availability is set once, at ingest, from metadata at
-the grain the world has:
+A value is read at month t only if it had been published by t, at the
+grain the world has: per source, series, country, period and edition.
 
-- releases with the units each covered (a blank list: every unit in the file);
-- per-unit first-publication months where a source gives them (WDI archives,
-  the ragged edge of each download);
-- per-onset known months and the catalogue vintage that first listed it;
-- a value held only in a later vintage than the one that would have been
-  read is a backcast: it carries `:backcast true`, and scoring reports with
-  and without such rows.
+Where the timing lives (no reader takes a timing option):
+
+- resources/bnm/releases.tsv is the one authority for when a release or
+  edition came out (its `units` column for the countries it covered, `held`
+  for whether its file is on disk, `vintage` for the edition held under
+  data/raw/vintages, `approx` for a month not verified). test/bnm/
+  releases_test.clj fails when a held edition's month or schema disagrees
+  with it.
+- `bnm.named/load-series` dates every series in series.tsv and the derived
+  tables: true publication lags, WDI editions, releases per country, each
+  country's own lag at a download's ragged edge (resources/bnm/ragged.edn),
+  daily quotes at their month's end.
+- `bnm.known` holds the primitives the readers call: releases per country
+  (`read-year`, `first-release`), editions (`as-of`), catalogue editions
+  (`catalogue-as-of`), ragged edges.
+- Catalogues resolve by their release calendars, :known-lag, :known-floor
+  (the WDI edition of the onset's year) and, for banking, its editions.
 
 Staleness (how old a value may be and still be used) is a modelling choice
-on top of the view, not a stand-in for publication lags. Aggregates read
-their members through the same view, so a region never sees a member's
-datum before the member does.
+on top of this, not a stand-in for publication lags.
+
+## Backcasts
+
+A backcast is a value read at the right time but from a later revision
+than the one then published. Two readings, both run and reported:
+
+- `--backcast allow` (the default): every value at its publication date;
+  where no edition is held, the file on disk supplies it (a revised value),
+  and a source held only as one later file is read across its whole history.
+- `--backcast exclude`: a source held only as one later file reads nothing
+  before it first came out (its first release in releases.tsv), and an
+  edition-dated variable reads nothing before its oldest held edition. After
+  first publication such a source still reads its later revision: nothing
+  held reconstructs the values first printed.
+
+Neither is strict as-published reconstruction for every source; the table
+says which sources are reconstructed.
+
+| Source | Timing | Values |
+|---|---|---|
+| Maddison GDP per head, population | editions; release table before 2004 | as published from the 2004 edition; revised before |
+| NMC | editions; release table before 2010 | as published from 4.0 (2010); revised before |
+| PWT | editions; release table before 5.6 | as published from 5.6 (1995); revised before |
+| Banking catalogue | Laeven-Valencia editions 2008-2026, Reinhart-Rogoff, JST, ESRB | listed as each edition listed it |
+| WDI annual series | each country-year's first archived edition for inflation, private credit, population, population growth, urban share and growth per head (data/raw/vintages/wdi); the year's first edition otherwise | revised (archive values not yet read; about 45 more codes can be fetched with scripts/vintages/wdi_fetch.py) |
+| BIS, FAOSTAT | lag per country (ragged edge) | revised |
+| FRED series | true publication lags | revised (ALFRED vintages audited, not read) |
+| IRR | release table | revised |
+| UCDP catalogue | October release calendar | membership revised (editions downloaded, not matched: they list a conflict's first year, the catalogue its episodes) |
+| V-Dem | first public January 2016 under exclude | revised (v9-v15 downloaded as R data; no reader here) |
+| JST, WID, BVX, MV, GDD, Romer, GMD, EPWT, GDELT, WGI, GPR, EPU, OpenAlex | first public under exclude | revised |
+| Econ catalogues (growth, inflation, currency) | edition floor of the onset's year | dated on revised data |
 
 ## Plan
 
 | Step | What | Gate |
 |---|---|---|
-| A0 | Golden: every lattice-boundary input of the t168 command (each kind's `:gauges`, `:target`, `:offset`, `:exposure`, `:resolutions`) hashed per kind, scale and origin | Two builds hash identically |
-| A1 | The `known-at` layer; readers ported one at a time | Under `:legacy` the golden is unchanged after every port |
+| A0 | Golden snapshot of t168's inputs | Dropped (the user's decision, 29 November: no legacy reading to hold) |
+| A1 | The availability layer; readers ported | Done: one reading, no switches |
 | A2 | Metadata at real grain (release coverage, ragged edges, onset known months, catalogue vintages); the bugs below fixed behind the new setting | Tests per source |
 | A3 | Old vintages (user's choice B): past PWT versions, Maddison editions, Laeven-Valencia 2008/2013/2018, V-Dem versions, WDI archives | Each download in its own directory with SOURCE.txt |
 | A4 | One registered run on the new layer | Registered in CALIBRATION.md before it runs |
@@ -72,8 +109,9 @@ High, in the base of record:
    quarters.
 4. One lag per source where publication is staggered by country: BIS credit
    and house prices, BIS monthly CPI, FAOSTAT.
-5. Single-vintage files dated as first published (above). LV2026 adds seven
-   onsets LV2018 did not list and drops ten it did.
+5. Single-vintage files dated as first published (above). By country and start year LV2026 holds every
+   LV2018 onset and adds 13, nine of them starting in 2017 or earlier
+   (data/raw/vintages/laeven-valencia/compare.tsv).
 
 Medium:
 6. Release coverage has no country dimension (Maddison 1982, 1989).
@@ -114,7 +152,7 @@ public.
 | `onset-decay` ignored `:release` | `wr/onset-decay` |
 | WDI-dated catalogues known before their year's edition | `:known-floor` (`with-edition-floors`) |
 | Duplicated lag constants | resources/bnm/lags.edn and test/bnm/lags_test.clj |
-| Single-vintage sources | resources/bnm/first-public.tsv, backcast-sources.edn (`--backcast exclude`) |
+| Single-vintage sources | resources/bnm/releases.tsv (first public), backcast-sources.edn (`--backcast exclude`) |
 | Old vintages | Maddison and NMC editions in the year row, PWT's in banking's table, Laeven-Valencia's in banking's known onsets (data/raw/vintages, scripts/nmc-editions.py) |
 
 Decided, not changed: events.tsv's per-onset `known` column dates UCDP

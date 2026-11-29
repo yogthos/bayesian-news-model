@@ -1140,7 +1140,7 @@
 
 (defn backcast-choice
   "--backcast allow|exclude (bnm-7yg.8.3.6): a source held only as one later
-  file (resources/bnm/first-public.tsv) read before it was public (:allow,
+  file (resources/bnm/releases.tsv (first public)) read before it was public (:allow,
   the default) or masked (:exclude)."
   [opts]
   (let [v (:backcast opts)]

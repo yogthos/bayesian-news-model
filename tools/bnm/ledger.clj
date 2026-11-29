@@ -761,6 +761,23 @@ To check by hand:
     shasum -a 256 registered/ledger/%s/*
 ")
 
+(def base-code
+  "The commit whose code the base of record runs on: t168-sov-boc reads its
+  inputs as that code did, before every input was read as published
+  (bnm-7yg.8.3.6). Issues run from a worktree at it until the user chooses
+  a new base."
+  "15daf44")
+
+(defn base-code-check
+  "Refuses an issue whose code (`code-diff`, git's names of the files under
+  `code-paths` that differ from `base-code`) is not the base's: the forward
+  ledger issues the base of record, never a reading it was not built on."
+  [code-diff]
+  (when (seq code-diff)
+    (throw (ex-info (str "bnm.ledger: the code is not the base's (" base "): issue from a worktree at " base-code
+                         " until a new base is chosen; differing: " (str/join " " (take 5 (str/split-lines code-diff))))
+                    {:base-code base-code}))))
+
 (defn issue!
   [{:keys [issue quarter date run]}]
   (let [id (or issue quarter)
@@ -774,6 +791,7 @@ To check by hand:
     (when (.exists (io/file dir)) (throw (ex-info (str dir " exists; an issue is never redone") {:dir dir})))
     (let [dirty (apply git "status" "--porcelain" "--" code-paths)]
       (when (seq dirty) (throw (ex-info (str "bnm.ledger: commit the code first:\n" dirty) {}))))
+    (base-code-check (apply git "diff" "--name-only" base-code "HEAD" "--" (remove #{"test"} code-paths)))
     (let [commit (git "rev-parse" "HEAD")
           prev (previous-issue issued id)
           repro (when prev (reproduce-issue! prev))

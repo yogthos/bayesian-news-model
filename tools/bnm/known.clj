@@ -46,7 +46,7 @@
   "The latest data year of `source` published for `unit` by month `t`, nil
   before any held release covering the unit."
   [rels source unit t]
-  (some->> (usable rels source unit) (filter #(<= (long (:published %)) (long t))) seq (map :last-year) (reduce max)))
+  (some->> (usable rels source unit) (filter #(<= (long (:published %)) (long t))) (keep :last-year) seq (reduce max)))
 
 (defn read-year
   "The data year of `source` to read for `unit` at month `t`, where the
@@ -61,7 +61,7 @@
   ([rels source unit y] (first-release rels source unit y nil))
   ([rels source unit y column]
    (let [rs (usable rels source unit)
-         at (some #(when (>= (long (:last-year %)) (long y)) (:published %)) rs)]
+         at (some #(when (and (:last-year %) (>= (long (:last-year %)) (long y))) (:published %)) rs)]
      (if column
        (when-let [intro (some #(when (contains? (:adds %) column) (:published %)) (get rels source))]
          (when at (max (long at) (long intro))))
@@ -105,14 +105,13 @@
     (if (> d (+ (- (long a) (long p)) (long cap))) a (max (long a) (+ (long p) d)))))
 
 (defn read-first-public
-  "{source month} from resources/bnm/first-public.tsv: when a source held
-  only as one later file first became public; every value of it read
-  before then is a backcast."
-  ([] (read-first-public (io/resource "bnm/first-public.tsv")))
-  ([src]
-   (with-open [r (io/reader src)]
-     (into {} (for [l (rest (line-seq r)) :let [[s m] (str/split l #"\t")]]
-                [s (+ (* 12 (parse-long (subs m 0 4))) (dec (parse-long (subs m 5 7))))])))))
+  "{source month}: when each source in resources/bnm/releases.tsv first came
+  out, its earliest release (for a source held only as one later file, its
+  `first public` row); every value of such a source read before then is a
+  backcast."
+  ([] (read-first-public (read-releases)))
+  ([rels]
+   (into {} (for [[s rs] rels] [s (reduce min (map :published rs))]))))
 
 (defn mask-backcast
   "`row` (values in `names` order) with every value whose source (`sources`,
@@ -209,3 +208,10 @@
   "Whether `store` holds an edition published by month t (for any unit)."
   [store t]
   (boolean (some #(<= (long (:published %)) (long t)) store)))
+
+(defn release-month
+  "The month `source`'s release `release` came out, from the release table
+  `rels` (the one authority for release dates); refused when it has none."
+  [rels source release]
+  (or (some #(when (= release (:release %)) (:published %)) (get rels source))
+      (throw (ex-info (str "bnm.known: no release " release " of " source " in releases.tsv") {:source source :release release}))))
