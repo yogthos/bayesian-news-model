@@ -210,8 +210,14 @@
   months old, the base's reading; with :lag-stale (bnm-x6o) each series at
   its own publication lag (bnm.named/lag-stale), so tertiary enrolment,
   21 months late, is read at all."
-  [db {:keys [lag-stale]}]
-  (fn [iso v y] (some-> (db [iso v]) (sk/value (+ 11 (* 12 y)) {:stale (if lag-stale (get nm/lag-stale v 18) 18)}))))
+  [db {:keys [lag-stale wdi-editions wdi-vars]}]
+  (fn [iso v y]
+    (let [t (+ 11 (* 12 y))
+          cap (if lag-stale (get nm/lag-stale v 18) 18)
+          ;; --wdi-editions (PIT 2): the cap grows by the newest edition
+          ;; year's age past a year, so the editions delay values, not drop them
+          cap (if (and wdi-editions (contains? wdi-vars v)) (+ cap (nm/wdi-edition-delay wdi-editions t)) cap)]
+      (some-> (db [iso v]) (sk/value t {:stale cap})))))
 
 (defn ended
   "The last year ended by month t (a year-end origin's own year): data
@@ -538,8 +544,9 @@
   ([kind end known-run cats start {:keys [pwt-stale lag-stale gauge-std year-delay leak-fixes fresh-frailty leading leading-priors
                                          real-lags leading-food2 lead-std fresh-inputs wdi-editions next-quarter nq-cats horizon-priors lead-delay pit-sources pit-releases]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
+        eds (when wdi-editions (nm/read-wdi-editions))
         db (cond-> (nm/load-series "data/slow/series.tsv" variables
-                                   (cond-> {:real-lags real-lags :pit-sources pit-sources} wdi-editions (assoc :wdi-editions (nm/read-wdi-editions))))
+                                   (cond-> {:real-lags real-lags :pit-sources pit-sources} eds (assoc :wdi-editions eds)))
              leading-food2 (merge (nm/load-food2)))
         cats (or cats (catalogues))
         units (set (filter #(first (geo/parents %)) (keys (get-in cats [kind :onsets]))))]
@@ -556,7 +563,7 @@
                                         :first-published (nm/read-first-published)}))
            :lead-delay lead-delay
            :annual (merge (pg/read-annual) (lb/read-annual) (pg/read-annual "data/derived/fiscal.csv"))
-           :wdi (wdi-reader db {:lag-stale lag-stale})
+           :wdi (wdi-reader db (cond-> {:lag-stale lag-stale} eds (assoc :wdi-editions eds :wdi-vars (nm/wdi-series variables))))
            :known (lb/read-known known-run kind)}))))
 
 (defn -main [& args]

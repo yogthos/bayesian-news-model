@@ -293,3 +293,17 @@
     (is (= 2001.0 (at pit (m 2007 1))) "2005 waited for September 2008")
     (is (= 2005.0 (at pit (m 2008 9))))
     (is (= 2005.0 (at pit (m 2028 1))) "2026: in no release, never read")))
+
+(deftest wdi-edition-delay-is-how-far-the-newest-edition-year-runs-past-a-year
+  ;; the newest year an edition out at t holds, its age at t less 12, never
+  ;; below 0: the extra staleness a reader must allow under --wdi-editions
+  (let [eds {1999 (+ 3 (* 12 2001)) 2000 (+ 3 (* 12 2002)) 2004 (+ 8 (* 12 2005)) 2005 (+ 8 (* 12 2006))}]
+    (is (= 12 (nm/wdi-edition-delay eds (+ 11 (* 12 2001)))) "Dec 2001: 1999 newest, 24 months old")
+    (is (= 0 (nm/wdi-edition-delay eds (+ 11 (* 12 2006)))) "Dec 2006: 2005 newest, 12 months old")
+    (is (= 0 (nm/wdi-edition-delay eds (+ 11 (* 12 1990)))) "before any edition: no extra")))
+
+(deftest wdi-series-are-wdi-annual-series-and-their-derived
+  (is (= #{"a/x" "derived/rer_usd"}
+         (nm/wdi-series [{:name "a/x" :source "World Bank WDI" :freq "a"}
+                         {:name "a/q" :source "World Bank WDI" :freq "q"}
+                         {:name "b/y" :source "IMF" :freq "a"}]))))

@@ -218,3 +218,19 @@
   (let [t (+ 11 (* 12 1990))]
     (is (nil? (bnm.releases/read-year (:releases (lp/year-row-opts true t nil nil true)) "nmc" t 1988)))
     (is (= 1988 (bnm.releases/read-year (:releases (lp/year-row-opts true t nil nil false)) "nmc" t 1988)))))
+
+(deftest pit-2-wdi-editions-delay-the-year-rows-not-delete-them
+  ;; before 2004 a WDI year reached its first edition 16 months on, so at a
+  ;; December origin the newest year held was 24 months old and the 18-month
+  ;; cap read nothing: t170-wdi's year rows had no WDI gauge 1975-2004.
+  ;; Under :wdi-editions a WDI series' cap grows by the newest edition
+  ;; year's age past 12 months (bnm.named/wdi-edition-delay)
+  (let [eds (into {} (for [y (range 1990 2024)] [y (if (< y 2004) (+ 3 (* 12 (+ y 2))) (+ 8 (* 12 (inc y))))]))
+        s (sk/series (for [y (range 1990 2024)] [(+ 11 (* 12 y)) (get eds y) (double y)]))
+        db {["X" "economy/inflation"] s ["X" "other/series"] s}
+        r (lp/wdi-reader db {:wdi-editions eds :wdi-vars #{"economy/inflation"}})]
+    (is (= 1999.0 (r "X" "economy/inflation" 2001)) "the newest year the editions hold")
+    (is (nil? ((lp/wdi-reader db {}) "X" "economy/inflation" 2001)) "the bug: 24 months is past 18")
+    (is (nil? (r "X" "other/series" 2001)) "a series not WDI's keeps its cap")
+    (is (= 2005.0 (r "X" "economy/inflation" 2006) ((lp/wdi-reader db {}) "X" "economy/inflation" 2006)) "after 2004 unchanged")
+    (is (nil? (r "X" "economy/inflation" 2030)) "a series that stopped still goes stale")))

@@ -161,13 +161,34 @@
   [{:keys [source freq]}]
   (and (= "a" freq) (some? source) (str/starts-with? source "World Bank WDI")))
 
+(defn wdi-series
+  "The WDI annual series among `variables`, with `wdi-derived`: those
+  --wdi-editions dates."
+  [variables]
+  (into wdi-derived (map :name (filter wdi-annual? variables))))
+
+(defn wdi-edition-delay
+  "Months the WDI editions (`eds`, read-wdi-editions) hold back the year
+  before month `t`'s: 12 for each year, counting back from it, whose first
+  edition is still to come at t; 0 when that year is not in the table. A
+  reader capping staleness for series.tsv's nine-month dating allows this
+  much more under --wdi-editions, so the editions delay a year's value and
+  do not drop it (before 2004 the newest year held was 24 months old at a
+  December origin)."
+  [eds t]
+  (let [t (long t)
+        y1 (dec (quot t 12))]
+    (loop [k 0]
+      (let [m (get eds (- y1 k))]
+        (if (and m (> (long m) t)) (recur (inc k)) (* 12 k))))))
+
 (defn- availability-rules
   "load-series' dating rules for `opts`, each (fn [[unit var] period month])
   -> the month the value is available, or nil when it never is; only the
   options given."
   [variables {:keys [real-lags first-published wdi-editions pit-sources]}]
   (let [names (fn [pred] (set (map :name (filter pred variables))))
-        wdi (when wdi-editions (into wdi-derived (names wdi-annual?)))
+        wdi (when wdi-editions (wdi-series variables))
         bis (when pit-sources (names bis-quarterly?))
         irr (when pit-sources (names irr?))
         rels (when (seq irr) (rel/read-releases))
