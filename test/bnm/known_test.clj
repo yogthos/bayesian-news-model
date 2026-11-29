@@ -92,3 +92,36 @@
       (is (nil? (kn/as-of g "NGA" (m 1996 1))))
       (is (= {1990 1000.0} (:series (kn/as-of g "NGA" (m 2002 1)))))
       (is (= {1990 0.2} (:series (kn/as-of p "USA" (m 1995 1))))))))
+
+(deftest a-catalogue-as-of-its-editions
+  ;; bnm-7yg.8.3.6: an onset of the final catalogue is known once the first
+  ;; edition listing it (within a year) is out, and its lag has passed; one an
+  ;; old edition listed and a later one dropped is known between the two
+  (let [eds [{:published (m 2008 10) :onsets {"A" #{1990} "B" #{1995}}}
+             {:published (m 2012 6) :onsets {"A" #{1990 2008}}}]
+        final {"A" (sorted-set (* 12 1991) (* 12 2008) (* 12 2015))}
+        f (kn/catalogue-as-of final eds 18 {:first-listed-as-known true})]
+    (is (= [(* 12 1991)] (f "A" (m 2009 1))) "1991 matches the 2008 edition's 1990")
+    (is (= [(* 12 1991) (* 12 2008)] (f "A" (m 2012 6))) "2008 listed from June 2012")
+    (is (= [(* 12 1991) (* 12 2008)] (f "A" (m 2016 1))) "2015 in no edition")
+    (is (= [(* 12 1995)] (f "B" (m 2009 1))) "B 1995: listed in 2008")
+    (is (= [] (f "B" (m 2012 6))) "dropped by the 2012 edition")
+    (testing "editions before the first: as if known at the lag (backcast allowed)"
+      (is (= [(* 12 1991)] (f "A" (+ 18 (* 12 1991))))))
+    (testing "excluding backcasts: nothing before the first edition"
+      (let [g (kn/catalogue-as-of final eds 18 {})]
+        (is (= [] (g "A" (m 2000 1))))
+        (is (= [(* 12 1991)] (g "A" (m 2008 10))))))))
+
+(deftest each-source's-first-edition-is-its-own
+  (let [eds [{:source "lv" :published (m 2008 10) :onsets {"A" #{1990}}}
+             {:source "rr" :published (m 2009 9) :onsets {"A" #{1931}}}
+             {:source "lv" :published (m 2026 5) :onsets {"A" #{1990 2015}}}]
+        final {"A" (sorted-set (* 12 1931) (* 12 1990) (* 12 2015))}
+        f (kn/catalogue-as-of final eds 18 {:first-listed-as-known true})]
+    (is (= [(* 12 1931) (* 12 1990)] (f "A" (m 2000 1))) "RR's first edition, as if known; LV's too")
+    (is (= [(* 12 1931) (* 12 1990)] (f "A" (m 2025 12))) "2015 first in LV 2026")
+    (is (= [(* 12 1931) (* 12 1990) (* 12 2015)] (f "A" (m 2026 5))))
+    (testing "an LV onset an RR edition does not list is not dropped by it"
+      (let [g (kn/catalogue-as-of {} eds 18 {:first-listed-as-known true})]
+        (is (= [(* 12 1990)] (filter #(= % (* 12 1990)) (g "A" (m 2010 1)))))))))

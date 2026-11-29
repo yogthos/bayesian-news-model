@@ -153,3 +153,39 @@
      {:vintage version
       :published (+ (* 12 (parse-long (subs published 0 4))) (dec (parse-long (subs published 5 7))))
       :rows rows})))
+
+(defn catalogue-as-of
+  "(fn [unit t]) -> the onset months of `unit` known at month t, ascending,
+  from the final catalogue `final` ({unit sorted-set of months}) and its
+  editions `editions` ([{:published month :onsets {unit #{years}}}], oldest
+  first): an onset of the final catalogue once the first edition listing
+  its year (within one) is out and `lag` months have passed; one an edition
+  listed but the final catalogue does not, from that edition until the next
+  that drops it. An edition may name its :source (one chain of editions
+  per source); with :first-listed-as-known (backcasts allowed), what a
+  source's first edition lists counts as known at the lag, before the
+  edition; an onset no edition lists is never known."
+  [final editions lag {:keys [first-listed-as-known]}]
+  (let [eds (vec (sort-by :published editions))
+        near? (fn [ys y] (some #(<= (Math/abs (long (- (long %) (long y)))) 1) ys))
+        listed (fn [u y] (keep-indexed (fn [i e] (when (near? (get-in e [:onsets u]) y) i)) eds))
+        opening? (fn [i] (and first-listed-as-known
+                              (not-any? #(= (:source %) (:source (eds i))) (subvec eds 0 i))))
+        first-at (fn [u m]
+                   (when-let [i (first (listed u (quot m 12)))]
+                     (max (+ m lag) (if (opening? i) 0 (:published (eds i))))))
+        known (into {} (for [[u ms] final] [u (into {} (for [m ms :let [k (first-at u m)] :when k] [m k]))]))
+        ;; listed by an edition, not in the final catalogue: [m from until]
+        extras (into {} (for [u (distinct (mapcat (comp keys :onsets) eds))]
+                          [u (for [y (distinct (mapcat #(get-in % [:onsets u]) eds))
+                                   :let [m (* 12 y)]
+                                   :when (not (near? (map #(quot % 12) (get final u)) y))
+                                   :let [is (listed u y) i (first is)
+                                         same (filter #(= (:source (eds %)) (:source (eds i))) (range (count eds)))
+                                         from (max (+ m lag) (if (opening? i) 0 (:published (eds i))))
+                                         gone (some #(when (and (> % i) (not (some #{%} is))) (:published (eds %))) same)]]
+                               [m from gone])]))]
+    (fn [u t]
+      (let [t (long t)]
+        (vec (sort (concat (for [[m k] (known u) :when (<= (long k) t)] m)
+                           (for [[m from gone] (extras u) :when (and (<= (long from) t) (or (nil? gone) (< t (long gone))))] m))))))))
