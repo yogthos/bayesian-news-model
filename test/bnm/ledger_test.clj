@@ -737,7 +737,7 @@
   (let [calls (atom [])
         fake (fn [out] (fn [& args] (swap! calls conj (vec args))
                          (if (= "jolt" (first args)) {:exit (if out 0 1) :out (or out "") :err "boom"} {:exit 0 :out "" :err ""})))
-        opts (fn [out] {:sh (fake out) :repo "/repo" :manifest {:code-commit "abc1234"} :check (constantly true)
+        opts (fn [out] {:sh (fake out) :repo "/repo" :manifest {:code-commit "abc1234"} :check (constantly true) :jolt "jolt"
                         :forecasts-sha (constantly "f00") :columns ["kind"] :tmp "/tmp"})]
     (testing "a worktree at the issue's commit, the data linked, the run inside it, the worktree removed"
       (let [r (lg/reproduce-at-commit! "2026-Q4-r3" (opts "REPRODUCED {:issue \"2026-Q4-r3\" :reproduced true :lines 8555}"))
@@ -752,3 +752,26 @@
       (is (thrown-with-msg? Exception #"does not reproduce 2026-Q4-r3 at its own commit abc1234"
                             (lg/reproduce-at-commit! "2026-Q4-r3" (opts nil))))
       (is (= ["git" "worktree" "remove" "--force" "/tmp/bnm-ledger-2026-Q4-r3"] (last @calls))))))
+
+(deftest the-reproduction-runs-on-the-issue's-own-jolt
+  ;; twenty-ninth note, runtime: same code and inputs on another jolt need
+  ;; not give the same bytes, so the issue's recorded jolt reruns it
+  (let [root (str (io/file (System/getProperty "java.io.tmpdir") "bnm-ledger-runtimes-test"))
+        bin (str (io/file root "v0.8.31" "jolt-v0.8.31-aarch64-macos" "jolt"))
+        sh (fn [versions] (fn [exe & _] {:exit 0 :out (str (get versions exe "jolt v9.9.9") "\n") :err ""}))]
+    (io/make-parents bin)
+    (spit bin "")
+    (try
+      (testing "the installed jolt when it is the issue's"
+        (is (= "jolt" (lg/runtime-for "jolt v0.8.32" {:root root :sh (sh {"jolt" "jolt v0.8.32"})}))))
+      (testing "else the recorded version from the runtimes directory, checked"
+        (is (= bin (lg/runtime-for "jolt v0.8.31" {:root root :sh (sh {"jolt" "jolt v0.8.32" bin "jolt v0.8.31"})}))))
+      (testing "refused when it reports another version"
+        (is (thrown-with-msg? Exception #"needs jolt v0.8.31"
+                              (lg/runtime-for "jolt v0.8.31" {:root root :sh (sh {"jolt" "jolt v0.8.32" bin "jolt v0.8.30"})}))))
+      (testing "refused when it is not there"
+        (is (thrown-with-msg? Exception #"needs jolt v0.8.29"
+                              (lg/runtime-for "jolt v0.8.29" {:root root :sh (sh {"jolt" "jolt v0.8.32"})}))))
+      (testing "refused when the manifest records none"
+        (is (thrown-with-msg? Exception #"no :jolt" (lg/runtime-for nil {:root root :sh (sh {})}))))
+      (finally (doseq [f (reverse (file-seq (io/file root)))] (.delete f))))))

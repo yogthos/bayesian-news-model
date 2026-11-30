@@ -800,11 +800,29 @@
            last
            read-string))
 
+(defn runtime-for
+  "The jolt executable that is `version` (a manifest's :jolt, e.g. \"jolt
+  v0.8.31\"): the installed one if it reports it, else <root>/<tag>/*/jolt
+  (root BNM_JOLT_RUNTIMES, default ~/.local/share/bnm/jolt), checked with
+  --version; refuses otherwise (twenty-ninth note, runtime)."
+  [version {:keys [root sh]}]
+  (when-not version (throw (ex-info "bnm.ledger: the manifest records no :jolt; refusing" {})))
+  (let [reports (fn [exe] (= version (str/trim (str (:out (sh exe "--version"))))))
+        tag (last (str/split version #" "))
+        found (->> (.listFiles (io/file root tag)) (filter #(.isDirectory ^java.io.File %))
+                   (map #(io/file % "jolt")) (filter #(.exists ^java.io.File %)) (map str) sort)]
+    (cond (reports "jolt") "jolt"
+          :else (or (first (filter reports found))
+                    (throw (ex-info (str "bnm.ledger: the reproduction needs " version ", the previous issue's runtime: "
+                                         "unpack its release under " root "/" tag "/; refusing")
+                                    {:version version :root root}))))))
+
 (defn reproduce-at-commit!
   "Reruns registered issue `prev` at its own commit (twenty-ninth note to
   L1): checks its registered hashes with this code, makes a temporary
   worktree at the manifest's :code-commit with this checkout's data,
-  runs `repro-script` there, and refuses unless it reproduced byte for
+  runs `repro-script` there on the manifest's jolt (`runtime-for`), and
+  refuses unless it reproduced byte for
   byte. The worktree is removed after, pass or fail. Returns the summary
   with the forecasts' hash, the columns and the commit."
   ([prev]
@@ -813,8 +831,12 @@
      (reproduce-at-commit! prev {:sh sh/sh :repo repo :manifest (read-manifest prev) :check check-issue
                                  :forecasts-sha (fn [] (sfc/sha256-file f))
                                  :columns (str/split (first (str/split-lines (slurp f))) #"\t")
-                                 :tmp (System/getProperty "java.io.tmpdir")})))
-  ([prev {:keys [sh repo manifest check forecasts-sha columns tmp]}]
+                                 :tmp (System/getProperty "java.io.tmpdir")
+                                 :jolt (runtime-for (:jolt (read-manifest prev))
+                                                    {:sh sh/sh
+                                                     :root (or (System/getenv "BNM_JOLT_RUNTIMES")
+                                                               (str (System/getProperty "user.home") "/.local/share/bnm/jolt"))})})))
+  ([prev {:keys [sh repo manifest check forecasts-sha columns tmp jolt]}]
    (check prev)
    (let [commit (:code-commit manifest)
          wt (str (str/replace (str tmp) #"/+$" "") "/bnm-ledger-" prev)
@@ -829,12 +851,16 @@
      (try
        (ok (sh "ln" "-s" (str repo "/data") (str wt "/data")) "linking the data")
        (spit script (repro-script prev repo))
-       (println "reproducing" prev "at its own commit" commit "on" (str inputs-root prev))
-       (let [{:keys [out err]} (sh "jolt" "-A:tools" "-M" script :dir wt)
-             r (parse-reproduced out)]
+       (println "reproducing" prev "at its own commit" commit "with" jolt "on" (str inputs-root prev))
+       (let [{:keys [out err]} (sh jolt "-A:tools" "-M" script :dir wt)
+             r (parse-reproduced out)
+             log (str repo "/data/runs/ledger-" prev "-repro.log")]
          (when-not (:reproduced r)
+           (try (spit log (str out "\n" err)) (catch Exception _ nil))
            (throw (ex-info (str "bnm.ledger: does not reproduce " prev " at its own commit " commit "; refusing: "
-                                (str/join " " (take-last 3 (str/split-lines (str err out)))))
+                                (or (first (filter #(str/includes? % "bnm.ledger:") (str/split-lines (str err "\n" out))))
+                                    (str/join " " (take-last 3 (str/split-lines (str err out)))))
+                                " (output in " log ")")
                            {:issue prev :commit commit})))
          (assoc r :forecasts (forecasts-sha) :columns columns :at-commit commit))
        (finally (sh "git" "worktree" "remove" "--force" wt))))))
