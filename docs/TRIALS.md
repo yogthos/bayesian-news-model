@@ -359,7 +359,7 @@ for this file.
 | t182-rel | 2026-11-29 | t177-avail with log GDP per head relative to its edition's median (Maddison's base-year break fixed) | 13 | neutral: pooled log +0.0002, growth +0.0017 (AUC 0.455 to 0.462); not the cause | user's | Leak-free skill step 2c (bnm-7yg.8.3.7) |
 | t183-exposure | 2026-11-29 | t182-rel with GDP per head (and the inputs step 2d A flags) as exposure dimensions | 13 | fail: growth within-origin AUC 0.462 to 0.425, alert cost loss; reverted | user's | Leak-free skill step 2d (bnm-7yg.8.3.7) |
 | t184-quiet | 2026-11-30 | t182-rel with growth's year country node learning only from quiet origins (:quiet-learn) | 13 | condition met narrowly (quiet AUC 0.393 to 0.530 [0.442, 0.613]); fold rule fails, growth level runs low (p/rate 0.45) | user's | Leak-free skill step 2g (bnm-7yg.8.3.7) |
-| t185-quiet-level | 2026-11-30 | t184-quiet with growth's year country level recalibrated on all resolved origins (--recalibrate-intercept) | 13 | pending | user's | Leak-free skill step 2h, last growth tuning run (bnm-7yg.8.3.7) |
+| t185-quiet-level | 2026-11-30 | t184-quiet with growth's year country level recalibrated on all resolved origins (--recalibrate-intercept), averaging on every origin (augur v0.26.0 :learn false) | 13 | fail: fold rule (2007-09, 2020-22), p/rate 0.63; quiet AUC 0.544, waves 0.299; growth tuning stops | user's | Leak-free skill step 2h, last growth tuning run (bnm-7yg.8.3.7) |
 
 ### Registered and not run
 
