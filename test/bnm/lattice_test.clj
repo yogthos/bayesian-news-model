@@ -3029,17 +3029,18 @@
         rows (fn [o n1 n] (for [i (range n)] {:origin o :place (str "c" i) :y (< i n1)}))]
     (testing "before `min` origins are counted nothing is a wave"
       (let [[rs h] (lt/quiet-weights cfg nil (concat (rows 11 4 4) (rows 23 0 4)))]
-        (is (every? #(nil? (:w %)) rs))
+        (is (every? #(nil? (:learn %)) rs))
         (is (= {:sum 1.0 :n 2} h))))
-    (testing "an origin at 1.5 times the mean of those before is learned with weight 0; its share still counts"
+    (testing "an origin at 1.5 times the mean of those before is not learned; its share still counts"
       (let [[rs h] (lt/quiet-weights cfg {:sum 0.5 :n 2} (concat (rows 35 2 4) (rows 47 1 4)))]
         ;; 35: share 0.5 against a mean of 0.25, a wave; 47: 0.25 against (0.5+0.5)/3 = 0.333, quiet
-        (is (= [0.0 0.0 0.0 0.0] (map :w (filter #(= 35 (:origin %)) rs))))
-        (is (every? #(nil? (:w %)) (filter #(= 47 (:origin %)) rs)))
+        (is (= [false false false false] (map :learn (filter #(= 35 (:origin %)) rs))))
+        (is (every? #(nil? (:learn %)) (filter #(= 47 (:origin %)) rs)))
         (is (= {:sum 1.25 :n 4} h))))
-    (testing "a wave's rows read weight 0 whatever they carried"
+    (testing "a wave's rows keep their other keys"
       (let [[rs _] (lt/quiet-weights cfg {:sum 0.0 :n 2} [{:origin 11 :y true :w 0.5} {:origin 11 :y false :w 0.5}])]
-        (is (= [0.0 0.0] (map :w rs)))))))
+        (is (= [0.5 0.5] (map :w rs)))
+        (is (= [false false] (map :learn rs)))))))
 
 (deftest quiet-learn-changes-only-the-named-node
   ;; a fresh world per run: its year gauges draw from a stateful generator
@@ -3052,5 +3053,8 @@
     (testing "no wave: the same forecasts"
       (is (= (map :p (:forecasts base)) (map :p (:forecasts never)))))
     ;; the month node reads the year's states and errors, so it moves with it
-    (testing "every origin a wave: the year country node learns nothing from its outcomes"
-      (is (not= (by base :year :country) (by always :year :country))))))
+    (testing "every origin a wave: the year country node's coefficients learn nothing from its outcomes"
+      (is (not= (by base :year :country) (by always :year :country))))
+    (testing "but the averaging still scores them: its weights move"
+      (let [ws (map second (get-in always [:weights [:year :country]]))]
+        (is (< 1 (count (distinct ws))))))))
