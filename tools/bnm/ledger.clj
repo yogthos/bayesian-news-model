@@ -768,29 +768,76 @@
           (throw (ex-info (str "bnm.ledger: the manifest's hash of " n " is not the registered one; refusing") {:file n})))))
     true))
 
-(defn reproduce-issue!
-  "Reruns registered issue `prev` on its archived inputs with this code;
-  refuses unless its forecasts.tsv comes back byte for byte. Returns the
-  summary and the rows, with every benchmark this code computes."
-  [prev]
-  (check-issue prev)
-  (let [m (read-manifest prev)
-        f (str ledger-dir prev "/forecasts.tsv")
-        expected (slurp f)
-        cols (str/split (first (str/split-lines expected)) #"\t")
-        run (str "ledger-" prev "-repro")
-        run-dir (str "data/runs/" run)
-        rows (atom nil)
-        _ (println "reproducing" prev "on" (str inputs-root prev))
-        r (reproduce {:issue prev :root (str inputs-root prev) :inputs (:inputs m) :expected expected
-                      :allowed #(str/starts-with? % run-dir)
-                      :run! (fn []
-                              (apply wr/-main (manifest-args (:command m) run))
-                              (let [rs (build-rows run-dir (kinds/catalogues) (run-kinds run-dir)
-                                                   {:end (:end m) :issue-month (:issue-month m)})]
-                                (reset! rows rs)
-                                (rows->tsv rs cols)))})]
-    (assoc r :forecasts (sfc/sha256-file f) :columns cols :rows @rows)))
+(defn repro-script
+  "The script a previous issue's own commit runs to reproduce it
+  (twenty-ninth note to L1): that commit's bnm.ledger/reproduce on the
+  archived inputs, with the manifest's command, against the registered
+  forecasts.tsv read from the issuing checkout at `repo`; prints
+  REPRODUCED and the summary."
+  [prev repo]
+  (let [dir (str repo "/" ledger-dir prev)
+        run (str "ledger-" prev "-repro")]
+    (str "(require '[bnm.ledger :as lg] '[bnm.world-run :as wr] '[bnm.kinds :as kinds] '[clojure.string :as str])\n"
+         "(let [m (read-string (slurp " (pr-str (str dir "/manifest.edn")) "))\n"
+         "      expected (slurp " (pr-str (str dir "/forecasts.tsv")) ")\n"
+         "      cols (str/split (first (str/split-lines expected)) #\"\\t\")\n"
+         "      run-dir " (pr-str (str "data/runs/" run)) "\n"
+         "      r (lg/reproduce {:issue " (pr-str prev) " :root " (pr-str (str inputs-root prev)) " :inputs (:inputs m) :expected expected\n"
+         "                       :allowed #(str/starts-with? % run-dir)\n"
+         "                       :run! (fn []\n"
+         "                               (apply wr/-main (lg/manifest-args (:command m) " (pr-str run) "))\n"
+         "                               (lg/rows->tsv (lg/build-rows run-dir (kinds/catalogues) (lg/run-kinds run-dir)\n"
+         "                                                            {:end (:end m) :issue-month (:issue-month m)})\n"
+         "                                             cols))})]\n"
+         "  (println \"REPRODUCED\" (pr-str r)))\n"
+         "(shutdown-agents)\n")))
+
+(defn parse-reproduced
+  "The summary a reproduction printed after REPRODUCED, or nil."
+  [out]
+  (some->> (str/split-lines (str out))
+           (keep #(second (re-matches #"REPRODUCED (\{.*\})" %)))
+           last
+           read-string))
+
+(defn reproduce-at-commit!
+  "Reruns registered issue `prev` at its own commit (twenty-ninth note to
+  L1): checks its registered hashes with this code, makes a temporary
+  worktree at the manifest's :code-commit with this checkout's data,
+  runs `repro-script` there, and refuses unless it reproduced byte for
+  byte. The worktree is removed after, pass or fail. Returns the summary
+  with the forecasts' hash, the columns and the commit."
+  ([prev]
+   (let [repo (.getCanonicalPath (io/file "."))
+         f (str ledger-dir prev "/forecasts.tsv")]
+     (reproduce-at-commit! prev {:sh sh/sh :repo repo :manifest (read-manifest prev) :check check-issue
+                                 :forecasts-sha (fn [] (sfc/sha256-file f))
+                                 :columns (str/split (first (str/split-lines (slurp f))) #"\t")
+                                 :tmp (System/getProperty "java.io.tmpdir")})))
+  ([prev {:keys [sh repo manifest check forecasts-sha columns tmp]}]
+   (check prev)
+   (let [commit (:code-commit manifest)
+         wt (str (str/replace (str tmp) #"/+$" "") "/bnm-ledger-" prev)
+         script (str wt "-reproduce.clj")
+         ok (fn [{:keys [exit err]} what]
+              (when-not (zero? (long exit))
+                (throw (ex-info (str "bnm.ledger: " what " failed: " err) {:issue prev}))))]
+     (when-not commit (throw (ex-info (str "bnm.ledger: " prev "'s manifest names no :code-commit; refusing") {:issue prev})))
+     (sh "git" "worktree" "remove" "--force" wt)
+     (sh "rm" "-rf" (str repo "/data/runs/ledger-" prev "-repro"))
+     (ok (sh "git" "worktree" "add" "--detach" wt commit) (str "a worktree at " commit))
+     (try
+       (ok (sh "ln" "-s" (str repo "/data") (str wt "/data")) "linking the data")
+       (spit script (repro-script prev repo))
+       (println "reproducing" prev "at its own commit" commit "on" (str inputs-root prev))
+       (let [{:keys [out err]} (sh "jolt" "-A:tools" "-M" script :dir wt)
+             r (parse-reproduced out)]
+         (when-not (:reproduced r)
+           (throw (ex-info (str "bnm.ledger: does not reproduce " prev " at its own commit " commit "; refusing: "
+                                (str/join " " (take-last 3 (str/split-lines (str err out)))))
+                           {:issue prev :commit commit})))
+         (assoc r :forecasts (forecasts-sha) :columns columns :at-commit commit))
+       (finally (sh "git" "worktree" "remove" "--force" wt))))))
 
 ;; --- issuing ---------------------------------------------------------------------
 
@@ -866,7 +913,10 @@ To check by hand:
     (base-code-check (apply git "diff" "--name-only" base-code "HEAD" "--" (remove #{"test"} code-paths)))
     (let [commit (git "rev-parse" "HEAD")
           prev (previous-issue issued id)
-          repro (when prev (reproduce-issue! prev))
+          repro (when prev (reproduce-at-commit! prev))
+          ;; twenty-ninth note: baselines are never filled from code other than the issue's own
+          _ (when-let [missing (when repro (seq (remove (set (:columns repro)) columns)))]
+              (throw (ex-info (str "bnm.ledger: " prev " lacks columns this code writes " (vec missing) "; refusing") {:missing missing})))
           _ (when repro (println "reproduced" prev "byte for byte:" (:lines repro) "lines"))
           before (hashes inputs)
           args (command run end)
@@ -897,15 +947,8 @@ To check by hand:
             _ (when (not= archived before) (throw (ex-info "bnm.ledger: an input changed while it was archived" {})))
             _ (io/make-parents (str dir "/x"))
             _ (spit (str dir "/forecasts.tsv") (rows->tsv rows))
-            ;; baselines the previous issue did not freeze, from its own inputs
-            missing (when repro (remove (set (:columns repro)) columns))
-            supplement (when (seq missing) (str prev "-baselines.tsv"))
-            _ (when supplement
-                (spit (str dir "/" supplement)
-                      (rows->tsv (:rows repro) (concat ["kind" "scale" "place" "origin"] missing))))
             fsha (sfc/sha256-file (str dir "/forecasts.tsv"))
-            files (cond-> {"forecasts.tsv" fsha}
-                    supplement (assoc supplement (sfc/sha256-file (str dir "/" supplement))))
+            files {"forecasts.tsv" fsha}
             prev-inputs (when prev (:inputs (read-manifest prev)))
             manifest {:issue id :quarter quarter :issued date :base base :model "the world without relations"
                       :code-commit commit
@@ -916,7 +959,7 @@ To check by hand:
                       :origins (into (sorted-map) (for [s [:quarter-lead :quarter-w2 :year :half-decade]] [s (latest-origin s end)]))
                       :inputs before
                       :inputs-dir archive
-                      :previous (when repro (select-keys repro [:issue :reproduced :inputs-dir :lines :forecasts]))
+                      :previous (when repro (select-keys repro [:issue :reproduced :inputs-dir :lines :forecasts :at-commit]))
                       :data-changes (when prev (data-changes prev-inputs before))
                       :reproduces base-check
                       :rows (count rows) :kinds (vec ks)
@@ -927,9 +970,7 @@ To check by hand:
             size (fn [f] (.length (io/file (str dir "/" f))))
             table (apply str (for [[f sha] (sort (assoc files "manifest.edn" msha))]
                                (format "| %s | %d | %s |\n" f (size f) sha)))
-            note (if supplement
-                   (format "\n\n%s holds the rate and persistence baselines for issue %s's rows,\ncomputed from %s's archived inputs by the run that reproduced it." supplement prev prev)
-                   "")]
+            note ""]
         (spit (str dir "/README.md") (format readme id date base quarter id note table id))
         (println "wrote" dir (count rows) "rows;" (size "forecasts.tsv") "bytes")
         (when prev (println "data changed since" prev ":" (count (:data-changes manifest)) "inputs"))

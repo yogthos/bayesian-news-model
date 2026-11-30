@@ -718,3 +718,37 @@
   (is (thrown-with-msg? Exception #"issue from a worktree at 2fffe8b" (lg/base-code-check "tools/bnm/named.clj\n")))
   (testing "the ledger itself is not the base's model code"
     (is (nil? (lg/base-code-check "tools/bnm/ledger.clj\n")))))
+
+(deftest the-previous-issue-reproduces-at-its-own-commit
+  ;; twenty-ninth note to L1, 30 November 2026: the previous issue is rerun
+  ;; by its own commit's bnm.ledger/reproduce, in a temporary worktree with
+  ;; the same data, which is removed after, pass or fail
+  (testing "the script reruns the issue with its manifest's command and its own forecasts"
+    (let [s (lg/repro-script "2026-Q4-r3" "/repo")]
+      (is (str/includes? s "lg/reproduce"))
+      (is (str/includes? s "\"/repo/registered/ledger/2026-Q4-r3/manifest.edn\""))
+      (is (str/includes? s "\"/repo/registered/ledger/2026-Q4-r3/forecasts.tsv\""))
+      (is (str/includes? s "\"data/ledger-inputs/2026-Q4-r3\""))
+      (is (str/includes? s "REPRODUCED"))))
+  (testing "the summary is read from the run's output, nil without one"
+    (is (= {:issue "x" :reproduced true :lines 3}
+           (lg/parse-reproduced "noise\nREPRODUCED {:issue \"x\" :reproduced true :lines 3}\n")))
+    (is (nil? (lg/parse-reproduced "Exception: does not reproduce\n"))))
+  (let [calls (atom [])
+        fake (fn [out] (fn [& args] (swap! calls conj (vec args))
+                         (if (= "jolt" (first args)) {:exit (if out 0 1) :out (or out "") :err "boom"} {:exit 0 :out "" :err ""})))
+        opts (fn [out] {:sh (fake out) :repo "/repo" :manifest {:code-commit "abc1234"} :check (constantly true)
+                        :forecasts-sha (constantly "f00") :columns ["kind"] :tmp "/tmp"})]
+    (testing "a worktree at the issue's commit, the data linked, the run inside it, the worktree removed"
+      (let [r (lg/reproduce-at-commit! "2026-Q4-r3" (opts "REPRODUCED {:issue \"2026-Q4-r3\" :reproduced true :lines 8555}"))
+            cs @calls]
+        (is (= {:issue "2026-Q4-r3" :reproduced true :lines 8555 :forecasts "f00" :columns ["kind"] :at-commit "abc1234"} r))
+        (is (some #(= ["git" "worktree" "add" "--detach" "/tmp/bnm-ledger-2026-Q4-r3" "abc1234"] %) cs))
+        (is (some #(= ["ln" "-s" "/repo/data" "/tmp/bnm-ledger-2026-Q4-r3/data"] %) cs))
+        (is (some #(and (= "jolt" (first %)) (some #{"/tmp/bnm-ledger-2026-Q4-r3"} %)) cs) "run in the worktree")
+        (is (= ["git" "worktree" "remove" "--force" "/tmp/bnm-ledger-2026-Q4-r3"] (last cs)))))
+    (reset! calls [])
+    (testing "no summary: refused, and the worktree is still removed"
+      (is (thrown-with-msg? Exception #"does not reproduce 2026-Q4-r3 at its own commit abc1234"
+                            (lg/reproduce-at-commit! "2026-Q4-r3" (opts nil))))
+      (is (= ["git" "worktree" "remove" "--force" "/tmp/bnm-ledger-2026-Q4-r3"] (last @calls))))))
