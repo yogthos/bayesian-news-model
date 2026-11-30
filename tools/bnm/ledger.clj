@@ -819,7 +819,8 @@
   "Registered ports of issues to later jolt versions (thirtieth note to L1):
   {issue {jolt version {:forecasts SHA-256 :max-diff d}}}, written by
   `bnm.ledger port --issue X` beside the issue, never in place of it."
-  {})
+  {"2026-Q4-r3" {"jolt v0.8.32" {:forecasts "6b65438e31a6e0a65a46d7e8bac27e702e8fddaa181077336b1bfde27f0655fd"
+                                 :max-diff 4.36652380919611E-11}}})
 
 (defn reference-for
   "{:path :sha} of what issue `prev` must reproduce on `version` (the

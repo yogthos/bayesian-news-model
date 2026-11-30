@@ -790,6 +790,11 @@
     (is (= {:dir (str "data/runs/" lg/base "@v0.9.0") :files {"coup" "ccc"}}
            (lg/base-reference "jolt v0.9.0" lg/base-jolt {"jolt v0.9.0" {"coup" "ccc"}})))
     (is (thrown-with-msg? Exception #"port --base true" (lg/base-reference "jolt v0.9.1" lg/base-jolt {}))))
-  (testing "nothing is ported yet: the installed jolt is the base's and 2026-Q4-r4's"
+  (testing "the base and 2026-Q4-r4 were made on v0.8.32; r3 (v0.8.31) is ported to it, the first port"
     (is (= "jolt v0.8.32" lg/base-jolt (:jolt (lg/read-manifest "2026-Q4-r4"))))
-    (is (= {} lg/ports lg/base-ports))))
+    (is (= {} lg/base-ports))
+    (is (= "jolt v0.8.31" (:jolt (lg/read-manifest "2026-Q4-r3"))))
+    (let [{:keys [path sha]} (lg/reference-for "2026-Q4-r3" (lg/read-manifest "2026-Q4-r3") "jolt v0.8.32")]
+      (is (= "registered/ledger-ports/2026-Q4-r3/v0.8.32/forecasts.tsv" path))
+      (is (= sha (sfc/sha256-file path)) "the port on disk is the registered one")
+      (is (< (get-in lg/ports ["2026-Q4-r3" "jolt v0.8.32" :max-diff]) lg/port-tolerance)))))
