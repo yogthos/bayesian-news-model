@@ -356,6 +356,7 @@ for this file.
 | t179-d1-credit | 2026-11-29 | t177-avail on ff3eaea, WDI credit dated by the editions table only (diagnostic patch, uncommitted) | 13 | banking +0.0000 vs t177-avail: not the cause | no (diagnosis) | Leak-free skill step 1c (bnm-7yg.8.3.7) |
 | t180-d2-bisq | 2026-11-29 | t177-avail on ff3eaea, BIS quarterly series at 4 months (diagnostic patch, uncommitted) | 13 | banking +0.0001; pooled -0.0039 | no (diagnosis) | Leak-free skill step 1c (bnm-7yg.8.3.7) |
 | t181-d3-lag12 | 2026-11-29 | t177-avail on ff3eaea, banking onsets known at 12 months (diagnostic patch, uncommitted) | 13 | banking +0.0147 [+0.0077, +0.0234]: 87% of the A4 loss; the catalogue never published that fast | no (diagnosis) | Leak-free skill step 1c (bnm-7yg.8.3.7) |
+| t182-rel | 2026-11-29 | t177-avail with log GDP per head relative to its edition's median (Maddison's base-year break fixed) | 13 | pending | user's | Leak-free skill step 2c (bnm-7yg.8.3.7) |
 
 ### Registered and not run
 
