@@ -5301,3 +5301,9 @@ Requested by the user. Each is t177-avail's command (`--known r10-avail`) on t17
 - **Run t181-d3-lag12:** banking onsets and outcomes known 12 months on (bnm.lattice-banking/banking-known-lag 12), the editions kept.
 
 Read: banking_crisis's Brier and log against t177-avail with 90% intervals (bnm.world-score), and the share of t177-avail's banking log loss against t168-sov-boc (-0.0168) that each patch takes back. Pooled scores are reported too. A diagnostic that takes back most of the loss marks where an honest rebuild should aim. It does not license bringing back the reading it patches.
+
+**Step 1c results (29 November 2026; data/runs/logs/t179-d1-credit-*, t180-d2-bisq-*, t181-d3-lag12-*; each patch in its -patch.diff; worktrees removed).** Banking against t177-avail:
+- t179-d1-credit: log +0.00003 [-0.00102, +0.00123]. Credit's dating is not the cause.
+- t180-d2-bisq: banking +0.00014 [-0.00091, +0.00113]. The BIS's quarterly lag is not the cause. Pooled log -0.0039 [-0.0070, -0.0017]: reading the BIS at 4 months costs the other kinds.
+- t181-d3-lag12: banking log +0.0147 [+0.0077, +0.0234] GAIN, Brier +0.0019 [+0.0008, +0.0033] GAIN. That takes back 87% of t177-avail's banking loss against t168-sov-boc (-0.0168). Step 1 found the own-history inputs barely move, so the effect comes mostly from training: outcomes that resolve 6 months sooner.
+- Is 12 months honest? The catalogue's own record says no. Crises that started within three years of an edition were first listed 10 months after their year ended (the 2008 edition, 2 crises), 18 months after (2010, 11 crises) and 30 months after (2012, 1 crisis). Crises from 2013 to 2016 first appeared in the 2018 edition. Of the banking skill t168-sov-boc had, about 87% rested on learning crisis outcomes sooner than the catalogue published them. Recovering it honestly needs evidence that a crisis was recognised in real time, not a shorter lag.
