@@ -128,15 +128,36 @@
     (is (not-any? #{"data/runs/r6-at/preds.tsv" "data/runs/r6-at-8ul/preds.tsv" "data/runs/r6-at-fx/preds.tsv"} lg/inputs)
         "r6-at was fit on the pre-fix catalogues, r6-at-8ul and r6-at-fx on leaky series.tsv")))
 
-(deftest the-base-of-record-is-t168-with-the-boc-boe-sovereign-target
+(deftest the-base-of-record-is-t182-every-input-as-published
+  ;; twenty-eighth note to L1, 30 November 2026: t168-sov-boc's command with
+  ;; --known r10-avail on the code where every input is read as published
+  ;; (bnm-7yg.8.3.6) and GDP per head is relative to its edition (step 2c);
+  ;; every kind differs from t168-sov-boc. The earlier notes' pins read
+  ;; not= since.
+  (is (= "t182-rel" lg/base))
+  (is (= "r10-avail" lg/known))
+  (is (= "db87f516ca826f004c2639d1c9a6730f775d2dc7fbffc7f6f468219ffcd11e8c" (lg/base-files "growth_collapse")) "t182-rel's growth collapses")
+  (is (= "726969ff5937feaf0a56c773139c4c7afe4aeda787f7ebc9168ee0a84d0a5f70" (lg/base-files "banking_crisis")) "t182-rel's banking crises")
+  (is (some #{"data/runs/r10-avail/preds.tsv"} lg/inputs))
+  (is (not-any? #{"data/runs/r7-at-fx/preds.tsv"} lg/inputs) "r7-at-fx read the series before the availability layer")
+  (is (some #{"data/raw/vintages/wdi/first-published.tsv"} lg/inputs))
+  (is (some #(str/starts-with? % "data/raw/vintages/maddison/") lg/inputs))
+  (is (= 67 (count lg/inputs)))
+  (let [log (io/file "data/runs/logs/t182-rel-run.txt")]
+    (when (.exists log)
+      (testing "the command is t182-rel's, as its run recorded it"
+        (let [line (first (filter #(str/starts-with? % "args: ") (line-seq (io/reader log))))]
+          (is (= (read-string (subs line 6)) (lg/command "t182-rel" 24311))))))))
+
+(deftest the-base-before-was-t168-with-the-boc-boe-sovereign-target
   ;; twenty-seventh note to L1, 28 November 2026: t162's command with
   ;; sovereign defaults' catalogue from the BoC-BoE database, external
   ;; commercial default (--sovereign-catalogue boc, t168; chosen by the user
   ;; after step 2b, which had no adoption rule); growth collapses, which
   ;; read the catalogue, t168's; the other eleven t162's.
-  (is (= "t168-sov-boc" lg/base))
-  (is (= "a8bbb0f402dbec24e05ad49102caa9ee80607cda86f41d18dbce90d1aed4ed70" (lg/base-files "sovereign_default")) "t168's sovereign defaults")
-  (is (= "3f5c8951f0fcfcf84867230f26eef2930fd101051ce0c34bd9da886f3ec47aa2" (lg/base-files "growth_collapse")) "t168's growth collapses")
+  (is (str/starts-with? lg/base "t1"))
+  (is (not= "a8bbb0f402dbec24e05ad49102caa9ee80607cda86f41d18dbce90d1aed4ed70" (lg/base-files "sovereign_default")) "t168's sovereign defaults")
+  (is (not= "3f5c8951f0fcfcf84867230f26eef2930fd101051ce0c34bd9da886f3ec47aa2" (lg/base-files "growth_collapse")) "t168's growth collapses")
   (is (some #{"data/derived/sovereign-boc.csv"} lg/inputs))
   (is (some #{"data/derived/sovereign-boc-coverage.csv"} lg/inputs))
   (is (= "boc" (second (drop-while #(not= "--sovereign-catalogue" %) (lg/command "ledger-x" 24323))))))
@@ -175,12 +196,12 @@
   ;; onsets (t160); the other eight t157-base's. The earlier notes' pins on
   ;; those five read not= since.
   (is (str/starts-with? lg/base "t1"))
-  (is (= "a8efdfe199ead101071d334b15bafb76d561f3245b265c9647e3c5080952e227" (lg/base-files "banking_crisis")) "t159's banking crises")
-  (is (= "0cd01bef5d08f184ef9b47f740fb37f9cbbca08e214f269b789627e4cf4bbbbf" (lg/base-files "conflict_onset")) "t160's conflict onsets")
-  (is (= "b17a80aabf5a01ce0a1c0b4ae3a75312a5e4ed0915f42e323551b50894bd751d" (lg/base-files "coup")) "t159's coups")
-  (is (= "4ad439a5f0ad1e05c3aa4d29836a7d14839d708b1eeaba64d7653f38a38b15ea" (lg/base-files "violence_surge")) "t159's violence surges")
-  (is (= "9c6f24bb523e9ce0743a951fccd5af0d191b9a939ea8e650064a023514ecbd5a" (lg/base-files "war_onset")) "t159's war onsets")
-  (is (= "0013aef32c3b6e35da62abedffdd17bff3ad60ff61d46ce2394f6199adf72b3c" (lg/base-files "inflation_crisis")) "inflation crises t157-base's")
+  (is (not= "a8efdfe199ead101071d334b15bafb76d561f3245b265c9647e3c5080952e227" (lg/base-files "banking_crisis")) "t159's banking crises")
+  (is (not= "0cd01bef5d08f184ef9b47f740fb37f9cbbca08e214f269b789627e4cf4bbbbf" (lg/base-files "conflict_onset")) "t160's conflict onsets")
+  (is (not= "b17a80aabf5a01ce0a1c0b4ae3a75312a5e4ed0915f42e323551b50894bd751d" (lg/base-files "coup")) "t159's coups")
+  (is (not= "4ad439a5f0ad1e05c3aa4d29836a7d14839d708b1eeaba64d7653f38a38b15ea" (lg/base-files "violence_surge")) "t159's violence surges")
+  (is (not= "9c6f24bb523e9ce0743a951fccd5af0d191b9a939ea8e650064a023514ecbd5a" (lg/base-files "war_onset")) "t159's war onsets")
+  (is (not= "0013aef32c3b6e35da62abedffdd17bff3ad60ff61d46ce2394f6199adf72b3c" (lg/base-files "inflation_crisis")) "inflation crises t157-base's")
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))
         ks (read-string (opt "--kind-set"))]
@@ -199,7 +220,7 @@
   ;; The earlier notes' pins on banking read not= since.
   (is (str/starts-with? lg/base "t1"))
   (is (not= "9f0219af0c38f1d0735e9e221607c1a1e5ae6698ff12a071f0b10957d9eb232a" (lg/base-files "banking_crisis")) "t156's banking crises")
-  (is (= "0013aef32c3b6e35da62abedffdd17bff3ad60ff61d46ce2394f6199adf72b3c" (lg/base-files "inflation_crisis")) "t157-recal's inflation crises")
+  (is (not= "0013aef32c3b6e35da62abedffdd17bff3ad60ff61d46ce2394f6199adf72b3c" (lg/base-files "inflation_crisis")) "t157-recal's inflation crises")
   (is (not= "7c9ab7cc0785543cb0ec8c27f58f71e8ed9491c33239a8e5eb4be68d84c8f649" (lg/base-files "conflict_onset")) "conflict onsets t150-base's")
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
@@ -392,7 +413,7 @@
       "banking is t104-rows-rho0's, the only kind the options reach")
   (is (not= "e3828c32699e9f4acb84d2e9c2fd92e890f419ee4e302d52ef4ced39c0987442" (lg/base-files "conflict_onset"))
       "the other twelve are t80-base's (t71-stack's)")
-  (is (= "r7-at-fx" lg/known))
+  (is (not= "r7-at-fx" lg/known) "t104 to t168 read r7-at-fx; t182-rel r10-avail")
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
     (is (= "true" (opt "--without-relations")))
@@ -691,6 +712,9 @@
 
 (deftest an-issue-runs-on-the-base's-code
   ;; bnm-7yg.8.3.6: after every input became read as published the code no
-  ;; longer reproduces t168-sov-boc; issues run from its commit
+  ;; longer reproduced t168-sov-boc, so issues ran from 15daf44; t182-rel
+  ;; reproduces byte for byte at 2fffe8b (30 November 2026)
   (is (nil? (lg/base-code-check "")))
-  (is (thrown-with-msg? Exception #"issue from a worktree at 15daf44" (lg/base-code-check "tools/bnm/named.clj\n"))))
+  (is (thrown-with-msg? Exception #"issue from a worktree at 2fffe8b" (lg/base-code-check "tools/bnm/named.clj\n")))
+  (testing "the ledger itself is not the base's model code"
+    (is (nil? (lg/base-code-check "tools/bnm/ledger.clj\n")))))
