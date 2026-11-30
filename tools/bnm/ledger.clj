@@ -12,6 +12,8 @@
     jolt -A:tools -M -m bnm.ledger score --issue 2026-Q4-r1 --scale year [--kinds a,b]
     jolt -A:tools -M -m bnm.ledger claim [--scale year]
     jolt -A:tools -M -m bnm.ledger size-check [--run t49-world-norel]
+    jolt -A:tools -M -m bnm.ledger port --issue 2026-Q4-r4   (after a jolt upgrade)
+    jolt -A:tools -M -m bnm.ledger port --base true
 
   An issue is a quarter, YYYY-Qn, or a corrected issue of one, YYYY-Qn-rN.
 
@@ -772,102 +774,186 @@
           (throw (ex-info (str "bnm.ledger: the manifest's hash of " n " is not the registered one; refusing") {:file n})))))
     true))
 
+(defn installed-jolt
+  "The installed jolt's version, as `jolt --version` prints it."
+  ([] (installed-jolt sh/sh))
+  ([sh] (str/trim (str (:out (sh "jolt" "--version"))))))
+
+(def port-tolerance
+  "A port's bound: every number within this of the registered one,
+  relative to max(1, |x|) (thirtieth note to L1)."
+  1e-9)
+
+(defn close-text
+  "{:rows :max-diff} when `got` is `expected` up to arithmetic: the same
+  lines, every text cell identical and every number within
+  `port-tolerance` relative to max(1, |x|); refuses otherwise, naming the
+  first difference."
+  [expected got]
+  (let [as (str/split-lines expected) bs (str/split-lines got)
+        refuse (fn [why] (throw (ex-info (str "bnm.ledger: not a port: " why "; refusing") {})))]
+    (when-not (= (count as) (count bs)) (refuse (str (count bs) " lines, not " (count as))))
+    (reduce (fn [acc [i a b]]
+              (let [xs (str/split a #"\t" -1) ys (str/split b #"\t" -1)]
+                (when-not (= (count xs) (count ys)) (refuse (str "line " (inc i) " has " (count ys) " cells, not " (count xs))))
+                (reduce (fn [acc [x y]]
+                          (if (= x y)
+                            acc
+                            (let [dx (parse-double x) dy (parse-double y)]
+                              (when-not (and dx dy) (refuse (str "line " (inc i) ": " (pr-str x) " became " (pr-str y))))
+                              (let [d (/ (Math/abs (- (double dx) (double dy))) (max 1.0 (Math/abs (double dx))))]
+                                (when (> d port-tolerance) (refuse (str "line " (inc i) ": " x " became " y)))
+                                (update acc :max-diff max d)))))
+                        acc (map vector xs ys))))
+            {:rows (dec (count as)) :max-diff 0.0}
+            (map vector (range) as bs))))
+
+(defn tag-of "The version tag of a jolt version string: \"jolt v0.8.32\" -> \"v0.8.32\"." [version]
+  (last (str/split (str version) #" ")))
+
+(def ports-dir "registered/ledger-ports/")
+
+(defn port-path [issue version] (str ports-dir issue "/" (tag-of version) "/forecasts.tsv"))
+
+(def ports
+  "Registered ports of issues to later jolt versions (thirtieth note to L1):
+  {issue {jolt version {:forecasts SHA-256 :max-diff d}}}, written by
+  `bnm.ledger port --issue X` beside the issue, never in place of it."
+  {})
+
+(defn reference-for
+  "{:path :sha} of what issue `prev` must reproduce on `version` (the
+  installed jolt): its registered forecasts.tsv on the jolt its manifest
+  records, else its registered port to `version`; refuses with neither."
+  ([prev manifest version] (reference-for prev manifest version {:issued issued :ports ports}))
+  ([prev manifest version {:keys [issued ports]}]
+   (cond (= version (:jolt manifest))
+         {:path (str ledger-dir prev "/forecasts.tsv") :sha (get-in issued [prev :files "forecasts.tsv"])}
+         (get-in ports [prev version])
+         {:path (port-path prev version) :sha (get-in ports [prev version :forecasts])}
+         :else
+         (throw (ex-info (str "bnm.ledger: " prev " was issued on " (:jolt manifest) " and this is " version
+                              ": port it first (jolt -A:tools -M -m bnm.ledger port --issue " prev "); refusing")
+                         {:issue prev :jolt version})))))
+
 (defn repro-script
-  "The script a previous issue's own commit runs to reproduce it
-  (twenty-ninth note to L1): that commit's bnm.ledger/reproduce on the
-  archived inputs, with the manifest's command, against the registered
-  forecasts.tsv read from the issuing checkout at `repo`; prints
-  REPRODUCED and the summary."
-  [prev repo]
+  "The script issue `prev`'s own commit runs (twenty-ninth and thirtieth
+  notes to L1): that commit's bnm.ledger/reproduce on the archived inputs,
+  with the manifest's command, against `expected` (a path in the issuing
+  checkout at `repo`). :reproduce prints REPRODUCED and the summary; :port
+  also writes the text to `out` and prints PORTED, a mismatch included
+  (the stray-read and archive checks come before it)."
+  [prev repo expected mode out]
   (let [dir (str repo "/" ledger-dir prev)
-        run (str "ledger-" prev "-repro")]
+        run (str "ledger-" prev "-repro")
+        call (str "(lg/reproduce {:issue " (pr-str prev) " :root " (pr-str (str inputs-root prev)) " :inputs (:inputs m) :expected expected\n"
+                  "                 :allowed #(str/starts-with? % run-dir)\n"
+                  "                 :run! (fn []\n"
+                  "                         (apply wr/-main (lg/manifest-args (:command m) " (pr-str run) "))\n"
+                  "                         (let [t (lg/rows->tsv (lg/build-rows run-dir (kinds/catalogues) (lg/run-kinds run-dir)\n"
+                  "                                                              {:end (:end m) :issue-month (:issue-month m)})\n"
+                  "                                               cols)]\n"
+                  (if (= mode :port) (str "                           (spit " (pr-str out) " t)\n") "")
+                  "                           t))})")]
     (str "(require '[bnm.ledger :as lg] '[bnm.world-run :as wr] '[bnm.kinds :as kinds] '[clojure.string :as str])\n"
          "(let [m (read-string (slurp " (pr-str (str dir "/manifest.edn")) "))\n"
-         "      expected (slurp " (pr-str (str dir "/forecasts.tsv")) ")\n"
+         "      expected (slurp " (pr-str (str repo "/" expected)) ")\n"
          "      cols (str/split (first (str/split-lines expected)) #\"\\t\")\n"
          "      run-dir " (pr-str (str "data/runs/" run)) "\n"
-         "      r (lg/reproduce {:issue " (pr-str prev) " :root " (pr-str (str inputs-root prev)) " :inputs (:inputs m) :expected expected\n"
-         "                       :allowed #(str/starts-with? % run-dir)\n"
-         "                       :run! (fn []\n"
-         "                               (apply wr/-main (lg/manifest-args (:command m) " (pr-str run) "))\n"
-         "                               (lg/rows->tsv (lg/build-rows run-dir (kinds/catalogues) (lg/run-kinds run-dir)\n"
-         "                                                            {:end (:end m) :issue-month (:issue-month m)})\n"
-         "                                             cols))})]\n"
-         "  (println \"REPRODUCED\" (pr-str r)))\n"
+         (if (= mode :port)
+           (str "      r (try " call "\n"
+                "             (catch Exception e (if (re-find #\"does not reproduce\" (str (ex-message e))) {:issue " (pr-str prev) " :reproduced false} (throw e))))]\n"
+                "  (println \"PORTED\" (pr-str (assoc r :out " (pr-str out) "))))\n")
+           (str "      r " call "]\n"
+                "  (println \"REPRODUCED\" (pr-str r)))\n"))
          "(shutdown-agents)\n")))
 
-(defn parse-reproduced
-  "The summary a reproduction printed after REPRODUCED, or nil."
-  [out]
+(defn parse-summary
+  "The summary a run at an issue's commit printed after `tag`
+  (REPRODUCED or PORTED), or nil."
+  [tag out]
   (some->> (str/split-lines (str out))
-           (keep #(second (re-matches #"REPRODUCED (\{.*\})" %)))
+           (keep #(second (re-matches (re-pattern (str tag " (\\{.*\\})")) %)))
            last
            read-string))
 
-(defn runtime-for
-  "The jolt executable that is `version` (a manifest's :jolt, e.g. \"jolt
-  v0.8.31\"): the installed one if it reports it, else <root>/<tag>/*/jolt
-  (root BNM_JOLT_RUNTIMES, default ~/.local/share/bnm/jolt), checked with
-  --version; refuses otherwise (twenty-ninth note, runtime)."
-  [version {:keys [root sh]}]
-  (when-not version (throw (ex-info "bnm.ledger: the manifest records no :jolt; refusing" {})))
-  (let [reports (fn [exe] (= version (str/trim (str (:out (sh exe "--version"))))))
-        tag (last (str/split version #" "))
-        found (->> (.listFiles (io/file root tag)) (filter #(.isDirectory ^java.io.File %))
-                   (map #(io/file % "jolt")) (filter #(.exists ^java.io.File %)) (map str) sort)]
-    (cond (reports "jolt") "jolt"
-          :else (or (first (filter reports found))
-                    (throw (ex-info (str "bnm.ledger: the reproduction needs " version ", the previous issue's runtime: "
-                                         "unpack its release under " root "/" tag "/; refusing")
-                                    {:version version :root root}))))))
+(defn run-at-commit!
+  "Runs `repro-script` for issue `prev` in a temporary worktree at its
+  manifest's :code-commit with this checkout's data, on the installed
+  jolt; the worktree is removed after, pass or fail. Returns the summary
+  printed after `tag`; refuses without one."
+  [prev {:keys [sh repo manifest tmp]} script-text tag]
+  (let [commit (:code-commit manifest)
+        wt (str (str/replace (str tmp) #"/+$" "") "/bnm-ledger-" prev)
+        script (str wt "-run.clj")
+        ok (fn [{:keys [exit err]} what]
+             (when-not (zero? (long exit))
+               (throw (ex-info (str "bnm.ledger: " what " failed: " err) {:issue prev}))))]
+    (when-not commit (throw (ex-info (str "bnm.ledger: " prev "'s manifest names no :code-commit; refusing") {:issue prev})))
+    (sh "git" "worktree" "remove" "--force" wt)
+    (sh "rm" "-rf" (str repo "/data/runs/ledger-" prev "-repro"))
+    (ok (sh "git" "worktree" "add" "--detach" wt commit) (str "a worktree at " commit))
+    (try
+      (ok (sh "ln" "-s" (str repo "/data") (str wt "/data")) "linking the data")
+      (spit script script-text)
+      (println "rerunning" prev "at its own commit" commit "on" (str inputs-root prev))
+      (let [{:keys [out err]} (sh "jolt" "-A:tools" "-M" script :dir wt)
+            r (parse-summary tag out)
+            log (str repo "/data/runs/ledger-" prev "-repro.log")]
+        (when-not r
+          (try (spit log (str out "\n" err)) (catch Exception _ nil))
+          (throw (ex-info (str "bnm.ledger: rerunning " prev " at its own commit " commit " failed; refusing: "
+                               (or (first (filter #(str/includes? % "bnm.ledger:") (str/split-lines (str err "\n" out))))
+                                   (str/join " " (take-last 3 (str/split-lines (str err out)))))
+                               " (output in " log ")")
+                          {:issue prev :commit commit})))
+        (assoc r :at-commit commit))
+      (finally (sh "git" "worktree" "remove" "--force" wt)))))
+
+(defn- defaults [prev]
+  {:sh sh/sh :repo (.getCanonicalPath (io/file ".")) :manifest (read-manifest prev) :check check-issue
+   :tmp (System/getProperty "java.io.tmpdir") :jolt (installed-jolt)})
 
 (defn reproduce-at-commit!
-  "Reruns registered issue `prev` at its own commit (twenty-ninth note to
-  L1): checks its registered hashes with this code, makes a temporary
-  worktree at the manifest's :code-commit with this checkout's data,
-  runs `repro-script` there on the manifest's jolt (`runtime-for`), and
-  refuses unless it reproduced byte for
-  byte. The worktree is removed after, pass or fail. Returns the summary
-  with the forecasts' hash, the columns and the commit."
-  ([prev]
-   (let [repo (.getCanonicalPath (io/file "."))
-         f (str ledger-dir prev "/forecasts.tsv")]
-     (reproduce-at-commit! prev {:sh sh/sh :repo repo :manifest (read-manifest prev) :check check-issue
-                                 :forecasts-sha (fn [] (sfc/sha256-file f))
-                                 :columns (str/split (first (str/split-lines (slurp f))) #"\t")
-                                 :tmp (System/getProperty "java.io.tmpdir")
-                                 :jolt (runtime-for (:jolt (read-manifest prev))
-                                                    {:sh sh/sh
-                                                     :root (or (System/getenv "BNM_JOLT_RUNTIMES")
-                                                               (str (System/getProperty "user.home") "/.local/share/bnm/jolt"))})})))
-  ([prev {:keys [sh repo manifest check forecasts-sha columns tmp jolt]}]
+  "Reruns registered issue `prev` at its own commit on the installed jolt
+  (twenty-ninth and thirtieth notes to L1) and refuses unless it gives its
+  reference (`reference-for`) byte for byte. Returns the summary with the
+  reference's hash, the columns and the commit."
+  ([prev] (reproduce-at-commit! prev (defaults prev)))
+  ([prev {:keys [check manifest jolt reference] :as opts}]
    (check prev)
-   (let [commit (:code-commit manifest)
-         wt (str (str/replace (str tmp) #"/+$" "") "/bnm-ledger-" prev)
-         script (str wt "-reproduce.clj")
-         ok (fn [{:keys [exit err]} what]
-              (when-not (zero? (long exit))
-                (throw (ex-info (str "bnm.ledger: " what " failed: " err) {:issue prev}))))]
-     (when-not commit (throw (ex-info (str "bnm.ledger: " prev "'s manifest names no :code-commit; refusing") {:issue prev})))
-     (sh "git" "worktree" "remove" "--force" wt)
-     (sh "rm" "-rf" (str repo "/data/runs/ledger-" prev "-repro"))
-     (ok (sh "git" "worktree" "add" "--detach" wt commit) (str "a worktree at " commit))
-     (try
-       (ok (sh "ln" "-s" (str repo "/data") (str wt "/data")) "linking the data")
-       (spit script (repro-script prev repo))
-       (println "reproducing" prev "at its own commit" commit "with" jolt "on" (str inputs-root prev))
-       (let [{:keys [out err]} (sh jolt "-A:tools" "-M" script :dir wt)
-             r (parse-reproduced out)
-             log (str repo "/data/runs/ledger-" prev "-repro.log")]
-         (when-not (:reproduced r)
-           (try (spit log (str out "\n" err)) (catch Exception _ nil))
-           (throw (ex-info (str "bnm.ledger: does not reproduce " prev " at its own commit " commit "; refusing: "
-                                (or (first (filter #(str/includes? % "bnm.ledger:") (str/split-lines (str err "\n" out))))
-                                    (str/join " " (take-last 3 (str/split-lines (str err out)))))
-                                " (output in " log ")")
-                           {:issue prev :commit commit})))
-         (assoc r :forecasts (forecasts-sha) :columns columns :at-commit commit))
-       (finally (sh "git" "worktree" "remove" "--force" wt))))))
+   (let [{:keys [path sha]} (or reference (reference-for prev manifest jolt))
+         _ (when-not reference (check-file path sha))
+         r (run-at-commit! prev opts (repro-script prev (:repo opts) path :reproduce nil) "REPRODUCED")]
+     (when-not (:reproduced r)
+       (throw (ex-info (str "bnm.ledger: does not reproduce " prev " at its own commit " (:at-commit r) "; refusing") {:issue prev})))
+     (assoc r :forecasts sha :reference path :jolt jolt
+            :columns (or (:columns opts) (str/split (first (str/split-lines (slurp path))) #"\t"))))))
+
+(defn port-issue!
+  "Ports issue `prev` to the installed jolt (thirtieth note to L1): reruns
+  it at its own commit on its archive, checks the text against its
+  registered forecasts with `close-text`, writes it beside the issue
+  (`port-path`) and prints what to register in `ports`."
+  [prev]
+  (let [{:keys [manifest jolt check repo] :as opts} (defaults prev)
+        path (port-path prev jolt)
+        out (str repo "/data/runs/ledger-" prev "-port.tsv")]
+    (check prev)
+    (when (= jolt (:jolt manifest)) (throw (ex-info (str "bnm.ledger: " prev " was issued on " jolt "; nothing to port") {})))
+    (when (or (get-in ports [prev jolt]) (.exists (io/file path)))
+      (throw (ex-info (str "bnm.ledger: " prev " is already ported to " jolt " (" path "); a port is never redone") {})))
+    (io/delete-file out true)
+    (run-at-commit! prev opts (repro-script prev repo (str ledger-dir prev "/forecasts.tsv") :port out) "PORTED")
+    (let [text (slurp out)
+          {:keys [rows max-diff]} (close-text (slurp (str ledger-dir prev "/forecasts.tsv")) text)]
+      (io/make-parents path)
+      (spit path text)
+      (let [sha (sfc/sha256-file path)]
+        (println "ported" prev "to" jolt ":" rows "rows, largest difference" max-diff)
+        (println "register in bnm.ledger/ports:")
+        (prn {prev {jolt {:forecasts sha :max-diff max-diff}}})
+        {:path path :forecasts sha :max-diff max-diff}))))
 
 ;; --- issuing ---------------------------------------------------------------------
 
@@ -914,6 +1000,29 @@ To check by hand:
   "2fffe8b")
 
 (def ledger-path "The issuing tool: not the base's model code." "tools/bnm/ledger.clj")
+
+(def base-jolt
+  "The jolt the base files were made on: 2026-Q4-r4 reproduced t182-rel on
+  v0.8.32 with no row differing (thirtieth note to L1)."
+  "jolt v0.8.32")
+
+(def base-ports
+  "The base's forecasts ported to later jolt versions (thirtieth note to
+  L1): {jolt version {kind SHA-256}}, under data/runs/<base>@<tag>/, written
+  by `bnm.ledger port --base true`."
+  {})
+
+(defn base-reference
+  "{:dir :files} the issue's base check compares with on `version`, the
+  installed jolt: the base's own files on `base-jolt`, else its registered
+  port; refuses with neither."
+  ([version] (base-reference version base-jolt base-ports))
+  ([version made-on ported]
+   (cond (= version made-on) {:dir (str "data/runs/" base) :files base-files}
+         (ported version) {:dir (str "data/runs/" base "@" (tag-of version)) :files (ported version)}
+         :else (throw (ex-info (str "bnm.ledger: the base files were made on " made-on " and this is " version
+                                    ": port them first (jolt -A:tools -M -m bnm.ledger port --base true); refusing")
+                               {:jolt version})))))
 
 (defn base-code-check
   "Refuses an issue whose code (`code-diff`, git's names of the files under
@@ -963,14 +1072,15 @@ To check by hand:
             _ (when (not= (set ks) (set (keys kinds/tiers)))
                 (throw (ex-info (str "bnm.ledger: the run's kinds " (vec ks) " are not the base's") {:kinds ks})))
             base-check (if (= before base-inputs)
-                         (let [shas (check-base (str "data/runs/" base) base-files)
+                         (let [{bdir :dir bfiles :files} (base-reference (installed-jolt))
+                               shas (check-base bdir bfiles)
                                rp (into (sorted-map)
                                         (for [k ks]
-                                          [k (reproduction (str/split-lines (slurp (str "data/runs/" base "/" k "/forecasts.tsv")))
+                                          [k (reproduction (str/split-lines (slurp (str bdir "/" k "/forecasts.tsv")))
                                                            (str/split-lines (slurp (str run-dir "/" k "/forecasts.tsv"))) base-end)]))]
                            (when (some (comp pos? :differing) (vals rp))
                              (throw (ex-info (str "bnm.ledger: the run does not reproduce " base " on its own inputs: " rp) {:reproduction rp})))
-                           {:base base :through base-end :kinds rp :base-files shas})
+                           {:base base :through base-end :kinds rp :base-files shas :base-dir bdir})
                          {:base base :not-checked "the inputs are not the ones the base was built on"})
             rows (build-rows run-dir cats ks {:end end :issue-month issue-month})
             archived (archive! archive inputs)
@@ -989,7 +1099,7 @@ To check by hand:
                       :origins (into (sorted-map) (for [s [:quarter-lead :quarter-w2 :year :half-decade]] [s (latest-origin s end)]))
                       :inputs before
                       :inputs-dir archive
-                      :previous (when repro (select-keys repro [:issue :reproduced :inputs-dir :lines :forecasts :at-commit]))
+                      :previous (when repro (select-keys repro [:issue :reproduced :inputs-dir :lines :forecasts :reference :jolt :at-commit]))
                       :data-changes (when prev (data-changes prev-inputs before))
                       :reproduces base-check
                       :rows (count rows) :kinds (vec ks)
@@ -1304,6 +1414,31 @@ To check by hand:
                      (if (<= r 0.075) "passes" "FAILS")))))
     (spit (str "data/runs/" run "/ledger-size-check.txt") (str out))))
 
+(defn port-base!
+  "Ports the base's forecasts to the installed jolt (thirtieth note to L1):
+  runs its command through base-end on this code (which must be the
+  base's), checks each kind with `close-text` against the base's files,
+  and prints what to register in `base-ports`."
+  []
+  (let [jolt (installed-jolt)
+        out (str base "@" (tag-of jolt))
+        dir (str "data/runs/" out)]
+    (base-code-check (apply git "diff" "--name-only" base-code "HEAD" "--" (remove #{"test"} code-paths)))
+    (when (= jolt base-jolt) (throw (ex-info (str "bnm.ledger: the base files were made on " jolt "; nothing to port") {})))
+    (when (or (base-ports jolt) (.exists (io/file dir)))
+      (throw (ex-info (str "bnm.ledger: the base is already ported to " jolt " (" dir "); a port is never redone") {})))
+    (check-base (str "data/runs/" base) base-files)
+    (apply wr/-main (command out base-end))
+    (let [r (into (sorted-map)
+                  (for [k (keys base-files)]
+                    [k (assoc (close-text (slurp (str "data/runs/" base "/" k "/forecasts.tsv"))
+                                          (slurp (str dir "/" k "/forecasts.tsv")))
+                              :sha (sha256-big (str dir "/" k "/forecasts.tsv")))]))]
+      (println "ported" base "to" jolt "; largest difference" (apply max (map :max-diff (vals r))))
+      (println "register in bnm.ledger/base-ports:")
+      (prn {jolt (update-vals r :sha)})
+      r)))
+
 (defn -main [& args]
   (let [[cmd & more] args
         opts (into {} (for [[k v] (partition 2 more)] [(keyword (subs k 2)) v]))]
@@ -1312,5 +1447,6 @@ To check by hand:
       "score" (score! (update opts :k #(some-> % parse-long)))
       "claim" (claim! opts)
       "size-check" (size-check! opts)
-      (throw (ex-info "bnm.ledger: issue, score, claim or size-check" {:args args})))
+      "port" (if (:base opts) (port-base!) (port-issue! (:issue opts)))
+      (throw (ex-info "bnm.ledger: issue, score, claim, size-check or port" {:args args})))
     (shutdown-agents)))

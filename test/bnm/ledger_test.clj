@@ -726,58 +726,70 @@
     (is (nil? (lg/base-code-check "tools/bnm/ledger.clj\n")))))
 
 (deftest the-previous-issue-reproduces-at-its-own-commit
-  ;; twenty-ninth note to L1, 30 November 2026: the previous issue is rerun
-  ;; by its own commit's bnm.ledger/reproduce, in a temporary worktree with
-  ;; the same data, which is removed after, pass or fail
-  (testing "the script reruns the issue with its manifest's command and its own forecasts"
-    (let [s (lg/repro-script "2026-Q4-r3" "/repo")]
+  ;; twenty-ninth note to L1: the previous issue is rerun by its own
+  ;; commit's bnm.ledger/reproduce, in a temporary worktree with the same
+  ;; data, removed after, pass or fail; thirtieth: on the installed jolt
+  (testing "the script reruns the issue with its manifest's command against the reference"
+    (let [s (lg/repro-script "2026-Q4-r3" "/repo" "registered/ledger/2026-Q4-r3/forecasts.tsv" :reproduce nil)]
       (is (str/includes? s "lg/reproduce"))
       (is (str/includes? s "\"/repo/registered/ledger/2026-Q4-r3/manifest.edn\""))
       (is (str/includes? s "\"/repo/registered/ledger/2026-Q4-r3/forecasts.tsv\""))
       (is (str/includes? s "\"data/ledger-inputs/2026-Q4-r3\""))
-      (is (str/includes? s "REPRODUCED"))))
+      (is (str/includes? s "REPRODUCED"))
+      (is (not (str/includes? s "spit")))))
+  (testing "a port also writes the text and reports a mismatch as PORTED"
+    (let [s (lg/repro-script "2026-Q4-r4" "/repo" "registered/ledger/2026-Q4-r4/forecasts.tsv" :port "/repo/data/runs/p.tsv")]
+      (is (str/includes? s "(spit \"/repo/data/runs/p.tsv\" t)"))
+      (is (str/includes? s "PORTED"))
+      (is (str/includes? s "does not reproduce"))))
   (testing "the summary is read from the run's output, nil without one"
     (is (= {:issue "x" :reproduced true :lines 3}
-           (lg/parse-reproduced "noise\nREPRODUCED {:issue \"x\" :reproduced true :lines 3}\n")))
-    (is (nil? (lg/parse-reproduced "Exception: does not reproduce\n"))))
+           (lg/parse-summary "REPRODUCED" "noise\nREPRODUCED {:issue \"x\" :reproduced true :lines 3}\n")))
+    (is (nil? (lg/parse-summary "REPRODUCED" "Exception: does not reproduce\n"))))
   (let [calls (atom [])
         fake (fn [out] (fn [& args] (swap! calls conj (vec args))
                          (if (= "jolt" (first args)) {:exit (if out 0 1) :out (or out "") :err "boom"} {:exit 0 :out "" :err ""})))
-        opts (fn [out] {:sh (fake out) :repo "/repo" :manifest {:code-commit "abc1234"} :check (constantly true) :jolt "jolt"
-                        :forecasts-sha (constantly "f00") :columns ["kind"] :tmp "/tmp"})]
+        opts (fn [out] {:sh (fake out) :repo "/repo" :manifest {:code-commit "abc1234" :jolt "jolt v0.8.32"} :check (constantly true)
+                        :jolt "jolt v0.8.32" :reference {:path "registered/ledger/2026-Q4-r3/forecasts.tsv" :sha "f00"}
+                        :columns ["kind"] :tmp "/tmp"})]
     (testing "a worktree at the issue's commit, the data linked, the run inside it, the worktree removed"
       (let [r (lg/reproduce-at-commit! "2026-Q4-r3" (opts "REPRODUCED {:issue \"2026-Q4-r3\" :reproduced true :lines 8555}"))
             cs @calls]
-        (is (= {:issue "2026-Q4-r3" :reproduced true :lines 8555 :forecasts "f00" :columns ["kind"] :at-commit "abc1234"} r))
+        (is (= {:issue "2026-Q4-r3" :reproduced true :lines 8555 :forecasts "f00" :columns ["kind"] :at-commit "abc1234"
+                :reference "registered/ledger/2026-Q4-r3/forecasts.tsv" :jolt "jolt v0.8.32"} r))
         (is (some #(= ["git" "worktree" "add" "--detach" "/tmp/bnm-ledger-2026-Q4-r3" "abc1234"] %) cs))
         (is (some #(= ["ln" "-s" "/repo/data" "/tmp/bnm-ledger-2026-Q4-r3/data"] %) cs))
-        (is (some #(and (= "jolt" (first %)) (some #{"/tmp/bnm-ledger-2026-Q4-r3"} %)) cs) "run in the worktree")
+        (is (some #(and (= "jolt" (first %)) (some #{"/tmp/bnm-ledger-2026-Q4-r3"} %)) cs) "run in the worktree, on the installed jolt")
         (is (= ["git" "worktree" "remove" "--force" "/tmp/bnm-ledger-2026-Q4-r3"] (last cs)))))
     (reset! calls [])
     (testing "no summary: refused, and the worktree is still removed"
-      (is (thrown-with-msg? Exception #"does not reproduce 2026-Q4-r3 at its own commit abc1234"
+      (is (thrown-with-msg? Exception #"rerunning 2026-Q4-r3 at its own commit abc1234 failed"
                             (lg/reproduce-at-commit! "2026-Q4-r3" (opts nil))))
       (is (= ["git" "worktree" "remove" "--force" "/tmp/bnm-ledger-2026-Q4-r3"] (last @calls))))))
 
-(deftest the-reproduction-runs-on-the-issue's-own-jolt
-  ;; twenty-ninth note, runtime: same code and inputs on another jolt need
-  ;; not give the same bytes, so the issue's recorded jolt reruns it
-  (let [root (str (io/file (System/getProperty "java.io.tmpdir") "bnm-ledger-runtimes-test"))
-        bin (str (io/file root "v0.8.31" "jolt-v0.8.31-aarch64-macos" "jolt"))
-        sh (fn [versions] (fn [exe & _] {:exit 0 :out (str (get versions exe "jolt v9.9.9") "\n") :err ""}))]
-    (io/make-parents bin)
-    (spit bin "")
-    (try
-      (testing "the installed jolt when it is the issue's"
-        (is (= "jolt" (lg/runtime-for "jolt v0.8.32" {:root root :sh (sh {"jolt" "jolt v0.8.32"})}))))
-      (testing "else the recorded version from the runtimes directory, checked"
-        (is (= bin (lg/runtime-for "jolt v0.8.31" {:root root :sh (sh {"jolt" "jolt v0.8.32" bin "jolt v0.8.31"})}))))
-      (testing "refused when it reports another version"
-        (is (thrown-with-msg? Exception #"needs jolt v0.8.31"
-                              (lg/runtime-for "jolt v0.8.31" {:root root :sh (sh {"jolt" "jolt v0.8.32" bin "jolt v0.8.30"})}))))
-      (testing "refused when it is not there"
-        (is (thrown-with-msg? Exception #"needs jolt v0.8.29"
-                              (lg/runtime-for "jolt v0.8.29" {:root root :sh (sh {"jolt" "jolt v0.8.32"})}))))
-      (testing "refused when the manifest records none"
-        (is (thrown-with-msg? Exception #"no :jolt" (lg/runtime-for nil {:root root :sh (sh {})}))))
-      (finally (doseq [f (reverse (file-seq (io/file root)))] (.delete f))))))
+(deftest a-port-absorbs-arithmetic-and-nothing-else
+  ;; thirtieth note to L1: after a jolt upgrade an issue is ported, not
+  ;; rerun on its old jolt; the port matches it up to 1e-9 relative
+  (let [e "kind\tp\na\t0.25\nb\t1234.5\n"]
+    (is (= {:rows 2 :max-diff 0.0} (lg/close-text e e)))
+    (let [r (lg/close-text e "kind\tp\na\t0.25000000000001\nb\t1234.5000000000002\n")]
+      (is (< 0 (:max-diff r) 1e-12)))
+    (is (thrown-with-msg? Exception #"not a port.*line 2" (lg/close-text e "kind\tp\na\t0.2500001\nb\t1234.5\n")) "a forecast moved")
+    (is (thrown-with-msg? Exception #"not a port" (lg/close-text e "kind\tp\nc\t0.25\nb\t1234.5\n")) "a label changed")
+    (is (thrown-with-msg? Exception #"not a port.*lines" (lg/close-text e "kind\tp\na\t0.25\n")) "a row lost")
+    (is (thrown-with-msg? Exception #"not a port.*cells" (lg/close-text e "kind\tp\na\t0.25\t1\nb\t1234.5\n")) "a column added")))
+
+(deftest the-reference-is-the-issue-on-its-jolt-else-its-port
+  (let [reg {:issued {"X" {:files {"forecasts.tsv" "aaa"}}}
+             :ports {"X" {"jolt v0.9.0" {:forecasts "bbb" :max-diff 1e-14}}}}]
+    (is (= {:path "registered/ledger/X/forecasts.tsv" :sha "aaa"} (lg/reference-for "X" {:jolt "jolt v0.8.32"} "jolt v0.8.32" reg)))
+    (is (= {:path "registered/ledger-ports/X/v0.9.0/forecasts.tsv" :sha "bbb"} (lg/reference-for "X" {:jolt "jolt v0.8.32"} "jolt v0.9.0" reg)))
+    (is (thrown-with-msg? Exception #"port --issue X" (lg/reference-for "X" {:jolt "jolt v0.8.32"} "jolt v0.9.1" reg))))
+  (testing "the base the same way"
+    (is (= {:dir (str "data/runs/" lg/base) :files lg/base-files} (lg/base-reference lg/base-jolt)))
+    (is (= {:dir (str "data/runs/" lg/base "@v0.9.0") :files {"coup" "ccc"}}
+           (lg/base-reference "jolt v0.9.0" lg/base-jolt {"jolt v0.9.0" {"coup" "ccc"}})))
+    (is (thrown-with-msg? Exception #"port --base true" (lg/base-reference "jolt v0.9.1" lg/base-jolt {}))))
+  (testing "nothing is ported yet: the installed jolt is the base's and 2026-Q4-r4's"
+    (is (= "jolt v0.8.32" lg/base-jolt (:jolt (lg/read-manifest "2026-Q4-r4"))))
+    (is (= {} lg/ports lg/base-ports))))
