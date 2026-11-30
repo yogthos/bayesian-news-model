@@ -8,7 +8,7 @@
 
 **Before it, t168-sov-boc and t162.** **The base of record is t162, a judgment override** (twenty-fifth note to amendment L1, 27 November 2026; it failed the registered rule against t161; docs/CALIBRATION.md, "How each base change since t104 passed"): t161's command with sovereign defaults' theory intercept set from the full history's rate under the half-life's slopes (`--theory-half-life-level sovereign_default`). t161's weighted intercept drifted down through the calm 2010s, ranking the 2016-21 defaults backwards; t162 lifts pooled AUC 0.569 -> 0.641 (t160 0.596). It fails the fold rule against t161 (a 2007-09 loss, alert cost within noise) and passes against t160; the user adopted it (docs/CALIBRATION.md t162). The 9+ band still ranks at chance (0.489); lb/history's coding was checked and is not the cause (docs/CALIBRATION.md, own-history coding).
 
-**The forward ledger's primary 2026-Q4 issue is 2026-Q4-r3, on t162** (twenty-sixth note to amendment L1, 27 November 2026; bnm-7yg.7): made 27 November, reproducing r2 from its archive and t162 on every row through month 24311. r2 (t80-base) is reported beside it. Nothing is scoreable until 2027 windows resolve; then `bnm.ledger score --issue 2026-Q4-r3 --scale ...` once per kind and scale. The 2027-Q1 issue (Feb-Mar 2027) reproduces r3 on its archive.
+**2026-Q4-r3, on t162, was the primary 2026-Q4 issue until r4** (twenty-sixth note to amendment L1, 27 November 2026; bnm-7yg.7): made 27 November, reproducing r2 from its archive and t162 on every row through month 24311. r2 (t80-base) is reported beside it. Nothing is scoreable until 2027 windows resolve; then `bnm.ledger score --issue 2026-Q4-r3 --scale ...` once per kind and scale. The 2027-Q1 issue (Feb-Mar 2027) reproduces r3 on its archive.
 
 **Before it, t161** (twenty-fourth note to amendment L1, 27 November 2026): t160's command with sovereign defaults' theory rows weighted at a ten-year half-life (`--theory-half-life sovereign_default:10`); a pass on calibration at a pooled AUC cost of 0.027 (docs/CALIBRATION.md t161). t160 (twenty-third note, 26 November 2026): t157-base's command with the year's echo through the quarters cut (`:up-net-of-downscale`) at banking crises, conflict onsets, coups, violence surges and war onsets, and conflict onsets' year averaging at a five-year half-life; the last of the 26 November review's five steps (bnm-7yg; docs/CALIBRATION.md t158-t160).
 
@@ -180,17 +180,16 @@ decision: fixing it moves the base and the first issue's reproduction).
 
 **The forward ledger** (bnm.ledger; registration and amendment L1 in
 docs/PHASE-CHANGES.md)
-- Issued: 2026-Q4 (11 November, on t48 and r6-at; role :reported, no
-  verdict) and 2026-Q4-r1 (11 November, on t50; role :primary),
-  registered/ledger/<issue>/, inputs archived read-only in
-  data/ledger-inputs/<issue>/. 2026-Q4-r1 reproduced 2026-Q4 byte for
-  byte on its archive with 2026-Q4's own manifest command, and t50 on
-  every row to December 2025.
-- Next: refresh the catalogues (several stop 5-18 months short of a
-  December origin), then, dated in February or March 2027,
+- Issued: 2026-Q4 (t48), 2026-Q4-r1 (t50), r2 (t80-base), r3 (t162),
+  all :reported, and 2026-Q4-r4 (t182-rel, 30 November 2026), :primary
+  (twenty-ninth note to L1). registered/ledger/<issue>/, inputs archived
+  read-only in data/ledger-inputs/<issue>/; ports to later jolt versions
+  in registered/ledger-ports/ (thirtieth note).
+- Next: 2027-Q1, dated 1 February to 31 March 2027:
   `jolt -A:tools -M -m bnm.ledger issue --issue 2027-Q1 --date <date>`.
-  It reruns 2026-Q4-r1 on data/ledger-inputs/2026-Q4-r1/ and refuses
-  unless that issue's forecasts come back byte for byte; register the
+  It reruns 2026-Q4-r4 at its own commit on its archive (or its port, if
+  jolt was upgraded: `port --issue 2026-Q4-r4` and `port --base true`
+  first) and refuses unless it comes back byte for byte; register the
   printed hashes in bnm.ledger/issued in the commit that adds the issue.
 - Nothing is scored before the first windows close; no claim before
   three year-node issues (2031 at the earliest).
