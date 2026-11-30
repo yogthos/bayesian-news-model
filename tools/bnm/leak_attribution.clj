@@ -85,7 +85,7 @@
         diff (fn [n] (into {} (for [k ks :let [a (nth (rev k) (ix n)) b (nth (pub k) (ix n))] :when (and a b)] [k (- a b)])))]
     {:revised (into {} (for [n pg/year-names] [n (col rev n)]))
      :published (into {} (for [n pg/year-names] [n (col pub n)]))
-     :revision {:log-gdppc (diff :log-gdppc) :growth3 (diff :growth3)}}))
+     :revision {:rel-gdppc (diff :rel-gdppc) :growth3 (diff :growth3)}}))
 
 (defn banking-history
   "{reading {name {[place origin] x}}}: banking's own-history inputs (log

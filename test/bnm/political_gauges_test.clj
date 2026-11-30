@@ -77,7 +77,7 @@
         ix (zipmap pg/year-names (range))
         row (pg/year-row annual (fn [_ _ _] nil) "AAA" 2013)]
     (is (= 0.007 (nth row (ix :soldiers-per-capita))) "NMC 4.0's 2007")
-    (is (< (Math/abs (- (nth row (ix :log-gdppc)) 1.0)) 1e-12) "MPD 2013's 2010")
+    (is (= 0.0 (nth row (ix :rel-gdppc))) "MPD 2013's 2010; a country alone is its own median")
     (is (< (Math/abs (- (nth row (ix :growth3)) (- 1.0 0.49))) 1e-12) "2010 against 2007")))
 
 (deftest bnm-56c-23-urban-growth-in-one-unit-across-2016
@@ -113,24 +113,24 @@
         f13 (row {:releases rs :fresh (fresh 2013)})
         f12 (row {:releases rs :fresh (fresh 2012)})]
     (testing "without :fresh, Maddison's 2010 as before"
-      (is (near 0.2 (nth base (ix :log-gdppc))))
+      (is (near 0.0 (nth base (ix :rel-gdppc))) "alone, its own median")
       (is (near 0.06 (nth base (ix :growth3)))))
     (testing "WDI known through 2013: Maddison's 2010 level, WDI's growth after it"
-      (is (near (- 0.2 0.15) (nth f13 (ix :log-gdppc))))
+      (is (near -0.15 (nth f13 (ix :rel-gdppc))) "against the median of Maddison's read year")
       (is (near -0.15 (nth f13 (ix :growth3))) "2010 to 2013, all WDI")
       (is (near 0.09 (nth f13 (ix :population-growth3)))))
     (testing "WDI known through 2012: the three years span the splice"
-      (is (near (- 0.2 0.1) (nth f12 (ix :log-gdppc))))
+      (is (near -0.1 (nth f12 (ix :rel-gdppc))))
       (is (near (+ 0.02 -0.1) (nth f12 (ix :growth3))) "2009-10 Maddison's, 2010-12 WDI's"))
     (testing "nothing newer in WDI, or no Maddison anchor: the base's reading"
       (is (= base (row {:releases rs :fresh (fresh 2010)})))
       (is (= base (row {:releases rs :fresh (fn [_ _] nil)})))
       (let [no-mad (pg/year-row {} (fn [_ _ _] nil) "AAA" 2013 {:releases rs :fresh (fresh 2013)})]
-        (is (nil? (nth no-mad (ix :log-gdppc))))
+        (is (nil? (nth no-mad (ix :rel-gdppc))))
         (is (nil? (nth no-mad (ix :growth3))))))
     (testing "only the three columns change"
       (is (= (map-indexed vector base)
-             (map-indexed (fn [i x] [i (if (#{(ix :log-gdppc) (ix :growth3) (ix :population-growth3)} i) (nth base i) x)]) f13))))))
+             (map-indexed (fn [i x] [i (if (#{(ix :rel-gdppc) (ix :growth3) (ix :population-growth3)} i) (nth base i) x)]) f13))))))
 
 (deftest urban-growth-as-of-falls-back-to-wdi-when-nmc-is-not-out
   ;; bnm-7yg.8.3.6: the NMC-or-WDI choice was made on whether the file holds
@@ -147,7 +147,7 @@
   (is (= (count pg/year-names) (count (pg/year-row {} (fn [_ _ _] nil) "AAA" 2000))) "a row as wide as its names")
   (is (every? (set pg/year-names) (keys pg/year-sources)))
   (is (= "vdem" (pg/year-sources :assembly)))
-  (is (nil? (pg/year-sources :log-gdppc)) "Maddison is dated by its releases"))
+  (is (nil? (pg/year-sources :rel-gdppc)) "Maddison is dated by its releases"))
 
 (deftest year-row-reads-maddison-as-of-its-editions
   ;; bnm-7yg.8.3.6: under :vintages the row reads the newest edition
@@ -159,11 +159,12 @@
              {:vintage "2001" :published (mi 2001 12) :rows {"AAA" {1995 200.0 1996 210.0 1997 220.0 1998 230.0} "BBB" {1997 5.0 1998 6.0}}}])
         ix (zipmap pg/year-names (range))
         row (fn [iso y] (pg/year-row {} (fn [_ _ _] nil) iso y {:vintages {"mad_gdppc" ed} :as-of true :origin-year (inc y)}))]
-    (is (< (Math/abs (- (nth (row "AAA" 1996) (ix :log-gdppc)) (Math/log 146.41))) 1e-12)
-        "Dec 1997: the 1995 edition, its last year 1992")
+    (is (= 0.0 (nth (row "AAA" 1996) (ix :rel-gdppc)))
+        "Dec 1997: the 1995 edition, its last year 1992; alone, its own median")
     (is (< (Math/abs (- (nth (row "AAA" 1996) (ix :growth3)) (- (Math/log 146.41) (Math/log 110.0)))) 1e-12))
-    (is (nil? (nth (row "BBB" 1996) (ix :log-gdppc))) "BBB in no edition before 2001")
-    (is (< (Math/abs (- (nth (row "BBB" 2001) (ix :log-gdppc)) (Math/log 6.0))) 1e-12) "Dec 2002: the 2001 edition")))
+    (is (nil? (nth (row "BBB" 1996) (ix :rel-gdppc))) "BBB in no edition before 2001")
+    (is (< (Math/abs (- (nth (row "BBB" 2001) (ix :rel-gdppc)) (/ (- (Math/log 6.0) (Math/log 230.0)) 2))) 1e-12)
+        "Dec 2002: the 2001 edition, against its median of AAA and BBB")))
 
 (deftest before-the-oldest-held-edition-the-release-table-reads-the-file
   ;; the oldest Maddison edition held is 2004's; at December 1997 the 1995
@@ -173,11 +174,11 @@
         gdp (into {} (for [y (range 1980 2003)] [y (* 100.0 (Math/exp (* 0.01 (- y 1980))))]))
         ed (bnm.known/vintages [{:vintage "2004" :published (mi 2004 4) :rows {"AAA" gdp}}])
         ix (zipmap pg/year-names (range))
-        row (fn [o] (nth (pg/year-row {"mad_gdppc" {"AAA" gdp}} (fn [_ _ _] nil) "AAA" 1996 (merge {:vintages {"mad_gdppc" ed}} o)) (ix :log-gdppc)))]
-    (is (< (Math/abs (- (row {}) (Math/log (gdp 1992)))) 1e-12))
+        row (fn [o] (nth (pg/year-row {"mad_gdppc" {"AAA" gdp}} (fn [_ _ _] nil) "AAA" 1996 (merge {:vintages {"mad_gdppc" ed}} o)) (ix :rel-gdppc)))]
+    (is (= 0.0 (row {})) "the file's 1992, alone its own median")
     (is (nil? (row {:backcast :exclude})))
     (testing "once an edition is held, a country it does not hold reads nothing"
-      (is (nil? (nth (pg/year-row {"mad_gdppc" {"BBB" gdp}} (fn [_ _ _] nil) "BBB" 2005 {:vintages {"mad_gdppc" ed}}) (ix :log-gdppc)))))))
+      (is (nil? (nth (pg/year-row {"mad_gdppc" {"BBB" gdp}} (fn [_ _ _] nil) "BBB" 2005 {:vintages {"mad_gdppc" ed}}) (ix :rel-gdppc)))))))
 
 (deftest v-dem-is-read-as-of-its-editions
   ;; bnm-7yg.8.3.6: V-Dem revises its whole history each March; the year
@@ -192,3 +193,19 @@
     (is (= 0.4 (nth (row 2020) (ix :polyarchy))) "Dec 2020: v10")
     (is (< (Math/abs (- 0.1 (nth (row 2020) (ix :polyarchy3)))) 1e-12) "one edition's change")
     (is (= 0.6 (nth (row 2022) (ix :polyarchy))) "Dec 2022: v12")))
+
+(deftest gdp-per-head-is-read-against-its-edition's-median
+  ;; bnm-7yg.8.3.7 step 2c: Maddison's editions change base year (1990 to
+  ;; 2011 dollars), so a level is read against the same edition's median
+  ;; over countries in the same year; the base year cancels
+  (let [mi (fn [y mo] (+ (* 12 y) (dec mo)))
+        g1990 {"AAA" {2000 1000.0} "BBB" {2000 2000.0} "CCC" {2000 4000.0}}
+        g2011 (update-vals g1990 (fn [ys] (update-vals ys #(* 1.6 %))))
+        ed (bnm.known/vintages [{:vintage "1990$" :published (mi 2004 4) :rows g1990}
+                                {:vintage "2011$" :published (mi 2018 1) :rows g2011}])
+        ix (zipmap pg/year-names (range))
+        rel (fn [oy] (nth (pg/year-row {"mad_gdppc" g2011} (fn [_ _ _] nil) "CCC" 2001
+                                       {:vintages {"mad_gdppc" ed} :origin-year oy}) (ix :rel-gdppc)))]
+    (is (< (Math/abs (- (rel 2004) (Math/log 2.0))) 1e-12) "CCC is twice the median in 1990 dollars")
+    (is (< (Math/abs (- (rel 2018) (Math/log 2.0))) 1e-12) "and in 2011 dollars")
+    (is (< (Math/abs (- (rel 2003) (Math/log 2.0))) 1e-12) "and in the file, before the editions")))

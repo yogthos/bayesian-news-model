@@ -83,7 +83,7 @@
 (def year-names
   [:polyarchy :anocracy :polyarchy3 :physical-integrity :physical-integrity3 :repression :repression3
    :participation :military-executive :neopatrimonial :social-exclusion :economic-exclusion :rule-of-law :assembly
-   :log-gdppc :growth3 :population-growth3 :urban-growth5 :soldiers-per-capita :spending-per-soldier3
+   :rel-gdppc :growth3 :population-growth3 :urban-growth5 :soldiers-per-capita :spending-per-soldier3
    :infant-mortality :working-age :tertiary5 :inflation :food-inflation :top10 :bottom50
    ;; austerity as Ponticelli & Voth measure it (data/derived/fiscal.csv)
    :spending-growth :balance-change])
@@ -117,6 +117,15 @@
           (recur (inc k) (assoc acc k (+ (get acc (dec k)) (- a b))))
           (if (= k (inc pm)) [pm mad] [(dec k) acc]))))))
 
+(def ^:private median-log
+  "The median of the logs of `rows`' ({unit {year level}}) positive values
+  for year `y`, nil without any."
+  (memoize (fn [rows y]
+             (let [xs (sort (keep #(when-let [x (get % y)] (when (pos? x) (Math/log x))) (vals rows)))
+                   n (count xs)]
+               (when (pos? n)
+                 (if (odd? n) (nth xs (quot n 2)) (/ (+ (nth xs (dec (quot n 2))) (nth xs (quot n 2))) 2.0)))))))
+
 (def ^:private release-table
   "bnm.known/read-releases, read once."
   (delay (kn/read-releases)))
@@ -137,7 +146,9 @@
   by the origin holding the country (bnm.known/as-of); before the oldest
   held edition through the release table, the file's values a backcast
   (nothing with :backcast :exclude). Urban growth is
-  NMC's five-year log change as published, else WDI's share's. :fresh
+  NMC's five-year log change as published, else WDI's share's. GDP per
+  head is read against the median over countries of the same edition and
+  year (:rel-gdppc), since editions change base year. :fresh
   ((fresh iso var) -> {year log-level} known at the origin; --fresh-inputs):
   log GDP per head, growth3 and population growth carried past Maddison's
   read year by WDI's growth per head and population growth (`splice`)."
@@ -159,10 +170,21 @@
         pm (if (edition? "mad_gdppc") (newest "mad_gdppc") (kn/read-year releases "maddison" iso origin p))
         pn (if (edition? "nmc_tpop") (newest "nmc_tpop") (kn/read-year releases "nmc" iso origin p))
         gdppc (update-vals (vy "mad_gdppc") lg)
+        ;; the cross-section GDP per head is read in: the edition the country's
+        ;; values come from, or the file through the release table
+        cross (if (edition? "mad_gdppc")
+                (let [v (:vintage (kn/as-of (get vintages "mad_gdppc") iso origin))]
+                  (some #(when (= v (:vintage %)) (:rows %)) (get vintages "mad_gdppc")))
+                (get annual "mad_gdppc"))
         pop (update-vals (vy "mad_pop") lg)
         ;; --fresh-inputs: each carried on by WDI past Maddison's read year
         [pg gdppc] (if fresh (splice gdppc pm (fresh iso "economy/gdp_per_capita")) [pm gdppc])
         [pp pop] (if fresh (splice pop pm (fresh iso "people/population")) [pm pop])
+        ;; log GDP per head less the median over countries of the same source
+        ;; and year (bnm-7yg.8.3.7): editions change base year, the median's
+        ;; ratio does not (with --fresh-inputs, the median of Maddison's read year)
+        rel (fn [y y0] (when-let [x (get gdppc y)]
+                         (when-let [m (median-log cross y0)] (- x m))))
         tpop (vy "nmc_tpop") upop (vy "nmc_upop")
         urban (into {} (for [[yr t] tpop :let [u (get upop yr)] :when (and u (pos? t) (pos? u))] [yr (Math/log (/ u t))]))
         per-soldier (into {} (for [[yr m] (vy "nmc_milex") :let [s (get (vy "nmc_milper") yr)] :when (and s (pos? s) (pos? m))]
@@ -180,7 +202,7 @@
      (neg (v "vdem_csreprss")) (neg (change (vy "vdem_csreprss") y 3))
      (v "vdem_cspart") (v "vdem_ex_military") (v "vdem_neopat") (v "vdem_xpe_exlsocgr") (v "vdem_xpe_exlecon")
      (v "vdem_rule") (v "vdem_caassemb")
-     (get gdppc pg) (change gdppc pg 3) (change pop pp 3)
+     (when (and pg pm) (rel pg (min (long pg) (long pm)))) (change gdppc pg 3) (change pop pp 3)
      ;; urbanization: NMC's as published by the origin, else WDI's share,
      ;; both as five-year log changes
      (or (when pn (change urban pn 5))

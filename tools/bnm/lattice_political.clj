@@ -78,7 +78,7 @@
    :economy [14 15 23 24] :demography [16 17 20 21 22] :inequality [25 26]
    :fiscal [27 28] :history [29 30 31] :others [32 33 34 35] :world [36]})
 
-(def half-names [:polyarchy :anocracy :log-gdppc :physical-integrity :social-exclusion :military-executive
+(def half-names [:polyarchy :anocracy :rel-gdppc :physical-integrity :social-exclusion :military-executive
                  :since-last :own10 :own30 :world3])
 
 (def half-groups {:structure [0 1 2 3 4 5] :memory [6 7 8 9]})
