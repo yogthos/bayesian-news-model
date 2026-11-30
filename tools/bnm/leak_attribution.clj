@@ -9,6 +9,7 @@
     jolt -A:tools -M -m bnm.leak-attribution growth-honest [run]  (step 2a)
     jolt -A:tools -M -m bnm.leak-attribution regimes [run]  (step 2d A)
     jolt -A:tools -M -m bnm.leak-attribution world [run]  (step 2e)
+    jolt -A:tools -M -m bnm.leak-attribution quiet [run]  (step 2f)
   (t177-avail's outcomes by default)"
   (:require [bnm.lattice-banking :as lb]
             [bnm.known :as kn]
@@ -46,25 +47,36 @@
   (let [[w n] (reduce (fn [[w n] rows] (let [[a b] (pairs rows)] [(+ w a) (+ n b)])) [0.0 0] (vals by-origin))]
     (when (pos? n) (/ w n))))
 
-(defn score
+(defn- boot-auc
+  "Sorted within-origin AUCs of `f` over 2000 draws of the origins `os` with
+  replacement (seed 1); `f` takes a vector of drawn origins."
+  [os f]
+  (let [r (java.util.Random. 1)
+        os (vec os)]
+    (when (seq os)
+      (vec (sort (keep (fn [_] (f (mapv (fn [_] (os (.nextInt r (count os)))) os))) (range 2000)))))))
+
+(defn- ends [boot]
+  (when (seq boot)
+    [(nth boot (int (* 0.05 (count boot)))) (nth boot (int (* 0.95 (count boot))))]))
+
+(defn score-on
   "{:dir :auc :lo :hi :n} of feature values `xs` ({[place origin] x}) against
-  `ys`: the direction (+1/-1) from origins before 2003, the AUC on 2003-2022
-  in that direction with a 90% interval over origin years (2000 draws)."
-  [xs ys]
+  `ys`: the direction (+1/-1) from origins where `fit?` holds, the AUC on
+  origins where `test?` holds in that direction, with a 90% interval over
+  origin years (2000 draws)."
+  [xs ys fit? test?]
   (let [rows (for [[k y] ys :let [x (get xs k)] :when (some? x)] [(second k) (double x) y])
         split (fn [pred] (reduce (fn [m [o x y]] (if (pred o) (update m o (fnil conj []) [x y]) m)) {} rows))
-        fit (split #(< (quot % 12) 2003))
-        test (split #(<= 2003 (quot % 12) 2022))
-        dir (if (some-> (within-auc fit) (< 0.5)) -1.0 1.0)
-        t (update-vals test (fn [rs] (mapv (fn [[x y]] [(* dir x) y]) rs)))
-        os (vec (keys t))
-        r (java.util.Random. 1)
-        boot (when (seq os)
-               (vec (sort (keep (fn [_] (within-auc (into {} (map-indexed (fn [j _] [j (t (os (.nextInt r (count os))))]) os))))
-                                (range 2000)))))]
-    {:dir dir :auc (within-auc t) :n (reduce + 0 (map count (vals t)))
-     :lo (when (seq boot) (nth boot (int (* 0.05 (count boot)))))
-     :hi (when (seq boot) (nth boot (int (* 0.95 (count boot)))))}))
+        dir (if (some-> (within-auc (split fit?)) (< 0.5)) -1.0 1.0)
+        t (update-vals (split test?) (fn [rs] (mapv (fn [[x y]] [(* dir x) y]) rs)))
+        [lo hi] (ends (boot-auc (keys t) (fn [os] (within-auc (into {} (map-indexed (fn [j o] [j (t o)]) os))))))]
+    {:dir dir :auc (within-auc t) :n (reduce + 0 (map count (vals t))) :lo lo :hi hi}))
+
+(defn score
+  "score-on with the direction from origins before 2003, scored on 2003-2022."
+  [xs ys]
+  (score-on xs ys #(< (quot % 12) 2003) #(<= 2003 (quot % 12) 2022)))
 
 (defn- fmt [{:keys [dir auc lo hi n]}]
   (if auc (format "%+.0f %.3f [%.3f %.3f] n=%d" dir auc lo hi n) "      -"))
@@ -239,14 +251,19 @@
   ["conflict_onset" "war_onset" "protest_surge" "violence_surge" "coup" "growth_collapse" "inflation_crisis"
    "currency_crisis" "food_price_shock" "fiscal_consolidation" "sovereign_default" "market_crash"])
 
-(defn waves
-  "The set of wave origins of `ys` ({[place origin] y}), December 2003-2022:
-  origins whose onset rate is at least 1.5 times the mean rate over them."
-  [ys]
-  (let [by (group-by (comp second key) (filter #(<= 2003 (quot (second (key %)) 12) 2022) ys))
+(defn waves-in
+  "The set of `ys`'s December origins in years `from`-`to` whose onset rate is
+  at least 1.5 times the mean rate over those origins."
+  [ys from to]
+  (let [by (group-by (comp second key) (filter #(<= from (quot (second (key %)) 12) to) ys))
         rate (into {} (for [[o rs] by] [o (/ (double (count (filter val rs))) (count rs))]))
         mean (/ (reduce + (vals rate)) (max 1 (count rate)))]
     (set (for [[o r] rate :when (>= r (* 1.5 mean))] o))))
+
+(defn waves
+  "The set of wave origins of `ys` ({[place origin] y}), December 2003-2022."
+  [ys]
+  (waves-in ys 2003 2022))
 
 (defn regime-score
   "[wave-auc quiet-auc dir] of `xs` against `ys`, the direction set on
@@ -310,11 +327,7 @@
                 :neg-growth-share (into {} (for [o decembers :let [x (neg-share o)] :when x] [o x]))}]
     (println "Leak-free skill, step 2e (bnm-7yg.8.3.7): world gauges at December origins, wave against quiet origins; outcomes from" run)
     (doseq [k ["growth_collapse" "market_crash"]
-            :let [ys (into {} (filter #(<= 1980 (quot (second (key %)) 12) 2022) (outcomes run k)))
-                  by (group-by (comp second key) ys)
-                  rate (into {} (for [[o rs] by] [o (/ (double (count (filter val rs))) (count rs))]))
-                  mean (/ (reduce + (vals rate)) (count rate))
-                  w (set (for [[o r] rate :when (>= r (* 1.5 mean))] o))]]
+            :let [w (waves-in (outcomes run k) 1980 2022)]]
       (println (format "\n%s: wave origins %s" k (vec (sort (map #(quot % 12) w)))))
       (doseq [[g xs] gauges
               :let [fit (into {} (filter #(< (quot (key %) 12) 2003) xs))
@@ -328,11 +341,93 @@
                          (str/join " " (for [o (sort w) :let [x (get xs o)] :when x] (format "%d:%.2f" (quot o 12) (double x))))))))
     (shutdown-agents)))
 
+(defn zscores
+  "{[place origin] z} over rows `ks`: `xs` standardised within each origin over
+  its present values; a missing value, or an origin without spread, is 0."
+  [xs ks]
+  (let [stats (into {} (for [[o grp] (group-by second ks)
+                             :let [vs (keep xs grp) n (count vs)]
+                             :when (> n 1)]
+                         (let [m (/ (reduce + vs) n)
+                               sd (Math/sqrt (/ (reduce + (map #(let [d (- % m)] (* d d)) vs)) (dec n)))]
+                           [o [m sd]])))]
+    (into {} (for [[_ o :as k] ks]
+               [k (let [x (get xs k) [m sd] (stats o)]
+                    (if (and x sd (pos? sd)) (/ (- x m) sd) 0.0))]))))
+
+(defn composite
+  "{[place origin] c}: the sum over `dirs` ({name sign}) of each input's
+  within-origin z-score in `inputs` ({name xs}) times its sign."
+  [inputs dirs ks]
+  (let [zs (for [[n d] dirs] [d (zscores (inputs n) ks)])]
+    (into {} (for [k ks] [k (reduce + 0.0 (for [[d z] zs] (* d (z k))))]))))
+
+(defn paired-diff
+  "{:d :lo :hi}: within-origin AUC of `a` less that of `b` on the rows of
+  `ys` both cover at `origins`, with a 90% interval over origin years."
+  [a b ys origins]
+  (let [rows (fn [xs] (reduce (fn [m [[_ o :as k] y]]
+                                (if (and (origins o) (some? (a k)) (some? (b k)))
+                                  (update m o (fnil conj []) [(double (xs k)) y]) m))
+                              {} ys))
+        ra (rows a) rb (rows b)
+        d (fn [os] (let [pick (fn [r] (into {} (map-indexed (fn [j o] [j (r o)]) os)))
+                         x (within-auc (pick ra)) y (within-auc (pick rb))]
+                     (when (and x y) (- x y))))
+        [lo hi] (ends (boot-auc (keys ra) d))]
+    {:d (d (vec (keys ra))) :lo lo :hi hi}))
+
+(defn forecasts
+  "{[place origin] p} of `kind`'s December year country forecasts in run `run`."
+  [run kind]
+  (into {} (for [l (str/split-lines (slurp (str "data/runs/" run "/" kind "/forecasts.tsv")))
+                 :let [[s place o p] (str/split l #"\t" -1)
+                       o (parse-long o)]
+                 :when (and (= "year" s) (= 3 (count place)) (= 11 (mod o 12)))]
+             [[place o] (parse-double p)])))
+
+(defn quiet-main [run]
+  (let [ys (outcomes run "growth_collapse")
+        w (into (waves-in ys 1975 2002) (waves-in ys 2003 2022))
+        fit? #(and (<= 1975 (quot % 12) 2002) (not (w %)))
+        test? #(and (<= 2003 (quot % 12) 2022) (not (w %)))
+        wave? #(and (<= 2003 (quot % 12) 2022) (w %))
+        ks (vec (keys ys))
+        inputs (merge (:published (growth-features ks)) (honest-growth-inputs ks))
+        names (concat pg/year-names [:fp-growth :fp-growth3 :fp-pop-growth :tot12 :tot36 :reer12 :infl :policy12 :share12 :credit3 :fx-dep])
+        model (into {} (for [r [run "t168-sov-boc"]] [r (forecasts r "growth_collapse")]))
+        quiet-os (set (filter test? (map second ks)))]
+    (println "Leak-free skill, step 2f (bnm-7yg.8.3.7): growth_collapse in quiet origins; outcomes from" run)
+    (println "wave origins:" (vec (sort (map #(quot % 12) w))))
+    (println "\n1. the model's within-origin AUC")
+    (doseq [[r p] model]
+      (println (format "  %-14s quiet 2003-2022 %s   waves 2003-2022 %s" r
+                       (fmt (score-on p ys (constantly false) test?)) (fmt (score-on p ys (constantly false) wave?)))))
+    (println "\n2. inputs: direction from quiet 1975-2002, scored on quiet 2003-2022")
+    (let [rs (into {} (for [n names :let [xs (get inputs n)] :when (seq xs)]
+                        [n {:test (score-on xs ys fit? test?) :fit (score-on xs ys (constantly false) fit?)}]))]
+      (doseq [n names :let [{:keys [test fit]} (rs n)] :when test]
+        (println (format "  %-22s fit %s   test %s%s" (name n)
+                         (if (:auc fit) (format "%.3f" (:auc fit)) "-") (fmt test)
+                         (if (some-> (:lo test) (> 0.5)) "  SIGNAL" ""))))
+      (let [chosen (into {} (for [n names :let [a (get-in rs [n :fit :auc])] :when a
+                                  :let [d (if (< a 0.5) -1.0 1.0)] :when (>= (max a (- 1.0 a)) 0.55)]
+                              [n d]))
+            c (composite inputs chosen ks)
+            pd (paired-diff c (model run) ys quiet-os)]
+        (println "\n3. composite of" (count chosen) "inputs chosen on 1975-2002:"
+                 (str/join " " (for [[n d] (sort-by (comp name key) chosen)] (str (if (pos? d) "+" "-") (name n)))))
+        (println (format "  quiet 2003-2022 %s" (fmt (score-on c ys (constantly false) test?))))
+        (println (format "  less %s on the same rows: %+.3f [%+.3f %+.3f]%s" run (:d pd) (:lo pd) (:hi pd)
+                         (if (some-> (:lo pd) (> 0.0)) "  BUILD" "")))))
+    (shutdown-agents)))
+
 (defn -main [& [mode run]]
   (case mode
     "banking" (banking-main (or run "t177-avail"))
     "growth-honest" (growth-honest-main (or run "t177-avail"))
     "regimes" (regimes-main (or run "t182-rel"))
     "world" (world-main (or run "t182-rel"))
+    "quiet" (quiet-main (or run "t182-rel"))
     (step1-main (or mode "t177-avail"))))
 

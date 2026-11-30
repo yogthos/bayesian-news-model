@@ -38,6 +38,7 @@
             [bnm.lattice-political-test]
             [bnm.releases-test]
             [bnm.known-test]
+            [bnm.leak-attribution-test]
             [bnm.lags-test]
             [bnm.hazard-revised-test]
             [bnm.compose-test]
@@ -207,6 +208,7 @@
     bnm.lattice-political-test
     bnm.releases-test
     bnm.known-test
+    bnm.leak-attribution-test
     bnm.lags-test
     bnm.hazard-revised-test
     bnm.compose-test
