@@ -125,3 +125,11 @@
     (testing "an LV onset an RR edition does not list is not dropped by it"
       (let [g (kn/catalogue-as-of {} eds 18 {:first-listed-as-known true})]
         (is (= [(* 12 1990)] (filter #(= % (* 12 1990)) (g "A" (m 2010 1)))))))))
+
+(deftest an-edition-table-reads-as-a-vintage-store
+  (let [f (java.io.File/createTempFile "eds" ".tsv")]
+    (spit f "edition\tiso3\tyear\tvalue\n2002-04\tAAA\t2000\t1.5\n2002-04\tAAA\t2001\t\n2003-04\tAAA\t2001\t2.5\n")
+    (let [st (kn/read-edition-table (.getPath f))]
+      (is (= ["2002-04" "2003-04"] (mapv :vintage st)))
+      (is (= {2000 1.5} (:series (kn/as-of st "AAA" (m 2002 12)))) "a blank is not a value")
+      (is (= {2001 2.5} (:series (kn/as-of st "AAA" (m 2003 4))))))))

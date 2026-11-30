@@ -6,8 +6,10 @@
 
     jolt -A:tools -M -m bnm.leak-attribution [run]          (step 1)
     jolt -A:tools -M -m bnm.leak-attribution banking [run]  (step 1b)
+    jolt -A:tools -M -m bnm.leak-attribution growth-honest [run]  (step 2a)
   (t177-avail's outcomes by default)"
   (:require [bnm.lattice-banking :as lb]
+            [bnm.known :as kn]
             [bnm.lattice-political :as lp]
             [bnm.macrohistory :as mh]
             [bnm.named :as nm]
@@ -191,8 +193,48 @@
                          (fmt (score (get-in h [:ceiling-0 n]) by))))))
     (shutdown-agents)))
 
+(defn honest-growth-inputs
+  "{name {[place origin] x}}: step 2a's inputs at growth's rows `ks`, each as
+  a forecaster had it at the origin: first prints from the WDI Database
+  Archives' newest edition out, and monthly series as published."
+  [ks]
+  (let [ed (fn [code] (kn/read-edition-table (str "data/raw/vintages/wdi/" code "/editions.tsv")))
+        gdp (ed "NY.GDP.PCAP.KD.ZG")
+        pop (ed "SP.POP.GROW")
+        latest (fn [st [u t]]
+                 (when-let [s (:series (kn/as-of st u t))]
+                   (let [ys (filter #(<= % (quot t 12)) (keys s))]
+                     (when (seq ys) [s (apply max ys)]))))
+        fp (fn [st f] (into {} (for [k ks :let [x (some-> (latest st k) f)] :when x] [k x])))
+        vs #{"trade/commodity_tot" "finance/reer" "markets/share_prices" "economy/inflation_monthly"
+             "finance/policy_rate" "finance/credit_gdp" "finance/fx_per_usd"}
+        db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") {:vars vs})
+        at (fn [v f] (into {} (for [[u t :as k] ks :let [s (db [u v]) x (when s (f s t))] :when x] [k x])))
+        chg (fn [months stale] (fn [s t] (sk/change s t months {:stale stale})))]
+    {:fp-growth (fp gdp (fn [[s y]] (get s y)))
+     :fp-growth3 (fp gdp (fn [[s y]] (let [xs (keep #(get s %) [y (dec y) (- y 2)])] (when (= 3 (count xs)) (reduce + xs)))))
+     :fp-pop-growth (fp pop (fn [[s y]] (get s y)))
+     :tot12 (at "trade/commodity_tot" (chg 12 6))
+     :tot36 (at "trade/commodity_tot" (chg 36 6))
+     :reer12 (at "finance/reer" (chg 12 6))
+     :infl (at "economy/inflation_monthly" (fn [s t] (sk/value s t {:stale 6})))
+     :policy12 (at "finance/policy_rate" (chg 12 6))
+     :share12 (at "markets/share_prices" (chg 12 6))
+     :credit3 (at "finance/credit_gdp" (chg 36 12))
+     :fx-dep (at "finance/fx_per_usd" (chg 12 24))}))
+
+(defn growth-honest-main [run]
+  (let [gy (outcomes run "growth_collapse")
+        xs (honest-growth-inputs (keys gy))]
+    (println "Leak-free skill, step 2a (bnm-7yg.8.3.7): honest inputs for growth_collapse; within-origin AUC, direction before 2003, scored 2003-2022; outcomes from" run)
+    (doseq [n [:fp-growth :fp-growth3 :fp-pop-growth :tot12 :tot36 :reer12 :infl :policy12 :share12 :credit3 :fx-dep]
+            :let [r (score (xs n) gy)]]
+      (println (format "  %-14s %s%s" (name n) (fmt r) (if (some-> (:lo r) (> 0.5)) "  signal" ""))))
+    (shutdown-agents)))
+
 (defn -main [& [mode run]]
-  (if (= "banking" mode)
-    (banking-main (or run "t177-avail"))
+  (case mode
+    "banking" (banking-main (or run "t177-avail"))
+    "growth-honest" (growth-honest-main (or run "t177-avail"))
     (step1-main (or mode "t177-avail"))))
 

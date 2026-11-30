@@ -215,3 +215,16 @@
   [rels source release]
   (or (some #(when (= release (:release %)) (:published %)) (get rels source))
       (throw (ex-info (str "bnm.known: no release " release " of " source " in releases.tsv") {:source source :release release}))))
+
+(defn read-edition-table
+  "A vintage store from a table of editions (edition YYYY-MM, iso3, year,
+  value; scripts/wdi-edition-values.py), each edition published in its month."
+  [path]
+  (with-open [r (io/reader path)]
+    (vintages
+     (for [[e rs] (group-by first (keep (fn [l] (let [[e iso y x] (str/split l #"\t" -1)]
+                                                  (when-not (str/blank? x) [e iso (parse-long y) (parse-double x)])))
+                                        (rest (line-seq r))))]
+       {:vintage e
+        :published (+ (* 12 (parse-long (subs e 0 4))) (dec (parse-long (subs e 5 7))))
+        :rows (reduce (fn [acc [_ iso y x]] (assoc-in acc [iso y] x)) {} rs)}))))
