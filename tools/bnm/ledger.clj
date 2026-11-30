@@ -287,6 +287,10 @@
                  :role :reported}
    "2026-Q4-r3" {:files {"forecasts.tsv" "feb5263c8bea131f0d0ba1ff235599ebc6901e81b76b9308c142da38dd71f502"
                          "manifest.edn" "977f00661cd8251147390d2db4c97f0b6f8efaf31a759a7648a180ba160b229c"}
+                 ;; primary until 2026-Q4-r4 (twenty-ninth note to L1)
+                 :role :reported}
+   "2026-Q4-r4" {:files {"forecasts.tsv" "249cee2f718d28578a33d3f133570d84ac1cc60ef4653cce2e736d37f559ae8a"
+                         "manifest.edn" "ee78c231715380f9b51159edd62e0de2ab79c8a7cf188670c14babe444a1a500"}
                  :role :primary}})
 
 (def scanners
