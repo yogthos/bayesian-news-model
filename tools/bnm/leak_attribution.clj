@@ -7,6 +7,7 @@
     jolt -A:tools -M -m bnm.leak-attribution [run]          (step 1)
     jolt -A:tools -M -m bnm.leak-attribution banking [run]  (step 1b)
     jolt -A:tools -M -m bnm.leak-attribution growth-honest [run]  (step 2a)
+    jolt -A:tools -M -m bnm.leak-attribution regimes [run]  (step 2d A)
   (t177-avail's outcomes by default)"
   (:require [bnm.lattice-banking :as lb]
             [bnm.known :as kn]
@@ -232,9 +233,53 @@
       (println (format "  %-14s %s%s" (name n) (fmt r) (if (some-> (:lo r) (> 0.5)) "  signal" ""))))
     (shutdown-agents)))
 
+(def regime-kinds
+  "The kinds the political lattice builds, whose year node reads the year row."
+  ["conflict_onset" "war_onset" "protest_surge" "violence_surge" "coup" "growth_collapse" "inflation_crisis"
+   "currency_crisis" "food_price_shock" "fiscal_consolidation" "sovereign_default" "market_crash"])
+
+(defn waves
+  "The set of wave origins of `ys` ({[place origin] y}), December 2003-2022:
+  origins whose onset rate is at least 1.5 times the mean rate over them."
+  [ys]
+  (let [by (group-by (comp second key) (filter #(<= 2003 (quot (second (key %)) 12) 2022) ys))
+        rate (into {} (for [[o rs] by] [o (/ (double (count (filter val rs))) (count rs))]))
+        mean (/ (reduce + (vals rate)) (max 1 (count rate)))]
+    (set (for [[o r] rate :when (>= r (* 1.5 mean))] o))))
+
+(defn regime-score
+  "[wave-auc quiet-auc dir] of `xs` against `ys`, the direction set on
+  1975-2002 over all origins."
+  [xs ys wave?]
+  (let [rows (for [[k y] ys :let [x (get xs k)] :when (some? x)] [(second k) (double x) y])
+        split (fn [pred] (reduce (fn [m [o x y]] (if (pred o) (update m o (fnil conj []) [x y]) m)) {} rows))
+        dir (if (some-> (within-auc (split #(< (quot % 12) 2003))) (< 0.5)) -1.0 1.0)
+        flip (fn [m] (update-vals m (fn [rs] (mapv (fn [[x y]] [(* dir x) y]) rs))))
+        test? #(<= 2003 (quot % 12) 2022)]
+    [(within-auc (flip (split #(and (test? %) (wave? %)))))
+     (within-auc (flip (split #(and (test? %) (not (wave? %))))))
+     dir]))
+
+(defn regimes-main [run]
+  (let [ys (into {} (for [k regime-kinds] [k (outcomes run k)]))
+        ks (distinct (mapcat keys (vals ys)))
+        {:keys [published]} (growth-features ks)]
+    (println "Leak-free skill, step 2d A (bnm-7yg.8.3.7): year-row inputs as published, within-origin AUC in wave and quiet origins (2003-2022), direction from 1975-2002; outcomes from" run)
+    (println "regime-dependent: at least 0.6 in one regime and at most 0.4 in the other")
+    (doseq [k regime-kinds
+            :let [y (ys k) w (waves y)]]
+      (println (format "\n%s: %d wave origins %s" k (count w) (vec (sort (map #(quot % 12) w)))))
+      (doseq [n pg/year-names
+              :let [[a b d] (regime-score (published n) y w)]
+              :when (and a b)]
+        (println (format "  %-22s %+.0f  wave %.3f  quiet %.3f%s" (name n) d a b
+                         (if (or (and (>= a 0.6) (<= b 0.4)) (and (<= a 0.4) (>= b 0.6))) "  REGIME-DEPENDENT" "")))))
+    (shutdown-agents)))
+
 (defn -main [& [mode run]]
   (case mode
     "banking" (banking-main (or run "t177-avail"))
     "growth-honest" (growth-honest-main (or run "t177-avail"))
+    "regimes" (regimes-main (or run "t182-rel"))
     (step1-main (or mode "t177-avail"))))
 
