@@ -5315,3 +5315,13 @@ The user chose growth first. Step 1 found growth's old skill rested on revised v
 - **Monthly series, as published** (bnm.named/load-series), each a change to the origin: the IMF's commodity terms of trade over 12 and 36 months (tot12, tot36); the real effective exchange rate over 12 months (reer12); consumer price inflation (infl, the latest year-on-year rate); the policy rate over 12 months (policy12); share prices over 12 months (share12). Also BIS credit to GDP over three years (credit3), and the WDI exchange rate's latest annual depreciation as published (fx-dep).
 
 An input carries honest signal if the lower end of its 90% interval is above 0.5. Coverage (rows) is reported with each, since the monthly series cover few of the countries where growth collapses happen. Nothing changes in the model from this step. The inputs that pass go to a registered build and run (step 2b).
+
+**Step 2a results (29 November 2026; data/runs/logs/leak-attribution-step2a.txt).** Only the policy rate's 12-month change carries signal: 0.608 [0.541, 0.680], on 614 rows. Share prices (0.576 [0.468, 0.686], 750 rows) and BIS credit's 3-year change (0.567 [0.494, 0.658], 666 rows) do not pass. Neither do first-print growth per head (0.522), its three-year sum (0.514), the terms of trade over 12 months (0.525) or depreciation (0.517). Population growth (0.413), the terms of trade over 36 months (0.399) and inflation (0.343) score below chance in their pre-2003 direction: their relationship reversed after 2003.
+
+### Step 2b: why growth forecasts rank below chance (registered 29 November 2026, before any number)
+
+The user asked to find what went wrong with growth before choosing a fix. t177-avail's growth_collapse within-origin AUC is 0.455. Below chance means something misleads the forecast, not merely a lack of information. Two checks on existing runs, no new run:
+1. Within-origin AUC of growth_collapse's year country forecasts for each origin year 2003-2022, for t168-sov-boc, t176-pit and t177-avail. Also by income group (high, upper-middle, lower-middle, low, World Bank 2023 classes where data/ref holds them, else by region).
+2. The year country node's averaging weights by group (weights.tsv), as means over origins 1990-2002 and 2003-2022, for t168-sov-boc and t177-avail. This shows which input groups the forecast leaned on, and whether t177-avail moved its weight to a group that ranks wrongly.
+
+What these show decides the next registered step: a diagnostic run, or a change.
