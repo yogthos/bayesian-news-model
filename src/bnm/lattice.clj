@@ -776,6 +776,24 @@
       (into {} (for [[g v] w] [g (if (contains? out g) 0.0 (/ v kept))]))
       w)))
 
+(defn quiet-weights
+  "[rows history]: `rows` (resolved, each with its :origin and :y) with
+  every row of a wave origin given weight 0 (augur's row :w, a power on
+  its likelihood), and `history` ({:sum :n}, the onset shares of the
+  origins learned before) with each origin's share added, waves included.
+  An origin is a wave when at least `min` origins came before it and its
+  share is at least `factor` times their mean (0 with none before) (:quiet-learn, step 2g,
+  docs/CALIBRATION.md)."
+  [{:keys [factor min]} history rows]
+  (reduce (fn [[out {:keys [sum n] :as h}] [_ rs]]
+            (let [share (/ (double (count (filter :y rs))) (count rs))
+                  mean (if (pos? (long n)) (/ (double sum) n) 0.0)
+                  wave? (and (>= (long n) (long min)) (>= share (* (double factor) mean)))]
+              [(into out (if wave? (map #(assoc % :w 0.0) rs) rs))
+               {:sum (+ (double sum) share) :n (inc (long n))}]))
+          [[] (or history {:sum 0.0 :n 0})]
+          (sort-by key (group-by :origin rows))))
+
 (defn learning-rows
   "The rows a node's models learn from: each resolved row as it is, or,
   with `mixture?` (:learn-offsets :mixture, bnm-56c.22), a row issued
@@ -2004,7 +2022,13 @@
                        fcfg (some-> (frailty-config spec) (frailty-node spec level-ix places))
                        _ (when-not (contains? #{nil :informed} (:evidence-from spec))
                            (throw (ex-info "bnm.lattice: :evidence-from takes :informed" {:evidence-from (:evidence-from spec)})))
-                       rows (learning-rows (map #(cond-> (select-keys % [:x :y :o :os]) (:lp %) (assoc :issued (:lp %))
+                       ;; :quiet-learn {[scale level] cfg} (step 2g): a wave origin's rows learned at weight 0
+                       qcfg (get-in spec [:quiet-learn k])
+                       [ready st] (if qcfg
+                                    (let [[rs h] (quiet-weights qcfg (get-in st [:quiet k]) ready)]
+                                      [rs (assoc-in st [:quiet k] h)])
+                                    [ready st])
+                       rows (learning-rows (map #(cond-> (select-keys % [:x :y :o :os :w]) (:lp %) (assoc :issued (:lp %))
                                                    ;; bnm-56c.26: learned, not scored for the weights (augur's :evidence)
                                                    (:uninformed %) (assoc :evidence false)
                                                    ;; bnm-e1y, :evidence-at :issue-joint: the models as they
