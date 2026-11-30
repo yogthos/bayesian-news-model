@@ -277,6 +277,23 @@
      fresh-db (assoc :fresh (fn [iso v]
                               (into {} (for [[p x] (some-> (fresh-db [iso v]) (sk/known t))] [(quot (long p) 12) x])))))))
 
+(def exposure-inputs
+  "Year-row inputs whose effect changes with the world's state (bnm-7yg.8.3.7
+  step 2d, docs/CALIBRATION.md): each joins trade and capital-account
+  openness in the exposure, multiplying what comes down to the place. GDP
+  per head relative to its edition, and the inputs step 2d A found
+  regime-dependent for growth collapses or market crashes: the democratic,
+  rule-of-law, high-income economies are hit in global waves, the others in
+  quiet years."
+  [:rel-gdppc :polyarchy :physical-integrity :military-executive :social-exclusion :assembly :inflation
+   :economic-exclusion :rule-of-law :top10 :bottom50])
+
+(defn exposure-vector
+  "`base` (openness) with `names`' values from the year row `row`
+  (bnm.political-gauges/year-names order), 0 where unknown."
+  [base row names]
+  (into (vec base) (map (fn [n] (double (or (nth row (.indexOf ^java.util.List pg/year-names n)) 0.0))) names)))
+
 (def leading-sets
   "--leading (bnm-56c.36, docs/LEADING.md \"Priors\"): per kind, the leading
   gauges (bnm.named/leading) each scale reads as one more gauge group,
@@ -537,11 +554,13 @@
      ;; were or wider (docs/ANATOMY-POLITICAL.md); strain only decays
      :resolutions (fn [_] nil)
      :exposure (let [regimes (mh/read-regimes)
-                     ex (memoize (fn [u t] (#'lb/exposure-of db regimes u t)))]
+                     width (+ 2 (count exposure-inputs))
+                     ;; the year row of the December the month's year row is read at (one per year)
+                     ex (memoize (fn [u t] (exposure-vector (#'lb/exposure-of db regimes u t) (row u (+ 11 (* 12 (ended t)))) exposure-inputs)))]
                  (fn [_ place t]
                    (let [vs (map #(ex % t) (members place))]
-                     (if (seq vs) (apply mapv (fn [& xs] (/ (reduce + xs) (count xs))) vs) [0.0 0.0]))))
-     :exposure-width 2
+                     (if (seq vs) (apply mapv (fn [& xs] (/ (reduce + xs) (count xs))) vs) (vec (repeat width 0.0))))))
+     :exposure-width (+ 2 (count exposure-inputs))
      :coupling 0.1
      :prior (fn [scale _level {:keys [groups]}]
               (into {} (for [[g ixs] (get-in priors [kind scale]) [i mv] ixs] [(nth (groups g) i) mv])))}

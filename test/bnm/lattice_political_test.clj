@@ -230,3 +230,13 @@
       (doseq [k ["mad_gdppc" "mad_pop" "nmc_tpop" "nmc_milper" "vdem_polyarchy" "vdem_caassemb"]]
         (is (seq (pv k)) k))
       (is (= "on disk" (:vintage (last (pv "vdem_polyarchy"))))))))
+
+(deftest year-row-inputs-join-the-exposure
+  ;; bnm-7yg.8.3.7 step 2d: an input whose effect changes with the world's
+  ;; state enters the exposure, multiplying what comes down to the place
+  (let [row (assoc (vec (repeat (count bnm.political-gauges/year-names) nil))
+                   (.indexOf ^java.util.List bnm.political-gauges/year-names :rel-gdppc) 0.7)]
+    (is (= [0.5 0.2 0.7] (lp/exposure-vector [0.5 0.2] row [:rel-gdppc])))
+    (is (= [0.5 0.2 0.0] (lp/exposure-vector [0.5 0.2] (vec (repeat (count bnm.political-gauges/year-names) nil)) [:rel-gdppc]))
+        "unknown reads 0, as openness does")
+    (is (some #{:rel-gdppc} lp/exposure-inputs))))
