@@ -8,6 +8,7 @@
     jolt -A:tools -M -m bnm.leak-attribution banking [run]  (step 1b)
     jolt -A:tools -M -m bnm.leak-attribution growth-honest [run]  (step 2a)
     jolt -A:tools -M -m bnm.leak-attribution regimes [run]  (step 2d A)
+    jolt -A:tools -M -m bnm.leak-attribution world [run]  (step 2e)
   (t177-avail's outcomes by default)"
   (:require [bnm.lattice-banking :as lb]
             [bnm.known :as kn]
@@ -276,10 +277,62 @@
                          (if (or (and (>= a 0.6) (<= b 0.4)) (and (<= a 0.4) (>= b 0.6))) "  REGIME-DEPENDENT" "")))))
     (shutdown-agents)))
 
+(defn origin-auc
+  "AUC of `vals` ({origin x}) for the origins in `waves` against the rest,
+  ties half; nil without both."
+  [vals waves]
+  (let [pos (keep (fn [[o x]] (when (waves o) x)) vals)
+        neg (keep (fn [[o x]] (when-not (waves o) x)) vals)
+        n (* (count pos) (count neg))]
+    (when (pos? n)
+      (/ (reduce + 0.0 (for [a pos b neg] (cond (> a b) 1.0 (= a b) 0.5 :else 0.0))) n))))
+
+(defn world-main [run]
+  (let [decembers (for [y (range 1980 2023)] (+ 11 (* 12 y)))
+        vs #{"finance/vix" "finance/spread_baa" "finance/curve_10y3m" "commodities/all_index" "finance/credit_gdp"}
+        db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") {:vars vs})
+        at (fn [k f] (into {} (for [o decembers :let [s (db k) x (when s (f s o))] :when x] [o x])))
+        units (set (for [[[u v] _] db :when (= v "finance/credit_gdp")] u))
+        wc (nm/world-credit db units decembers)
+        gdp (kn/read-edition-table "data/raw/vintages/wdi/NY.GDP.PCAP.KD.ZG/editions.tsv")
+        neg-share (fn [o]
+                    (let [e (last (filter #(<= (long (:published %)) (long o)) gdp))]
+                      (when e
+                        (let [xs (keep (fn [[_ s]] (let [ys (filter #(<= % (quot o 12)) (keys s))]
+                                                     (when (seq ys) (get s (apply max ys)))))
+                                       (:rows e))]
+                          (when (seq xs) (/ (double (count (filter neg? xs))) (count xs)))))))
+        gauges {:vix (at ["world" "finance/vix"] #(sk/value %1 %2 {:stale 3}))
+                :baa (at ["USA" "finance/spread_baa"] #(sk/value %1 %2 {:stale 3}))
+                :curve (at ["USA" "finance/curve_10y3m"] #(sk/value %1 %2 {:stale 3}))
+                :commodities12 (at ["world" "commodities/all_index"] #(sk/change %1 %2 12 {:stale 6}))
+                :world-credit3 (into {} (for [o decembers :let [x (get wc o)] :when x] [o x]))
+                :neg-growth-share (into {} (for [o decembers :let [x (neg-share o)] :when x] [o x]))}]
+    (println "Leak-free skill, step 2e (bnm-7yg.8.3.7): world gauges at December origins, wave against quiet origins; outcomes from" run)
+    (doseq [k ["growth_collapse" "market_crash"]
+            :let [ys (into {} (filter #(<= 1980 (quot (second (key %)) 12) 2022) (outcomes run k)))
+                  by (group-by (comp second key) ys)
+                  rate (into {} (for [[o rs] by] [o (/ (double (count (filter val rs))) (count rs))]))
+                  mean (/ (reduce + (vals rate)) (count rate))
+                  w (set (for [[o r] rate :when (>= r (* 1.5 mean))] o))]]
+      (println (format "\n%s: wave origins %s" k (vec (sort (map #(quot % 12) w)))))
+      (doseq [[g xs] gauges
+              :let [fit (into {} (filter #(< (quot (key %) 12) 2003) xs))
+                    test (into {} (filter #(<= 2003 (quot (key %) 12)) xs))
+                    dir (if (some-> (origin-auc fit w) (< 0.5)) -1.0 1.0)
+                    a (origin-auc (update-vals test #(* dir %)) w)
+                    nw (count (filter w (keys test)))]]
+        (println (format "  %-17s %+.0f  AUC 2003-2022 %s (%d wave, %d quiet)%s  at waves: %s" (name g) dir
+                         (if a (format "%.3f" a) "-") nw (- (count test) nw)
+                         (if (some-> a (>= 0.75)) "  MARKS" "")
+                         (str/join " " (for [o (sort w) :let [x (get xs o)] :when x] (format "%d:%.2f" (quot o 12) (double x))))))))
+    (shutdown-agents)))
+
 (defn -main [& [mode run]]
   (case mode
     "banking" (banking-main (or run "t177-avail"))
     "growth-honest" (growth-honest-main (or run "t177-avail"))
     "regimes" (regimes-main (or run "t182-rel"))
+    "world" (world-main (or run "t182-rel"))
     (step1-main (or mode "t177-avail"))))
 
