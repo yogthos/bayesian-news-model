@@ -357,7 +357,8 @@ for this file.
 | t180-d2-bisq | 2026-11-29 | t177-avail on ff3eaea, BIS quarterly series at 4 months (diagnostic patch, uncommitted) | 13 | banking +0.0001; pooled -0.0039 | no (diagnosis) | Leak-free skill step 1c (bnm-7yg.8.3.7) |
 | t181-d3-lag12 | 2026-11-29 | t177-avail on ff3eaea, banking onsets known at 12 months (diagnostic patch, uncommitted) | 13 | banking +0.0147 [+0.0077, +0.0234]: 87% of the A4 loss; the catalogue never published that fast | no (diagnosis) | Leak-free skill step 1c (bnm-7yg.8.3.7) |
 | t182-rel | 2026-11-29 | t177-avail with log GDP per head relative to its edition's median (Maddison's base-year break fixed) | 13 | neutral: pooled log +0.0002, growth +0.0017 (AUC 0.455 to 0.462); not the cause | user's | Leak-free skill step 2c (bnm-7yg.8.3.7) |
-| t183-exposure | 2026-11-29 | t182-rel with GDP per head (and the inputs step 2d A flags) as exposure dimensions | 13 | pending | user's | Leak-free skill step 2d (bnm-7yg.8.3.7) |
+| t183-exposure | 2026-11-29 | t182-rel with GDP per head (and the inputs step 2d A flags) as exposure dimensions | 13 | fail: growth within-origin AUC 0.462 to 0.425, alert cost loss; reverted | user's | Leak-free skill step 2d (bnm-7yg.8.3.7) |
+| t184-quiet | 2026-11-30 | t182-rel with growth's year country node learning only from quiet origins (:quiet-learn) | 13 | pending | user's | Leak-free skill step 2g (bnm-7yg.8.3.7) |
 
 ### Registered and not run
 
