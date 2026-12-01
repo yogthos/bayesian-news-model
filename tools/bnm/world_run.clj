@@ -21,21 +21,8 @@
   Options, each off by default:
   --gauge-std stable (bnm-9fg: the gauges' standardizer reads a flat
   history as no spread, not the cap),
-  --catalogue-through true (Test 7),
   --year-delay n (bnm-pjg.6: the political and economic kinds' year rows
   read n years later; banking's own table is not delayed),
-  --food-outcomes monthly (bnm-56c.30: food price shocks by month from
-  FAOSTAT's monthly food inflation, known at its publication lag, nine
-  months, not the annual catalogues' eighteen),
-  --growth-outcomes quarterly (bnm-56c.37: growth collapses by quarter from
-  quarterly GDP per head, data/derived/gdp-quarterly.csv, against the
-  annual rule's line, known five months after the quarter; only the 103
-  units the quarterly data cover are forecast for the kind, docs/
-  GROWTH-QUARTERLY.md; annual-covered, the annual catalogue at those
-  units, its comparison),
-  --fiscal-outcomes discretionary (t163: fiscal consolidations on the
-  discretionary label, the cyclically adjusted balance up 1.5 points and
-  real spending not up, bnm.economic-events/discretionary-fiscal),
   --clim-prior kinds|k1,k2 (bnm-56c.26: a node with no resolved outcome
   reads the rate the other kinds' nodes at its scale and level have
   resolved, not 0.5; at every kind run, or at the kinds named, t152),
@@ -49,12 +36,6 @@
   --theory-half-life-level k1,k2 (bnm-7yg.6: the named kinds' half-life
   fit takes its level from the full history, the half-life only its
   slopes; each needs --theory-half-life),
-  --fresh-frailty quarter-now (bnm-56c.35, recursive step 4: every kind
-  whose catalogue dates onsets within the year gets bnm.lattice-political/
-  quarter-now, a frailty-only scale, window three months, known three
-  months plus the lag after it; with --set's :frailty {:prior :finer
-  :source :quarter-now} its coarser nodes take their prior from it, the
-  other kinds their own), and
   --leading true (bnm-56c.36: the leading financial and food gauges,
   bnm.lattice-political/leading-sets, read at their availability date),
   --leading-priors true (with it: their coefficient priors from theory,
@@ -77,15 +58,7 @@
   at theory's priors or the node's default ones), --wide-credit true
   (with it: the same and house prices for the countries outside the
   Macrohistory panel, bnm.lattice-banking/wide-credit-values),
-  --next-quarter true (bnm-56c.38, recursive step 4b: the issuing
-  next-quarter scale, window three months from the origin, a leaf no other
-  node reads, at every kind whose catalogue for it is sub-annual; food by
-  month, growth by quarter, the rest on the run's catalogues; with
-  --frailty-gauges its world gauges set its frailty's mean; with
-  --horizon-priors true its own leading priors, docs/LEADING.md \"Priors at
-  the next quarter\", chosen in-sample),
-  --write-reference true (also data/runs/<out>-ref, the forecasts with the
-  reference state's p wherever a state is kept apart), --set '{...}' merged into every spec (:state-from :reference,
+  --set '{...}' merged into every spec (:state-from :reference,
   :evidence-at :issue, :downscale-learn {:var 1.0}, :learn-offsets
   :mixture, :flow-std-from :resolved).
 
@@ -141,66 +114,16 @@
   [{:keys [known]}]
   (or known "r6-at"))
 
-(defn design-for
-  "Trial 41's quarter design for spec `sp`, and with the next-quarter scale
-  the same for it: every flow left out, the offset the year's forecast
-  carried down, pooled with what is known."
-  [sp]
-  (if (some #(= :quarter-next (:name %)) (:scales sp))
-    (-> quarter-design
-        (assoc-in [:without-at :quarter-next] (get-in quarter-design [:without-at :quarter-lead]))
-        (assoc-in [:downscale :quarter-next] {:from :year}))
-    quarter-design))
-
 (defn build-specs
   "{kind spec} for `ks` to month `end`, the quarters' offset pooled with
-  run `known`'s named model. opts (recursive step 2, each off by default):
-  :gauge-std (bnm-9fg), :catalogue-through (Test 7; `cats` should carry
-  it too, `catalogues-through`), :fresh-frailty
-  (a set of kinds given the frailty-only quarter scale, bnm-56c.35)."
+  run `known`'s named model; `opts` are `spec-opts`'."
   ([ks end cats] (build-specs ks end cats "r6-at"))
   ([ks end cats known] (build-specs ks end cats known {}))
   ([ks end cats known opts]
    (into {} (pmap (fn [k]
-                    (let [opts (assoc opts :fresh-frailty (contains? (set (:fresh-frailty opts)) k)
-                                      :next-quarter (contains? (set (:next-quarter opts)) k))]
-                      (when (and (= k lb/kind) (:fresh-frailty opts))
-                        (throw (ex-info "bnm.world-run: banking crises take no fresh frailty scale" {})))
-                      (when (and (= k lb/kind) (:next-quarter opts))
-                        (throw (ex-info "bnm.world-run: banking crises take no next-quarter scale" {})))
-                      (let [sp (if (= k lb/kind) (lb/build end known opts) (lp/build k end known cats start opts))]
-                        [k (merge sp (design-for sp))])))
+                    (let [sp (if (= k lb/kind) (lb/build end known opts) (lp/build k end known cats start opts))]
+                      [k (merge sp quarter-design)]))
                   ks))))
-
-(defn sub-annual?
-  "Whether a catalogue dates its onsets within the year: no month of the
-  year holds more than 45% of them (an annual catalogue puts every onset in
-  its year's first month; banking's, JST's years with a few modern
-  quarters, holds 90% there, conflict onsets' COW years before UCDP 47%).
-  Only such a kind's quarter windows resolve fresher than its year's."
-  [{:keys [onsets]}]
-  (let [ms (map #(mod (long %) 12) (mapcat val onsets))]
-    (and (seq ms) (<= (apply max (vals (frequencies ms))) (* 0.45 (count ms))))))
-
-(defn fresh-kinds
-  "--fresh-frailty quarter-now (bnm-56c.35): the kinds among `ks` whose
-  catalogue (`cats`, after --food-outcomes) is sub-annual."
-  [choice ks cats]
-  (case choice
-    nil #{}
-    "quarter-now" (set (filter #(and (not= % lb/kind) (sub-annual? (cats %))) ks))
-    (throw (ex-info (str "bnm.world-run: --fresh-frailty takes quarter-now, not " choice) {}))))
-
-(defn finer-where-fresh
-  "The specs with a :frailty :prior :finer turned back to :own at a kind
-  that has no frailty-only scale (its catalogue is annual: the quarter
-  windows resolve no fresher than the year's), said once per kind."
-  [specs]
-  (into {} (for [[k sp] specs]
-             [k (if (and (= :finer (get-in sp [:frailty :prior])) (not-any? :frailty-only (:scales sp)))
-                  (do (println "  " k "has no fresh frailty scale: its frailty prior is its own")
-                      (update sp :frailty #(-> % (assoc :prior :own) (dissoc :source :cross))))
-                  sp)])))
 
 (defn cross-kind-prior
   "bnm-56c.26: (fn [scale level]) -> [onsets rows], the outcomes the other
@@ -236,45 +159,15 @@
   [specs at clims]
   (into {} (for [[k sp] specs] [k (cond-> sp (contains? at k) (assoc :clim-prior (cross-kind-prior clims k)))])))
 
-(defn food-outcomes
-  "`cats` under --food-outcomes: monthly, food price shocks by month at the
-  food CPI's publication lag (bnm.economic-events/with-monthly-food,
-  bnm-56c.30); nil, the base's catalogue."
-  [cats db choice]
-  (case choice
-    nil cats
-    "monthly" (ee/with-monthly-food cats db)
-    (throw (ex-info (str "bnm.world-run: --food-outcomes takes monthly, not " choice) {}))))
-
 (defn at-risk
   "`cats` under --at-risk: catalogue, each kind's rows at risk only where
   its catalogue's rule could date an onset (bnm.kinds/with-catalogue-at-risk,
-  bnm-96j; `food` is --food-outcomes, `growth` --growth-outcomes); nil, the
-  base's busy months alone."
-  ([cats db food choice] (at-risk cats db food choice nil))
-  ([cats db food choice growth]
-   (case choice
-     nil cats
-     "catalogue" (kinds/with-catalogue-at-risk cats db food growth)
-     (throw (ex-info (str "bnm.world-run: --at-risk takes catalogue, not " choice) {})))))
-
-(defn growth-outcomes
-  "`cats` under --growth-outcomes: quarterly, growth collapses by quarter
-  (bnm.economic-events/quarterly-growth, bnm-56c.37), dated at the quarter's
-  last month and known five months on, at the units the quarterly data
-  cover only (the kind's lattice is built over its catalogue's units, so
-  the other units drop out of it); annual-covered, the annual catalogue at
-  those units, the base the quarterly one is compared with on the same
-  units; nil, the base's catalogue. `read` gives the quarterly catalogue
-  from `cats`."
-  [cats choice read]
+  bnm-96j); nil, the base's busy months alone."
+  [cats db choice]
   (case choice
     nil cats
-    "quarterly" (ee/with-quarterly-growth cats (read cats))
-    "annual-covered" (let [us (keys (:from (read cats)))]
-                       (update cats "growth_collapse"
-                               (fn [c] (reduce (fn [c' k] (update c' k select-keys us)) c [:onsets :busy :from :through]))))
-    (throw (ex-info (str "bnm.world-run: --growth-outcomes takes quarterly, not " choice) {}))))
+    "catalogue" (kinds/with-catalogue-at-risk cats db)
+    (throw (ex-info (str "bnm.world-run: --at-risk takes catalogue, not " choice) {}))))
 
 (defn sovereign-outcomes
   "`cats` under --sovereign-catalogue (bnm-7yg.8.11 step 2b): gmd, the
@@ -286,23 +179,6 @@
     nil cats
     ("gmd" "boc") (assoc cats "sovereign_default" (read choice))
     (throw (ex-info (str "bnm.world-run: --sovereign-catalogue takes gmd or boc, not " choice) {}))))
-
-(defn fiscal-outcomes
-  "`cats` under --fiscal-outcomes: discretionary, fiscal consolidations on
-  the discretionary label D2 (t163, bnm.economic-events/discretionary-fiscal:
-  the cyclically adjusted balance up 1.5 points, real spending not up) at
-  the current catalogue's units with an output gap; nil, the base's
-  catalogue. `read` gives the D2 catalogue from `cats`."
-  [cats choice read]
-  (case choice
-    nil cats
-    "discretionary" (ee/with-discretionary-fiscal cats (read cats))
-    (throw (ex-info (str "bnm.world-run: --fiscal-outcomes takes discretionary, not " choice) {}))))
-
-(defn catalogues-through
-  "Every catalogue with its uncovered tail unknown (loop audit Test 7)."
-  [cats]
-  (update-vals cats #(assoc % :unknown-past-through true)))
 
 (defn with-sets
   "The specs with --set and --kind-set (`opts`, from the command line):
@@ -316,18 +192,6 @@
                                set-edn (merge-map (read-string set-edn))
                                (get kind-sets k) (merge-map (get kind-sets k))))]
     (into {} (for [[k sp] specs] [k (merge-set k sp)]))))
-
-(defn reference-forecasts
-  "`r`'s forecasts with each p that has a state apart from it (under
-  bnm.lattice's :state-from) replaced by the state's p, the reference's
-  forecast: the information without the weighting (the step-2 diagnosis's
-  Q4)."
-  [r]
-  (update r :forecasts
-          (fn [fs] (mapv (fn [{:keys [scale place origin] :as f}]
-                           (let [e (get-in r [:book [scale place] origin])]
-                             (if (:issued e) (assoc f :p (:p e)) f)))
-                         fs))))
 
 (defn- write-kind [dir kind r]
   (io/make-parents (str dir "/x"))
@@ -349,7 +213,7 @@
   (when-let [fr (:frailty r)]
     (with-open [w (io/writer (str dir "/frailty.tsv"))]
       (doseq [[[scale level] hist] (sort-by key fr)
-              [s {:keys [m v rho sd lsd usd rsd cross] :as e}] hist]
+              [s {:keys [m v rho sd lsd usd rsd] :as e}] hist]
         ;; under :level-sds, the level's sd, state and variance as three more
         ;; columns; under :exposure-sds, the slope's sd and each column's
         ;; loading (comma-separated, empty while no slope is chosen); under
@@ -361,8 +225,6 @@
                        (when rsd (str "\t" rsd "\t" (str/join "," (map #(str %1 "=" %2) (:r-groups e) (or (:rs e) (repeat 0.0))))
                                       ;; with their own persistence, the regional rho
                                       (when-let [q (:rrho e)] (str "\t" q))))
-                       ;; under :prior :finer, the chosen kappa (0: the node's own prior)
-                       (when cross (str "\t" cross))
                        ;; under :gauges (bnm-v1y), beta, its variance and the origin's gauges
                        (when-let [b (:beta e)] (str "\t" (str/join "," b) "\t" (str/join "," (:beta-v e)) "\t" (str/join "," (:g e))))
                        "\n"))))))
@@ -450,13 +312,7 @@
                                    (throw (ex-info "bnm.world-run: --frailty-gauges true needs --set's :frailty" {:kind k})))
                                  (assoc-in sp [:frailty :gauges :year] (vec ns)))
                              sp)]
-                    ;; bnm-56c.38: the next quarter's world gauges that carry a theory prior
-                    (if-let [ns (seq (filter #(and (lp/world-leading %) (get-in sp [:named-prior :quarter-next %]))
-                                             (get-in sp [:gauge-names :quarter-next])))]
-                      (do (when-not (map? (:frailty sp))
-                            (throw (ex-info "bnm.world-run: --frailty-gauges true needs --set's :frailty" {:kind k})))
-                          (assoc-in sp [:frailty :gauges :quarter-next] (vec ns)))
-                      sp))]))))
+                    sp)]))))
 
 (defn banking-spans-choice
   "--banking-spans true (bnm-suj): banking crises busy from onset to end
@@ -846,23 +702,18 @@
     cats))
 
 (defn run-catalogues
-  "The catalogues a run with `opts` fits and scores on: --food-outcomes,
-  --at-risk and --catalogue-through applied to bnm.kinds/catalogues. The
-  forward ledger scores an issue on its own command's."
+  "The catalogues a run with `opts` fits and scores on: --sovereign-catalogue
+  and --at-risk applied to bnm.kinds/catalogues, each at its publication.
+  The forward ledger scores an issue on its own command's."
   [opts]
-  (let [cat-db (when (or (:food-outcomes opts) (:at-risk opts) (:growth-outcomes opts))
+  (let [cat-db (when (:at-risk opts)
                  (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts)))]
-    (cond-> (-> (food-outcomes (kinds/catalogues) cat-db (:food-outcomes opts))
-                ;; bnm-56c.38: the merge of growth-q left this out of run-catalogues
-                (growth-outcomes (:growth-outcomes opts) #(ee/quarterly-growth % cat-db))
+    (cond-> (-> (kinds/catalogues)
                 (sovereign-outcomes (:sovereign-catalogue opts)
                                     #(get (ee/read-catalogues (str "data/derived/sovereign-" % ".csv")
                                                               (str "data/derived/sovereign-" % "-coverage.csv"))
                                           "sovereign_default"))
-                (fiscal-outcomes (:fiscal-outcomes opts)
-                                 #(ee/discretionary-fiscal % (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts))))
-                (at-risk cat-db (:food-outcomes opts) (:at-risk opts) (:growth-outcomes opts)))
-      (= "true" (:catalogue-through opts)) catalogues-through
+                (at-risk cat-db (:at-risk opts)))
       (banking-spans-choice opts) (update lb/kind lb/with-spans (lb/read-spans lb/spans-path))
       ;; every catalogue at its publication (docs/AVAILABILITY.md): the
       ;; release calendars, the WDI editions, banking's editions
@@ -870,62 +721,10 @@
       true with-edition-floors
       true (with-banking-editions (= :allow (backcast-choice opts))))))
 
-(defn fresh-inputs-choice
-  "--fresh-inputs true: the political and economic kinds' year row reads
-  log GDP per head, growth3 and population growth carried past
-  Maddison's release by WDI's growth per head and population growth, each
-  WDI year at its first edition in the WDI Database Archives
-  (bnm.political-gauges/splice, docs/CALIBRATION.md \"Fresh inputs\").
-  Off by default."
-  [opts]
-  (flag-choice opts :fresh-inputs))
-
 (defn- theory-dating
   "The theory tables' dating options from the run's `opts`."
   [opts]
   {:backcast-before (when (= :exclude (backcast-choice opts)) (nm/backcast-before (st/read-variables "data/slow/variables.tsv")))})
-
-(defn next-quarter-choice
-  "--next-quarter true (bnm-56c.38, recursive step 4b): the issuing
-  next-quarter scale, bnm.lattice-political/quarter-next, at every kind
-  whose catalogue for it is sub-annual (`nq-kinds`). It replaces the
-  frailty-only quarter-now, so --fresh-frailty is refused beside it. Off
-  by default."
-  [{:keys [fresh-frailty] :as opts}]
-  (let [on (flag-choice opts :next-quarter)]
-    (when (and on fresh-frailty)
-      (throw (ex-info "bnm.world-run: --next-quarter true replaces --fresh-frailty's quarter-now" {})))
-    on))
-
-(defn horizon-priors-choice
-  "--horizon-priors true (bnm-56c.38): the leading gauges' priors at the
-  next quarter its own (bnm.lattice-political/horizon-priors, docs/LEADING.md
-  \"Priors at the next quarter\", in-sample for the choice). Needs
-  --next-quarter true and --leading-priors true; off by default."
-  [{:keys [next-quarter leading-priors] :as opts}]
-  (let [on (flag-choice opts :horizon-priors)]
-    (when (and on (not (and (= "true" next-quarter) (= "true" leading-priors))))
-      (throw (ex-info "bnm.world-run: --horizon-priors true sets the next quarter's priors: it needs --next-quarter true and --leading-priors true" {})))
-    on))
-
-(defn nq-catalogues
-  "The next-quarter scale's catalogues (recursive step 4b): the run's
-  `cats`, food price shocks by month (`food`, a fn of the catalogues, unless
-  the run's already are, --food-outcomes monthly) and growth collapses by
-  quarter (`growth`, unless --growth-outcomes quarterly), each with its
-  at-risk rule under --at-risk catalogue (`db` for inflation's)."
-  [cats {:keys [food growth at-risk db] fo :food-outcomes go :growth-outcomes}]
-  (let [cs (cond-> cats
-             (and (not= "monthly" fo) (cats "food_price_shock")) (assoc "food_price_shock" (food cats))
-             (and (not= "quarterly" go) (cats "growth_collapse")) (assoc "growth_collapse" (growth cats)))]
-    (bnm.world-run/at-risk cs db "monthly" at-risk "quarterly")))
-
-(defn nq-kinds
-  "The kinds among `ks` given the next-quarter scale: those whose catalogue
-  for it (`nq`) dates onsets within the year (`sub-annual?`), never banking
-  (its lattice is built apart)."
-  [nq ks]
-  (set (filter #(and (not= % lb/kind) (some-> (nq %) sub-annual?)) ks)))
 
 (def always-on
   "Point-in-time switches that are now the only reading (bnm-7yg.8.3.6,
@@ -946,7 +745,10 @@
    :world-gauges :world-once :world-extra :world-gate :seed :strength
    :graph :placebo :ews :states
    :regime :regime-clim
-   :year-decay :year-decay-clock :year-decay-core :year-decay-form :year-decay-net :year-events])
+   :year-decay :year-decay-clock :year-decay-core :year-decay-form :year-decay-net :year-events
+   ;; round 2: outcome and scale variants
+   :food-outcomes :growth-outcomes :fiscal-outcomes :next-quarter :horizon-priors :fresh-frailty
+   :fresh-inputs :catalogue-through :write-reference])
 
 (defn withdrawn-check
   "Refuses the withdrawn options: --aftermath and --aftermath-net (t130,
@@ -1154,16 +956,10 @@
                specs ks)))))
 
 (defn spec-opts
-  "build-specs' options from the run's `opts`, with the fresh frailty kinds
-  (`fresh`) and the next-quarter scale's kinds and catalogues (`nq`,
-  `nq-cats`)."
-  [{:keys [catalogue-through year-delay] :as opts} {:keys [fresh nq nq-cats]}]
+  "build-specs' options from the run's `opts`."
+  [{:keys [year-delay] :as opts}]
   {:gauge-std (some-> (:gauge-std opts) keyword)
-   :catalogue-through (= "true" catalogue-through)
    :year-delay (some-> year-delay parse-long)
-   :fresh-frailty fresh
-   :next-quarter nq :nq-cats nq-cats
-   :horizon-priors (horizon-priors-choice opts)
    :leading (leading-choice opts)
    :leading-priors (= "true" (:leading-priors opts))
    :leading-food2 (leading-food2-choice opts)
@@ -1181,7 +977,6 @@
    :credit-denominator (credit-denominator-choice opts)
    :recession-hold (recession-hold-choice opts)
    :wide-credit (wide-credit-choice opts)
-   :fresh-inputs (fresh-inputs-choice opts)
    :backcast (backcast-choice opts)
    :lead-delay (lead-delay-choice opts)})
 
@@ -1189,11 +984,10 @@
   "The run's specs for kinds `ks` through `end`: build-specs and every
   layer -main applies after it, in order (the last, the year gauge groups).
   Out of -main so one kind's spec can be built and read without a run."
-  [opts ks end cats {:keys [fresh nq nq-cats]}]
+  [opts ks end cats]
   (withdrawn-check opts)
-  (-> (build-specs ks end cats (known-run opts) (spec-opts opts {:fresh fresh :nq nq :nq-cats nq-cats}))
+  (-> (build-specs ks end cats (known-run opts) (spec-opts opts))
     (with-sets {:set (:set opts) :kind-set (:kind-set opts)})
-    finer-where-fresh
     (#(if-let [ks (kind-theory-choice opts)]
         (kt/with-kind-theory % ks (theory-db (kt/vars ks) (theory-dating opts))
                             (kind-theory-add opts) (impute-choice opts) (shapes-choice opts) (raw-prior-choice opts)
@@ -1233,18 +1027,8 @@
         end (or (some-> end parse-long) (+ (* 12 2025) 11))
         cats (run-catalogues opts)
         ks (if kinds (str/split kinds #",") (sort (keys kinds/tiers)))
-        fresh (fresh-kinds (:fresh-frailty opts) ks cats)
-        ;; --next-quarter true (bnm-56c.38): the scale's catalogues and kinds
-        nq-cats (when (next-quarter-choice opts)
-                  (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts))]
-                    (nq-catalogues cats {:food #(get (ee/with-monthly-food % db) "food_price_shock")
-                                         :growth #(ee/quarterly-growth % db)
-                                         :at-risk (:at-risk opts) :db db
-                                         :food-outcomes (:food-outcomes opts) :growth-outcomes (:growth-outcomes opts)})))
-        nq (if nq-cats (nq-kinds nq-cats ks) #{})
-        _ (when (seq nq) (println "  the next-quarter scale at" (str/join "," (sort nq))))
-        _ (println "building" (count ks) "kinds" (if (seq fresh) (str "; the fresh frailty scale at " (str/join "," (sort fresh))) ""))
-        specs0 (pipeline-specs opts ks end cats {:fresh fresh :nq nq :nq-cats nq-cats})
+        _ (println "building" (count ks) "kinds")
+        specs0 (pipeline-specs opts ks end cats)
         ;; each kind's resolved counts by node, as of the month (--clim-prior)
         clims (atom {})
         specs0 (with-clim-prior specs0 (clim-prior-kinds clim-prior ks) clims)
@@ -1284,10 +1068,6 @@
                     :when (and (= :year scale) (= :country level) lp)
                     [g {fl :f q :q}] (sort-by key lp)]
               (.write w (str k "\t" place "\t" origin "\t" (name g) "\t" fl "\t" q "\n")))))
-        ;; --write-reference true: the reference's forecasts as a run of
-        ;; their own, <out>-ref
-        (when (= "true" (:write-reference opts))
-          (doseq [[k r] finished] (write-kind (str dir "-ref/" k) k (reference-forecasts r))))
         (with-open [wr (io/writer (str dir "/principal.tsv"))]
           (doseq [[k r] (sort-by key finished)
                   [[s p] byo] (:book r) :when (and (= s :year) (= 3 (count p)))

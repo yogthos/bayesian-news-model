@@ -101,22 +101,6 @@
 (defn- slog [x] (when x (* (Math/signum (double x)) (Math/log1p (Math/abs (double x))))))
 (defn- by-year [annual v iso] (get-in annual [v iso] {}))
 
-(defn splice
-  "--fresh-inputs: the log series `mad` ({year log-level}) as read through
-  year `pm`, carried on past pm by the year-on-year log changes of
-  `fresh` ({year log-level}, the years known at the origin): growth rates
-  spliced, the level always Maddison's. Returns [read-year {year
-  log-level}]: [pm mad] itself when mad has no value at pm or fresh has
-  nothing after it."
-  [mad pm fresh]
-  (if-not (and (get mad pm) (seq fresh))
-    [pm mad]
-    (loop [k (inc pm) acc (into {} (filter #(<= (key %) pm)) mad)]
-      (let [a (get fresh k) b (get fresh (dec k))]
-        (if (and a b)
-          (recur (inc k) (assoc acc k (+ (get acc (dec k)) (- a b))))
-          (if (= k (inc pm)) [pm mad] [(dec k) acc]))))))
-
 (def ^:private median-log
   "The median of the logs of `rows`' ({unit {year level}}) positive values
   for year `y`, nil without any."
@@ -148,12 +132,9 @@
   (nothing with :backcast :exclude). Urban growth is
   NMC's five-year log change as published, else WDI's share's. GDP per
   head is read against the median over countries of the same edition and
-  year (:rel-gdppc), since editions change base year. :fresh
-  ((fresh iso var) -> {year log-level} known at the origin; --fresh-inputs):
-  log GDP per head, growth3 and population growth carried past Maddison's
-  read year by WDI's growth per head and population growth (`splice`)."
+  year (:rel-gdppc), since editions change base year."
   ([annual wdi iso y] (year-row annual wdi iso y {}))
-  ([annual wdi iso y {:keys [releases origin-year fresh vintages backcast]}]
+  ([annual wdi iso y {:keys [releases origin-year vintages backcast]}]
   (let [releases (or releases @release-table)
         p (dec y)
         origin (+ 11 (* 12 (or origin-year (inc y))))
@@ -177,12 +158,10 @@
                   (some #(when (= v (:vintage %)) (:rows %)) (get vintages "mad_gdppc")))
                 (get annual "mad_gdppc"))
         pop (update-vals (vy "mad_pop") lg)
-        ;; --fresh-inputs: each carried on by WDI past Maddison's read year
-        [pg gdppc] (if fresh (splice gdppc pm (fresh iso "economy/gdp_per_capita")) [pm gdppc])
-        [pp pop] (if fresh (splice pop pm (fresh iso "people/population")) [pm pop])
+        pg pm pp pm
         ;; log GDP per head less the median over countries of the same source
         ;; and year (bnm-7yg.8.3.7): editions change base year, the median's
-        ;; ratio does not (with --fresh-inputs, the median of Maddison's read year)
+        ;; ratio does not
         rel (fn [y y0] (when-let [x (get gdppc y)]
                          (when-let [m (median-log cross y0)] (- x m))))
         tpop (vy "nmc_tpop") upop (vy "nmc_upop")

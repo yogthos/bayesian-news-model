@@ -144,12 +144,10 @@
                        busy spans))))
 
 (defn run-catalogue
-  "The catalogue `cat` as a run reads it: :catalogue-through, its uncovered
-  tail unknown (loop audit Test 7); :banking-spans, a `read-spans` map,
-  each crisis busy to its end (bnm-suj)."
-  [cat {:keys [catalogue-through banking-spans]}]
+  "The catalogue `cat` as a run reads it: :banking-spans, a `read-spans`
+  map, each crisis busy to its end (bnm-suj)."
+  [cat {:keys [banking-spans]}]
   (cond-> cat
-    catalogue-through (assoc :unknown-past-through true)
     banking-spans (with-spans banking-spans)))
 
 (defn possible-onset?
@@ -282,15 +280,11 @@
 (defn- history
   "The own-history inputs at origin t from onsets known by then (known-month):
   log years since the last, and the counts in the last 10 and 30 years; nil
-  when the catalogue does not reach t less its publication lag (:through,
-  loop audit Test 7, under the catalogue's :unknown-past-through, which a
-  base that predates it leaves off): its uncovered tail is unknown, not calm."
-  [{:keys [from through unknown-past-through] :as cat} unit t]
-  (let [k (- t (get cat :known-lag known-lag))
-        known (known-onsets cat unit t)
+  before the catalogue covers the unit."
+  [{:keys [from] :as cat} unit t]
+  (let [known (known-onsets cat unit t)
         last-m (last known)]
-    (when (and (from unit) (<= (from unit) t)
-               (or (not unknown-past-through) (nil? (get through unit)) (<= k (get through unit))))
+    (when (and (from unit) (<= (from unit) t))
       [(if last-m (Math/log (+ 1.0 (/ (- t last-m) 12.0))) (Math/log (+ 1.0 (/ (- t (from unit)) 12.0))))
        (double (count (filter #(> % (- t 120)) known)))
        (double (count (filter #(> % (- t 360)) known)))])))
@@ -1229,8 +1223,7 @@
 
 (defn build
   "The banking lattice's spec to month `end`, from the data on disk, with
-  `known-run`'s named forecasts as what is known. opts :catalogue-through,
-  the catalogue's uncovered tail unknown (loop audit Test 7); :gauge-std
+  `known-run`'s named forecasts as what is known. opts :gauge-std
   :stable, the gauges' standardizer without its flat-history cap (bnm-9fg);
   :dated-credit, the credit-family inputs from the BIS from the December
   2003 origin (bnm-9vm option A, `dated-from`); :banking-gauges :theory or
@@ -1242,7 +1235,7 @@
   end (`spans-path`, bnm-suj); :backcast :exclude (--backcast exclude). Every input
   as published at each origin (docs/AVAILABILITY.md)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [catalogue-through gauge-std dated-credit banking-gauges wide-credit banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans backcast]}]
+  ([end known-run {:keys [gauge-std dated-credit banking-gauges wide-credit banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans backcast]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         ;; --backcast exclude: series.tsv's later compilations no earlier than public
         sopts (fn [extra] (cond-> extra (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
@@ -1263,8 +1256,7 @@
         dated (when dated-credit (dated-credit-inputs db jst-rows win (when (= :bank splice-credit) (read-bank-credit)) gdp))
         jst (into {} (for [r (mh/build jst-rows (mh/read-intensity nil) (mh/read-regimes) (mh/read-credit-gap) dated (when win {:stretch win}))]
                        [[(:iso r) (:year r)] r]))
-        cat (-> (run-catalogue (catalogue jst-rows) {:catalogue-through catalogue-through
-                                                     :banking-spans (when banking-spans (read-spans spans-path))})
+        cat (-> (run-catalogue (catalogue jst-rows) {:banking-spans (when banking-spans (read-spans spans-path))})
                 ;; known onsets as the catalogue's editions listed them (bnm-7yg.8.3.6)
                 (with-editions (banking-editions jst-rows) (not= :exclude backcast)))
         units (set (filter #(first (geo/parents %)) (keys (:onsets cat))))

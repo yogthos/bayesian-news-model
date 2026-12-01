@@ -132,7 +132,6 @@
              :from {"IRL" 0} :through {"IRL" (* 12 2030)}}
         spans {"IRL" [[irl08 (+ (* 12 2013) 11)]]}]
     (is (= cat (lb/run-catalogue cat {})))
-    (is (true? (:unknown-past-through (lb/run-catalogue cat {:catalogue-through true}))))
     (is (= (lb/with-spans cat spans) (lb/run-catalogue cat {:banking-spans spans})))))
 
 (deftest pit-3-the-extended-pwt-profit-rate-waits-for-the-pwt-it-is-built-from

@@ -9,7 +9,6 @@
             [bnm.store-test]
             [bnm.slow-test]
             [bnm.stocks-test]
-            [bnm.catalogue-through-test]
             [bnm.release-calendar-test]
             [bnm.clim-prior-test]
             [bnm.recalibrate-intercept-test]
@@ -158,7 +157,6 @@
             [bnm.fast-score-test]
             [bnm.episodes-test]
             [bnm.aftermath-test]
-            [bnm.nq-score-test]
             [bnm.year-gauges-test]
             [clojure.java.io :as io]
             [clojure.string :as str]))
@@ -172,7 +170,6 @@
     bnm.store-test
     bnm.slow-test
     bnm.stocks-test
-    bnm.catalogue-through-test
     bnm.release-calendar-test
     bnm.clim-prior-test
     bnm.recalibrate-intercept-test
@@ -321,7 +318,6 @@
     bnm.table-test
     bnm.world-run-choice-test
     bnm.aftermath-test
-    bnm.nq-score-test
     bnm.year-gauges-test])
 
 (defn unlisted

@@ -8,7 +8,7 @@
 
 (deftest flags
   (doseq [[f k] [[wr/dated-credit-choice :dated-credit]
-                 [wr/fresh-inputs-choice :fresh-inputs] [wr/banking-spans-choice :banking-spans]]]
+                 [wr/banking-spans-choice :banking-spans]]]
     (is (false? (f {})))
     (is (false? (f {k "false"})))
     (is (false? (f {k false})) "a false value is absent")
@@ -24,11 +24,7 @@
          (refusal wr/leading-food2-choice {:leading-food2 "x"})) "the value is checked first")
   (is (= ["bnm.world-run: --leading-food2 true adds to --leading true's gauges" {}]
          (refusal wr/leading-food2-choice {:leading-food2 "true"})))
-  (is (true? (wr/frailty-gauges-choice {:frailty-gauges "true" :leading "true" :leading-priors "true"})))
-  (is (= ["bnm.world-run: --next-quarter true replaces --fresh-frailty's quarter-now" {}]
-         (refusal wr/next-quarter-choice {:next-quarter "true" :fresh-frailty "quarter-now"})))
-  (is (false? (wr/next-quarter-choice {:next-quarter "false" :fresh-frailty "quarter-now"})))
-  (is (some? (refusal wr/horizon-priors-choice {:horizon-priors "true" :next-quarter "true"}))))
+  (is (true? (wr/frailty-gauges-choice {:frailty-gauges "true" :leading "true" :leading-priors "true"}))))
 
 (deftest enums
   (is (= :bank (wr/wide-credit-choice {:wide-credit "bank" :dated-credit "true"})))
@@ -48,9 +44,8 @@
 (deftest banking-spans-reach-the-spec-options
   ;; t127: the flag changed only run-catalogues' cats, which banking's
   ;; lattice never reads (lb/build makes its own); it must reach build-specs
-  (is (true? (:banking-spans (wr/spec-opts {:banking-spans "true"} {}))))
-  (is (not (:banking-spans (wr/spec-opts {} {}))))
-  (is (= #{"coup"} (:fresh-frailty (wr/spec-opts {} {:fresh #{"coup"}})))))
+  (is (true? (:banking-spans (wr/spec-opts {:banking-spans "true"}))))
+  (is (not (:banking-spans (wr/spec-opts {})))))
 
 (deftest the-fitted-aftermath-layers-are-withdrawn
   ;; t133: --aftermath and --aftermath-net read onsets before their
@@ -197,7 +192,10 @@
    :world-gauges :world-once :world-extra :world-gate :seed :strength
    :graph :placebo :ews :states
    :regime :regime-clim
-   :year-decay :year-decay-clock :year-decay-core :year-decay-form :year-decay-net :year-events])
+   :year-decay :year-decay-clock :year-decay-core :year-decay-form :year-decay-net :year-events
+   ;; round 2
+   :food-outcomes :growth-outcomes :fiscal-outcomes :next-quarter :horizon-priors :fresh-frailty
+   :fresh-inputs :catalogue-through :write-reference])
 
 (deftest the-streamlined-options-are-withdrawn
   (is (= (set removed) (set wr/streamlined)))

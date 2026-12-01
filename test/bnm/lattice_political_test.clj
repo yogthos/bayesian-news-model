@@ -31,22 +31,6 @@
     (is (= 2010 (bnm.known/published (:releases o) "maddison" "USA" dec2014)))
     (is (= 1985 (bnm.known/read-year (:releases o) "nmc" "USA" (+ 11 (* 12 2000)) 1999)))))
 
-(deftest fresh-inputs-the-year-row-reads-wdi-as-published-at-the-origin
-  ;; --fresh-inputs: the year row's WDI growth per head and population, by
-  ;; data year, as known at the origin (each value at its first edition)
-  (let [dec2008 (+ 11 (* 12 2008))
-        s (sk/series (for [y (range 2000 2009)]
-                       ;; 2007 first in April 2009's edition, the rest at nine months
-                       [(+ 11 (* 12 y)) (if (= y 2007) (+ 3 (* 12 2009)) (+ 8 (* 12 (inc y)))) (double y)]))
-        fdb {["AAA" "economy/gdp_per_capita"] s}
-        fresh (:fresh (lp/year-row-opts dec2008 fdb nil))]
-    (is (nil? (:fresh (lp/year-row-opts dec2008))))
-    (is (= (into {} (for [y (range 2000 2007)] [y (double y)])) (fresh "AAA" "economy/gdp_per_capita"))
-        "2007 not yet published at December 2008, nor 2008")
-    (is (= 2007.0 (get ((:fresh (lp/year-row-opts (+ 3 (* 12 2009)) fdb nil)) "AAA" "economy/gdp_per_capita") 2007)))
-    (is (empty? (fresh "BBB" "economy/gdp_per_capita")))))
-
-
 (deftest bnm-x6o-each-slow-series-is-read-at-its-own-publication-lag
   ;; WDI's tertiary enrolment comes out 21 months after its year, so at a
   ;; December origin its newest value is 24 months old and {:stale 18}
@@ -158,46 +142,16 @@
     (is (< 1.5 (first (hist (m 1988 12) [2.0])) 2.5) "from 1983, 23 quarter ends by 1988")))
 
 
-(deftest bnm-56c-38-the-next-quarter-scale
-  (is (= {:name :quarter-next :per 3 :offset 0 :horizon 3 :discount 0.995 :leaf true} lp/quarter-next))
-  (testing "first, before the quarter-lead; refused beside the frailty-only quarter"
-    (is (= [:quarter-next :quarter-lead :quarter-w2 :year] (mapv :name (lp/scales-of "x" 1960 {:next-quarter true}))))
-    (is (= [:quarter-lead :quarter-w2 :year] (mapv :name (lp/scales-of "x" 1960 {}))))
-    (is (thrown? Exception (lp/scales-of "x" 1960 {:next-quarter true :fresh-frailty true}))))
-  (testing "what is known for it: named's w1 (t, t+12] carried to (t, t+3] under a constant hazard, any member"
-    (let [known {["w1" "AAA" 10] 0.2 ["w1" "BBB" 10] 0.1 ["lead" "AAA" 10] 0.5}
-          q (fn [p] (- 1.0 (Math/pow (- 1.0 p) 0.25)))
+(deftest what-is-known-and-the-target-by-scale
+  (testing "what is known: named's window for the quarter-lead, any member; nothing at the year"
+    (let [known {["w1" "AAA" 10] 0.2 ["lead" "AAA" 10] 0.5}
           lo (fn [p] (Math/log (/ p (- 1.0 p))))]
-      (is (< (Math/abs (- (lo (q 0.2)) (lp/known-log-odds known :quarter-next ["AAA"] 32))) 1e-9))
-      (is (< (Math/abs (- (lo (- 1.0 (* (- 1.0 (q 0.2)) (- 1.0 (q 0.1))))) (lp/known-log-odds known :quarter-next ["AAA" "BBB"] 32))) 1e-9))
-      (is (< (Math/abs (- (lo 0.5) (lp/known-log-odds known :quarter-lead ["AAA"] 32))) 1e-9) "the quarter-lead as before")
+      (is (< (Math/abs (- (lo 0.5) (lp/known-log-odds known :quarter-lead ["AAA"] 32))) 1e-9))
       (is (nil? (lp/known-log-odds known :year ["AAA"] 32)))))
-  (testing "its target from its own catalogue, known at the window's end plus that catalogue's lag"
+  (testing "the target, known at the window's end plus the catalogue's lag"
     (let [cat {:onsets {"AAA" (sorted-set 105)} :busy {} :from {"AAA" 0} :through {"AAA" 1000} :known-lag 18}
-          nq {:onsets {"AAA" (sorted-set 102)} :busy {} :from {"AAA" 0} :through {"AAA" 1000} :known-lag 9}
-          target (lp/target-fn (lp/scales-of "x" 1960 {:next-quarter true}) cat nq (fn [p] [p]))]
-      (is (= {:y true :known-at 112} (target :quarter-next "AAA" 100)))
-      (is (= {:y false :known-at 117} (target :quarter-next "AAA" 105)) "the run's catalogue's 105 is not the scale's")
+          target (lp/target-fn (lp/scales-for "x" 1960) cat (fn [p] [p]))]
       (is (= {:y true :known-at (+ 112 18)} (target :quarter-lead "AAA" 100))))))
-
-(deftest bnm-56c-38-horizon-priors-at-the-next-quarter
-  ;; docs/LEADING.md "Priors at the next quarter" (in-sample for the choice):
-  ;; only the next-quarter scale reads them, only under :horizon
-  (is (= {"market_crash" {:us-curve [0.0 0.0625] :baa12 [0.5 0.0625] :vix12 [0.4 0.0625]}
-          "growth_collapse" {:us-curve [0.0 0.0625] :baa12 [0.4 0.0625] :vix12 [0.5 0.0625]}
-          "food_price_shock" {:world-food12 [0.2 0.0625] :food12-x-imports [0.35 0.0625]}}
-         lp/horizon-priors))
-  (let [names [:credit3 :us-curve :baa12 :vix12]]
-    (is (= {:us-curve [0.0 0.0625] :baa12 [0.5 0.0625] :vix12 [0.4 0.0625]}
-           (lp/named-prior-for "market_crash" :quarter-next names {:horizon true})))
-    (is (= (lp/named-prior-at "market_crash" names) (lp/named-prior-for "market_crash" :quarter-next names {}))
-        "off: the year's priors")
-    (is (= (lp/named-prior-at "market_crash" names) (lp/named-prior-for "market_crash" :quarter-lead names {:horizon true}))
-        "other scales keep the year's")
-    (is (= (lp/named-prior-at "market_crash" names) (lp/named-prior-for "market_crash" :year names {:horizon true}))))
-  (is (= {:world-food12 [0.2 0.0625] :food12-x-imports [0.35 0.0625]}
-         (lp/named-prior-for "food_price_shock" :quarter-next [:food-inflation :world-food12 :food12-x-imports] {:horizon true})))
-  (is (nil? (lp/named-prior-for "coup" :quarter-next [:world-food12] {:horizon true}))))
 
 (deftest pit-5-year-row-opts-take-strict-releases
   (let [t (+ 11 (* 12 1990))]
@@ -221,7 +175,7 @@
 (deftest year-row-opts-carry-the-editions
   (let [t (+ 11 (* 12 2000))]
     (is (nil? (:vintages (lp/year-row-opts t))))
-    (is (= {"mad_gdppc" []} (:vintages (lp/year-row-opts t nil {"mad_gdppc" []}))))))
+    (is (= {"mad_gdppc" []} (:vintages (lp/year-row-opts t {"mad_gdppc" []}))))))
 
 (deftest the-political-editions-build-from-the-vintage-store
   (if-not (and (.exists (java.io.File. "data/raw/vintages/MANIFEST.tsv")) (.exists (java.io.File. "data/derived/political-annual.csv")))

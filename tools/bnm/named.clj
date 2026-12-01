@@ -127,32 +127,6 @@
                    (if (= "1" cens) acc (assoc-in acc [[iso code] (parse-long y)] (st/month-of (str m "-01"))))))
                {} (rest (line-seq r)))))))
 
-(def first-published-path
-  "--fresh-inputs: when each country's year of WDI's growth per head and
-  population was first published, from the WDI Database Archives
-  (scripts/wdi-first-published.py)."
-  "data/derived/wdi-first-published.tsv")
-
-(defn read-first-published
-  "{[iso var] {period month}} from `first-published-path`'s table (iso,
-  var, year, YYYY-MM): an annual value's period is its year's December.
-  The table filled each edition's older years by rule; where the archives
-  show a country-year's first edition (`read-wdi-archive`: growth per head
-  and population growth) that month replaces it."
-  ([] (let [t (read-first-published first-published-path)
-            arch (read-wdi-archive)]
-        (reduce (fn [acc [[iso code] ys]]
-                  (if-let [v ({"NY.GDP.PCAP.KD.ZG" "economy/gdp_per_capita" "SP.POP.GROW" "people/population"} code)]
-                    (reduce (fn [a [y m]] (assoc-in a [[iso v] (+ 11 (* 12 y))] m)) acc ys)
-                    acc))
-                t arch)))
-  ([path]
-   (with-open [r (io/reader path)]
-     (reduce (fn [acc l]
-               (let [[iso v y m] (str/split l #"\t")]
-                 (assoc-in acc [[iso v] (+ 11 (* 12 (parse-long y)))] (st/month-of (str m "-01")))))
-             {} (rest (line-seq r))))))
-
 (defn read-wdi-editions
   "{year month}: the month of the first archived WDI edition holding each
   data year (resources/bnm/wdi-editions.tsv, scripts/wdi-first-published.py)."
@@ -245,10 +219,9 @@
   (`read-wdi-editions`; the country's own first edition where the
   archives show it, `read-wdi-archive`), the BIS's quarterly series `bis-quarterly-lag`
   months on, IRR's years at the first release holding them; with
-  :first-published, those values no earlier than listed; with
   :backcast-before, those variables no earlier than their source was
   public."
-  [variables {:keys [first-published backcast-before]}]
+  [variables {:keys [backcast-before]}]
   (let [names (fn [pred] (set (map :name (filter pred variables))))
         wdi (wdi-series variables)
         eds (read-wdi-editions)
@@ -272,8 +245,7 @@
              (fn [[_ v] p a] (at-least a (when (bis v) (+ p bis-quarterly-lag))))
              ;; IRR's year at the first release holding it; in none, never
              (fn [[_ v] p a] (if (irr v) (some->> (rel/first-release rels "irr" (quot p 12)) (at-least a)) a))]
-      (seq backcast-before) (conj (fn [[_ v] _ a] (at-least a (get backcast-before v))))
-      first-published (conj (fn [k p a] (at-least a (get-in first-published [k p])))))))
+      (seq backcast-before) (conj (fn [[_ v] _ a] (at-least a (get backcast-before v)))))))
 
 (defn backcast-before
   "{var month}: each variable of `variables` whose source is held only as
@@ -308,9 +280,7 @@
   "{[unit var] series} for `vars`, values transformed as data/slow/variables.tsv says.
   Each value is dated by `availability-rules` and, for the sources in
   resources/bnm/ragged.edn, at its unit's own lag (bnm.known/ragged-available).
-  opts: :first-published {[unit var] {period month}}, each value listed
-  there available no earlier than that month (`read-first-published`, the
-  WDI Database Archives; --fresh-inputs); :backcast-before {var month}
+  opts: :backcast-before {var month}
   (--backcast exclude); :vars, the variables to read in place of `vars`,
   none of them `not-real-time` unless :vintage names its vintage."
   ([series-path variables] (load-series series-path variables {}))

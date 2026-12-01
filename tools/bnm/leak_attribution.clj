@@ -92,7 +92,7 @@
         annual (merge (pg/read-annual) (lb/read-annual) (pg/read-annual "data/derived/fiscal.csv"))
         pv (lp/political-vintages annual)
         ix (zipmap pg/year-names (range))
-        row (fn [[u t] vintages] (pg/year-row annual wdi u (lp/year-row-year t nil) (lp/year-row-opts t nil vintages)))
+        row (fn [[u t] vintages] (pg/year-row annual wdi u (lp/year-row-year t nil) (lp/year-row-opts t vintages)))
         rev (into {} (for [k ks] [k (row k nil)]))
         pub (into {} (for [k ks] [k (row k pv)]))
         col (fn [rows n] (into {} (for [[k r] rows :let [x (nth r (ix n))] :when x] [k x])))

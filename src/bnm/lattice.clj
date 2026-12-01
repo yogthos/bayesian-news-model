@@ -265,33 +265,12 @@
   (into (set (:without spec)) (get-in spec [:without-at scale])))
 
 
-(defn frailty-only?
-  "Whether `scale` is a :frailty-only scale of `spec` (recursive step 4,
-  bnm-56c.35): its nodes filter the frailty and issue nothing."
-  [spec scale]
-  (boolean (some #(and (= scale (:name %)) (:frailty-only %)) (:scales spec))))
-
-(defn leaf?
-  "Whether `scale` is a :leaf scale of `spec` (recursive step 4b,
-  bnm-56c.38): its nodes issue as any other, and no other node reads them."
-  [spec scale]
-  (boolean (some #(and (= scale (:name %)) (:leaf %)) (:scales spec))))
-
 (defn- layout
-  "The input layout of a node: {:width n :groups {group [index...]} :order}.
-  A :frailty-only node reads the intercept alone: its base model is what
-  its frailty is filtered against."
+  "The input layout of a node: {:width n :groups {group [index...]} :order}."
   [spec scale level-ix]
-  (if (frailty-only? spec scale)
-    {:width 1 :finer [] :coarser [] :strain-ix nil :order [:base] :groups {:base []} :parts {} :pool [] :nested #{}}
   (let [b (sh/base spec)
-        ;; a :leaf scale (recursive step 4b) is in no other node's layout (not
-        ;; in the base); it reads the base's scales coarser than it, none finer
-        leaf? (leaf? spec scale)
-        finer (if leaf? [] (sh/finer b scale))
-        coarser (if leaf?
-                  (vec (filter (set (:scales b)) (rest (drop-while #(not= % scale) (map :name (:scales spec))))))
-                  (sh/coarser b scale))
+        finer (sh/finer b scale)
+        coarser (sh/coarser b scale)
         kids? (pos? level-ix)
         n-anc (- (count (:levels spec)) level-ix 1)
         gw (get-in spec [:gauge-width scale] 0)
@@ -346,7 +325,7 @@
      :parts (or rel-groups {})
      ;; the learned pool weight's input, read by every model (:downscale-learn)
      :pool (vec (spans :pool))
-     :nested (if nest? (set (keys rel-groups)) #{})})))
+     :nested (if nest? (set (keys rel-groups)) #{})}))
 
 (defn layout-of
   "The input layout of the node at `scale` and level index `level-ix`:
@@ -836,7 +815,7 @@
    :level-sds [0.0] :level-penalty 2.0 :exposure-sds [0.0] :exposure-penalty 2.0
    :regional-sds [0.0] :regional-penalty 2.0 :regional-levels [:region] :regional-rhos nil
    :start :tie
-   :cross [0.0 0.5 1.0 1.5] :gauges-from :all})
+   :gauges-from :all})
 
 (def frailty-wide-sds
   "The grid :sds :wide names (bnm-02u, docs/RECURSIVE.md step 3b): the
@@ -879,13 +858,6 @@
   prior predictive, its candidates weighted by exp(-price) and matched in
   mean and variance (each state's variance the weighted mean of theirs).
   It goes with :prior :own.
-  :prior :finer with :source, a scale of the spec (bnm-56c.35, recursive
-  step 4): every node at a scale coarser than the source issues with kappa
-  times the source scale's state at its level (filtered before the node
-  issues, from rows known by t, run forward at the source's own period),
-  kappa chosen from :cross ([0.0 0.5 1.0 1.5]) with the rest of the grid,
-  a non-zero one paying :penalty; kappa 0 is the node's own prior, so
-  :cross [0.0] is :prior :own. The source and finer scales use their own.
   :gauges {scale [name ...]} (bnm-v1y, recursive step 5a): at that scale
   the named world gauges (of the scale's :gauge-names, each with its
   theory prior in :named-prior) leave every model and set the shock's
@@ -910,7 +882,7 @@
       (throw (ex-info "bnm.lattice: :frailty takes a map of :rhos :sds :from :prior" {:frailty f})))
     (when-let [bad (seq (remove #{:rhos :sds :from :prior :penalty :level-sds :level-penalty :exposure-sds :exposure-penalty
                                   :regional-sds :regional-penalty :regional-levels :regional-rhos :start
-                                  :source :cross :gauges :gauges-from :centre} (keys f)))]
+                                  :gauges :gauges-from :centre} (keys f)))]
       (throw (ex-info (str "bnm.lattice: :frailty names no option " (vec bad)) {:frailty f})))
     (when-not (contains? #{nil :odds :rate} (:centre f))
       (throw (ex-info "bnm.lattice: :frailty :centre takes :odds or :rate" {:centre (:centre f)})))
@@ -918,7 +890,7 @@
       (throw (ex-info "bnm.lattice: :frailty :sds takes sds of at least 0, or :wide" {:sds (:sds f)})))
     (let [c (cond-> (merge frailty-defaults f) (= :wide (:sds f)) (assoc :sds frailty-wide-sds))
           {:keys [rhos sds from prior penalty level-sds level-penalty exposure-sds exposure-penalty
-                  regional-sds regional-penalty regional-levels regional-rhos start source cross]} c
+                  regional-sds regional-penalty regional-levels regional-rhos start]} c
           nums? (fn [xs ok?] (and (sequential? xs) (seq xs) (every? #(and (number? %) (ok? (double %))) xs)))]
       (when-not (nums? rhos #(and (<= 0.0 %) (< % 1.0)))
         (throw (ex-info "bnm.lattice: :frailty :rhos takes persistences in [0, 1)" {:rhos rhos})))
@@ -928,21 +900,8 @@
         (throw (ex-info "bnm.lattice: :frailty :from names a model's group" {:from from})))
       (when-not (and (number? penalty) (<= 0.0 (double penalty)))
         (throw (ex-info "bnm.lattice: :frailty :penalty takes nats of at least 0" {:penalty penalty})))
-      (when-not (#{:own :parent :finer} prior)
-        (throw (ex-info "bnm.lattice: :frailty :prior takes :own, :parent or :finer" {:prior prior})))
-      (when (and source (not= :finer prior))
-        (throw (ex-info "bnm.lattice: :frailty :source goes with :prior :finer" {:source source})))
-      (when (= :finer prior)
-        (let [names (mapv :name (:scales spec))
-              ix (.indexOf ^java.util.List names source)]
-          (when-not (and (keyword? source) (<= 0 ix) (< ix (dec (count names))))
-            (throw (ex-info "bnm.lattice: :frailty :prior :finer takes a :source scale finer than another of the spec's" {:source source :scales names})))
-          (when-not (nums? cross #(<= 0.0 %))
-            (throw (ex-info "bnm.lattice: :frailty :cross takes coefficients of at least 0" {:cross cross})))
-          (when (or (some pos? (map double level-sds)) (some pos? (map double exposure-sds))
-                    (some pos? (map double regional-sds)))
-            (throw (ex-info "bnm.lattice: :frailty :prior :finer takes no level, slope or regional states"
-                            {:level-sds level-sds :exposure-sds exposure-sds :regional-sds regional-sds})))))
+      (when-not (#{:own :parent} prior)
+        (throw (ex-info "bnm.lattice: :frailty :prior takes :own or :parent" {:prior prior})))
       (when-not (nums? level-sds #(<= 0.0 %))
         (throw (ex-info "bnm.lattice: :frailty :level-sds takes sds of at least 0" {:level-sds level-sds})))
       (when-not (and (number? level-penalty) (<= 0.0 (double level-penalty)))
@@ -992,8 +951,7 @@
                :exposure? exposure?
                :regional? regional?
                :width (when exposure? (long (:exposure-width spec)))
-               :grid (vec (concat
-                           (for [rr (sort (distinct (map double regional-sds)))
+               :grid (vec (for [rr (sort (distinct (map double regional-sds)))
                                  ;; a regional candidate at each of its own persistences
                                  rq (if (and (pos? rr) rrhos) rrhos [nil])
                                  u (sort (distinct (map double exposure-sds)))
@@ -1003,14 +961,7 @@
                                (pos? l) (-> (assoc :lsd l) (update :price + (double level-penalty)))
                                (pos? u) (-> (assoc :usd u) (update :price + (double exposure-penalty)))
                                (pos? rr) (-> (assoc :rsd rr) (update :price + (double regional-penalty)))
-                               rq (assoc :rrho rq)))
-                           ;; :prior :finer: the source's state times kappa, after the
-                           ;; node's own candidates (kappa 0) so a tie keeps its own;
-                           ;; its own persistence unused, rho 0
-                           (when (= :finer prior)
-                             (for [k (sort (distinct (map double cross))) :when (pos? k)
-                                   s (sort (distinct (map double sds)))]
-                               {:rho 0.0 :sd s :cross k :price (double penalty)})))))))))
+                               rq (assoc :rrho rq)))))))))
 
 (defn frailty-gauges
   "The world gauges that set the frailty's mean at `scale` (bnm-v1y,
@@ -1221,16 +1172,13 @@
 
 (defn- frailty-fresh
   "A node's frailty before its first resolved origin: one filter per
-  grid point at its stationary prior, scored 0. Without `cross?` (a node
-  that takes no finer source) the :prior :finer candidates are left out.
-  With `gp` (`frailty-gauges`, bnm-v1y) each candidate carries beta, the
+  grid point at its stationary prior, scored 0. With `gp` (`frailty-gauges`, bnm-v1y) each candidate carries beta, the
   gauges' loadings, at their theory prior (:b0 :bv), and those with an sd
   of 0 are left out. Under regional states (`frailty-node`'s :ng groups)
   a candidate with :rsd carries one r_g per group."
-  ([cfg] (frailty-fresh cfg false nil))
-  ([cfg cross?] (frailty-fresh cfg cross? nil))
-  ([{:keys [grid width ng]} cross? gp]
-  (let [grid (cond->> (if cross? grid (vec (remove :cross grid)))
+  ([cfg] (frailty-fresh cfg nil))
+  ([{:keys [grid width ng]} gp]
+  (let [grid (cond->> grid
                gp (filterv #(pos? (double (:sd %)))))]
   {:cands (mapv (fn [{:keys [sd lsd usd rsd] :as g}]
                   (cond
@@ -1523,8 +1471,6 @@
               (assoc fr :cands cands
                      :filtered (assoc (:filtered fr) s (cond-> (assoc (select-keys pick [:m :v :rho :sd])
                                                                  :scores (mapv :score cands))
-                                                         ;; :prior :finer: the chosen kappa (0, the node's own)
-                                                         (= :finer prior) (assoc :cross (double (:cross pick 0.0)))
                                                          level? (assoc :lsd (double (:lsd pick 0.0))
                                                                        :level (double (:lm pick 0.0))
                                                                        :level-v (double (:lv pick 0.0)))
@@ -1572,28 +1518,14 @@
   its state less half its stationary variance (mean one in the rate, as
   augur.hier/states), and its variance. Under :prior :parent,
   rho times the coarser level's state at this scale (filtered before the
-  node issues), else the node's own run forward. Under :prior :finer
-  (`finer` {:src the source node's frailty :src-per its months a period}),
-  a candidate with kappa (:cross) issues with kappa times the source's
-  chosen state run forward to t at the source's own period, less half the
-  stationary variance S = max(sd^2, kappa^2 sd_src^2), its variance kappa^2
-  v_src plus S less kappa^2 sd_src^2 (the year's shock is kappa times the
-  source's plus a part of its own); a candidate without kappa issues with
-  the node's own."
-  ([cfg fr parent-fr t per] (frailty-prior cfg fr parent-fr t per nil))
-  ([{:keys [prior centre start]} fr parent-fr t per {:keys [src src-per] :as finer}]
+  node issues), else the node's own run forward."
+  [{:keys [prior centre start]} fr parent-fr t per]
   (let [{:keys [cands]} fr
         ;; bnm-0fe, :centre :rate: no half variance in the mean; a scalar
         ;; candidate's entry is [m v vz rm rv], vz its transient's stationary
         ;; variance and N(rm, rv) the part not centred (a level as it is), from
         ;; which each place's own shift is solved as it issues (`rate-shift`)
         rate? (= :rate centre)
-        ;; the source's chosen state at t, run forward at its own period
-        ;; (not the node's: a quarter's state runs four periods to a year's one)
-        [sm sv ss] (when finer
-                     (if-let [pc (some->> (:cands src) not-empty (#(nth % (chosen %))))]
-                       (let [{:keys [m v]} (cand-ahead pc t src-per)] [m v (double (:sd pc))])
-                       [0.0 0.0 0.0]))
         ;; a candidate's transient z run forward, a slope candidate's from its joint state
         z-ahead (fn [c] (if (vec-cand? c)
                           (let [{:keys [mu P]} (slope-ahead c t per)] {:m (first mu) :v (get-in P [0 0])})
@@ -1629,15 +1561,6 @@
                          (let [[m v] (level-applied c j true)]
                            [m v (* (double (:sd c)) (double (:sd c))) (double (:lm j)) (double (:lv j))])
                          (level-applied c j)))
-                     (:cross c)
-                     (do (when-not finer
-                           (throw (ex-info "bnm.lattice: a :prior :finer candidate without its source" {:cand c})))
-                         (let [k (double (:cross c)) s2 (* (double (:sd c)) (double (:sd c)))
-                               ks2 (* k k ss ss)
-                               big (Math/max s2 ks2)]
-                           (if rate?
-                             [(* k sm) (+ (* k k sv) (- big ks2)) big 0.0 0.0]
-                             [(- (* k sm) (* 0.5 big)) (+ (* k k sv) (- big ks2))])))
                      :else
                      (let [{:keys [m v]} (of c)]
                        (if rate?
@@ -1660,8 +1583,7 @@
       :else
       (let [[m v vz rm rv] (nth zc ci)]
         (cond-> {:m m :v v :rho (:rho pick) :sd (:sd pick) :zc zc}
-          (= :finer prior) (assoc :cross (double (:cross pick 0.0)))
-          rate? (assoc :centre :rate :vz vz :rm rm :rv rv)))))))
+          rate? (assoc :centre :rate :vz vz :rm rm :rv rv))))))
 
 (declare start step finish)
 
@@ -1832,10 +1754,6 @@
                               (concat (:without spec) (mapcat val (:without-at spec)))))]
     (throw (ex-info (str "bnm.lattice/run: :without names no group " (vec bad)) {:without (:without spec) :without-at (:without-at spec)})))
   (frailty-config spec)
-  (when (some #(and (:leaf %) (:frailty-only %)) (:scales spec))
-    (throw (ex-info "bnm.lattice: a scale is a :leaf or :frailty-only, not both" {:scales (mapv :name (:scales spec))})))
-  (when (and (some :frailty-only (:scales spec)) (not (:frailty spec)))
-    (throw (ex-info "bnm.lattice: a :frailty-only scale needs the spec's :frailty" {:scales (mapv :name (:scales spec))})))
   (let [resolutions (memoize (fn [place] (if-let [f (:resolutions spec)] (or (f place) (sorted-set)) (sorted-set))))]
     {:t (:start spec)
      :st {:book {} :errors {} :tension {} :models {} :pending {} :resolutions resolutions :resets {}}
@@ -1873,9 +1791,6 @@
               (reduce
                (fn [[st forecasts weights trace] [scale-spec level-ix]]
                  (let [scale (:name scale-spec)
-                       ;; a :frailty-only node (recursive step 4) filters its frailty
-                       ;; and issues nothing: no forecast, book entry, weights or errors
-                       fo? (boolean (:frailty-only scale-spec))
                        [level places] (nth levels level-ix)
                        k [scale level]
                        model (or (get-in st [:models k]) (node-model spec scale level scale-spec (layout spec scale level-ix)))
@@ -1941,23 +1856,15 @@
                        ;; the frailty filtered from the origins now known, then its prior at t:
                        ;; the node's own run forward, or (:prior :parent) the coarser level's,
                        ;; filtered at an earlier period
-                       ;; :prior :finer: a node coarser than the source scale issues
-                       ;; with the source's state at its level, filtered earlier in
-                       ;; this step (the scales run finest first) from rows known by t
-                       src (when (= :finer (:prior fcfg)) (:source fcfg))
-                       cross? (boolean (and src (finer? spec src scale)))
                        ;; bnm-v1y, :frailty :gauges: the world gauges that set the shock's mean here
                        gp (when fcfg (frailty-gauges spec scale))
                        st (if fcfg
-                            (assoc-in st [:frailty k] (frailty-learn (cond-> fcfg gp (assoc :from (:gauges-from fcfg))) (or (get-in st [:frailty k]) (frailty-fresh fcfg cross? gp)) ready (:per scale-spec)))
+                            (assoc-in st [:frailty k] (frailty-learn (cond-> fcfg gp (assoc :from (:gauges-from fcfg))) (or (get-in st [:frailty k]) (frailty-fresh fcfg gp)) ready (:per scale-spec)))
                             st)
                        zprior (when fcfg
                                 (frailty-prior fcfg (get-in st [:frailty k])
                                                (when-let [[pl _] (get (vec levels) (inc level-ix))] (get-in st [:frailty [scale pl]]))
-                                               t (:per scale-spec)
-                                               (when cross?
-                                                 {:src (get-in st [:frailty [src level]])
-                                                  :src-per (:per (first (filter #(= src (:name %)) scales)))})))
+                                               t (:per scale-spec)))
                        ;; :exposure-sds: each place's exposures standardized across the node's places
                        ez (when (:exposure? fcfg) (standardized-exposures spec scale places t))
                        ;; :regional-sds: each place's regional groups at this node
@@ -1974,18 +1881,18 @@
                        ;; the offset, and whether it is climatology (:clim, its log odds):
                        ;; with an :offset that has nothing to say, the rate among the
                        ;; node's resolved outcomes (or the prior's, before any)
-                       offset-of (if-let [f (when-not fo? (:offset spec))]
+                       offset-of (if-let [f (:offset spec)]
                                    (fn [place t] (if-let [o (f scale place t)]
                                                    {:o (double o)}
                                                    {:o clim-t :clim clim-t}))
-                                   (if (and fo? clim-t) (constantly {:o clim-t :clim clim-t}) (constantly {:o 0.0})))
+                                   (constantly {:o 0.0}))
                        ;; :offset-add (bnm-58f): a theory's log odds on top of the
                        ;; offset, known or climatology; :clim stays the climatology
                        ;; part, so :clim-learn re-anchors under the addition
                        add (:offset-add spec)
                        _ (when (and add (not (fn? add)))
                            (throw (ex-info "bnm.lattice: :offset-add takes (fn [scale place origin]) -> log odds or nil" {:offset-add add})))
-                       offset-of (if (and add (not fo?))
+                       offset-of (if add
                                    (fn [place t] (let [r (offset-of place t)]
                                                    (if-let [a (add scale place t)] (update r :o + (double a)) r)))
                                    offset-of)
@@ -2011,7 +1918,7 @@
                                                 ;; left a Jensen gap (review of step 1)
                                                 om (if (= 1 (count os)) (second (first os)) (logit (reduce + (for [[w o] os] (* w (m/expit o))))))
                                                 down (- om (if known (* pool known) 0.0))]
-                                            {:os (if-let [a (when (and add (not fo?)) (add scale place t))]
+                                            {:os (if-let [a (when add (add scale place t))]
                                                    ;; :offset-add on top of the offsets that came down
                                                    (mapv (fn [[w o]] [w (+ o (double a))]) os)
                                                    os)
@@ -2020,11 +1927,10 @@
                                              :pool (when known (- om known))})
                                           (let [{:keys [o clim]} (offset-of place t)]
                                             {:os [[1.0 o]] :down 0.0 :clim clim})))))
-                       st (if fo? st
-                                (reduce (fn [st {:keys [place y p known-at]}]
-                                          (update-in st [:errors [scale place]] (fnil assoc (sorted-map)) known-at
-                                                     (- (if y 1.0 0.0) p)))
-                                        st ready))
+                       st (reduce (fn [st {:keys [place y p known-at]}]
+                                    (update-in st [:errors [scale place]] (fnil assoc (sorted-map)) known-at
+                                               (- (if y 1.0 0.0) p)))
+                                  st ready)
                        ;; the node's own inputs (everything past the intercept and the
                        ;; gauges, which the spec standardizes) against their past
                        g-width (if (contains? (without spec scale) :gauges) 0 (get-in spec [:gauge-width scale] 0))
@@ -2032,7 +1938,7 @@
                        ;; :principal, a set of groups (or :auto, every contradiction, turn
                        ;; and relation group): the one contributing most at each place under
                        ;; the all-inputs model's coefficients, recorded in the book
-                       principal-of (when-let [pc (when-not fo? (:principal spec))]
+                       principal-of (when-let [pc (:principal spec)]
                                       (let [{:keys [groups parts]} (layout spec scale level-ix)
                                             groups (merge groups parts)
                                             all (get-in model [:models :all])
@@ -2047,11 +1953,9 @@
                                                                    (map-indexed vector (:inputs all)))]
                                                     (rel/principal mx x groups cands))))))
                        seen (vec (for [place places
-                                       :let [g (if fo? [] ((:gauges spec) scale place t))
+                                       :let [g ((:gauges spec) scale place t)
                                              {:keys [os read down pool clim]} (offsets-of place t)
-                                             {:keys [x reads stated tension strain resolved]} (if fo?
-                                                                                                {:x [1.0] :reads []}
-                                                                                                (inputs spec st scale scale-spec level-ix place t g {:pool pool}))
+                                             {:keys [x reads stated tension strain resolved]} (inputs spec st scale scale-spec level-ix place t g {:pool pool})
                                              raw-flows (subvec x (inc g-width))
                                              ;; bnm-56c.34, :flow-std-min-origins n: 0 until the
                                              ;; standardizer has seen n origins, not just ten rows
@@ -2095,9 +1999,9 @@
                             (update-in st [:entered k] (fnil into #{}) (remove out (keys (d/weights model))))
                             st)
                        live (if (seq out) (assoc model :w (live-weights (d/weights model) out)) model)
-                       state-of (when-not fo? (state-fn spec))
+                       state-of (state-fn spec)
                        ;; :stack (bnm-7yg.8.8): the stack fitted on the rows known by t
-                       stack? (let [sc (:stack spec)] (and sc (not fo?) (= scale (:scale sc)) (= level (:level sc))))
+                       stack? (let [sc (:stack spec)] (and sc (= scale (:scale sc)) (= level (:level sc))))
                        sgroups (when stack? (vec (sort-by str (keys (:models live)))))
                        sref? (= :reference (get-in spec [:stack :method]))
                        sfit (when stack? ((if sref? stack/reference-at stack/fit-at) (get-in st [:stack k]) t (get-in spec [:stack :from] (* 12 1975))))
@@ -2168,8 +2072,7 @@
                                                                          :mean-offset (d/predictive mdl x o)
                                                                          :f (m/logit (Math/max 1e-300 (Math/min (- 1.0 1e-16) pg)))
                                                                          :q 0.0)])))))))
-                       st (if fo? st
-                           (reduce (fn [st {:keys [place p stated tension strain resolved f q principal down ref frailty]}]
+                       st (reduce (fn [st {:keys [place p stated tension strain resolved f q principal down ref frailty]}]
                                     (-> st
                                         (update-in [:book [scale place]] (fnil assoc (sorted-map)) t
                                                    ;; a node's state: the spec's when it gives one, else its
@@ -2191,7 +2094,7 @@
                                                        (:g frailty) (assoc :zg (:g frailty)))))
                                         (assoc-in [:tension [scale place]] tension)
                                         (cond-> resolved (update-in [:resets [scale place]] (fnil into []) resolved))))
-                                  st made))
+                                  st made)
                        ;; bnm-56c.33, :flow-std-from :resolved: the flows are standardized
                        ;; over the span the node's inputs carry information, from its first
                        ;; resolved outcome on; before it the states it reads are uninformed
@@ -2199,7 +2102,7 @@
                        ;; moves read near the cap. Until then nothing is observed, so its
                        ;; flows read 0. The default, :all, counts every origin (the
                        ;; registered issues' code)
-                       st (if (and (not fo?) (or (not= :resolved (:flow-std-from spec)) (flows-informed? st k)))
+                       st (if (or (not= :resolved (:flow-std-from spec)) (flows-informed? st k))
                             (assoc-in st [:flow-std k] (cond-> (reduce (fn [sd {:keys [raw-flows]}] (observe sd raw-flows)) flow-std made)
                                                          ;; counted only under the option, so the state
                                                          ;; without it is the registered issues'
@@ -2246,8 +2149,6 @@
                                                                (:load frailty) (assoc :shared [t (:mu frailty) (:P frailty)] :load (:load frailty) :zh (:h frailty))
                                                                ;; bnm-0fe: the place's own shift, learned in its offsets
                                                                (:vz frailty) (assoc :zcen (:c frailty)))))))]
-                   (if fo?
-                     [st forecasts weights trace]
                    [st
                     (into forecasts (for [{:keys [place p target stack-p]} made]
                                               {:scale scale :place place :origin t :p (or stack-p p) :y (:y target)}))
@@ -2266,7 +2167,7 @@
                                                      :learned (map #(select-keys % [:known-at]) ready)}
                                               (= :inputs (:trace spec)) (assoc :x x :p p :o o)
                                               (and (= :inputs (:trace spec)) (#{:issue :issue-joint} (:evidence-at spec))) (assoc :lp issued))))
-                      trace)])))
+                      trace)]))
                [st forecasts weights trace]
                (for [s due level-ix (range (count levels))] [s level-ix]))
               ;; the levels share what they learned this period

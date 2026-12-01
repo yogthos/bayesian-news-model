@@ -329,7 +329,7 @@
 (deftest bnm-qg5-regional-states-go-with-the-gauges
   ;; the base reads the world gauges into the frailty (--frailty-gauges):
   ;; the joint state [z r_1 .. r_G beta] carries both
-  (let [fresh (#'lt/frailty-fresh {:grid [{:rho 0.5 :sd 0.5 :rsd 1.0 :price 4.0}] :width 0 :ng 2} false {:b0 [0.3] :bv [0.04]})
+  (let [fresh (#'lt/frailty-fresh {:grid [{:rho 0.5 :sd 0.5 :rsd 1.0 :price 4.0}] :width 0 :ng 2} {:b0 [0.3] :bv [0.04]})
         c (first (:cands fresh))]
     (is (= [0.0 0.0 0.0 0.3] (:mu c)) "z, two regional states, then beta at its prior")
     (is (= [0.25 1.0 1.0 0.04] (mapv #(get-in (:P c) [% %]) (range 4))))
