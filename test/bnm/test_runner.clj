@@ -31,10 +31,6 @@
             [bnm.stack-test]
             [bnm.lattice-golden-test]
             [bnm.lattice-regional-test]
-            [bnm.world-state-test]
-            [bnm.world-gauges-test]
-            [bnm.world-term-test]
-            [bnm.lead-test-test]
             [bnm.lattice-political-test]
             [bnm.releases-test]
             [bnm.known-test]
@@ -101,7 +97,6 @@
             [bnm.sequencing-test]
             [bnm.relations-test]
             [bnm.relation-diag-test]
-            [bnm.world-test]
             [bnm.world-run-test]
             [bnm.world-score-test]
             [bnm.anatomy-test]
@@ -144,7 +139,6 @@
             [bnm.ledger-test]
             [bnm.engine-test]
             [bnm.regime-test]
-            [bnm.regime-filter-test]
             [bnm.modules-world3-test]
             [bnm.modules-stocks-test]
             [bnm.control-test]
@@ -164,7 +158,6 @@
             [bnm.fast-score-test]
             [bnm.episodes-test]
             [bnm.aftermath-test]
-            [bnm.episode-states-test]
             [bnm.nq-score-test]
             [bnm.year-gauges-test]
             [clojure.java.io :as io]
@@ -201,10 +194,6 @@
     bnm.stack-test
     bnm.lattice-golden-test
     bnm.lattice-regional-test
-    bnm.world-state-test
-    bnm.world-gauges-test
-    bnm.world-term-test
-    bnm.lead-test-test
     bnm.lattice-political-test
     bnm.releases-test
     bnm.known-test
@@ -271,7 +260,6 @@
     bnm.sequencing-test
     bnm.relations-test
     bnm.relation-diag-test
-    bnm.world-test
     bnm.world-run-test
     bnm.world-score-test
     bnm.anatomy-test
@@ -308,7 +296,6 @@
     bnm.watchlist-test
     bnm.engine-test
     bnm.regime-test
-    bnm.regime-filter-test
     bnm.modules-world3-test
     bnm.modules-stocks-test
     bnm.control-test
@@ -334,7 +321,6 @@
     bnm.table-test
     bnm.world-run-choice-test
     bnm.aftermath-test
-    bnm.episode-states-test
     bnm.nq-score-test
     bnm.year-gauges-test])
 

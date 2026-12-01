@@ -7,7 +7,7 @@
 (defn- refusal [f opts] (try (f opts) nil (catch clojure.lang.ExceptionInfo e [(ex-message e) (ex-data e)])))
 
 (deftest flags
-  (doseq [[f k] [[wr/dated-credit-choice :dated-credit] [wr/regime-choice :regime]
+  (doseq [[f k] [[wr/dated-credit-choice :dated-credit]
                  [wr/fresh-inputs-choice :fresh-inputs] [wr/banking-spans-choice :banking-spans]]]
     (is (false? (f {})))
     (is (false? (f {k "false"})))
@@ -31,14 +31,6 @@
   (is (some? (refusal wr/horizon-priors-choice {:horizon-priors "true" :next-quarter "true"}))))
 
 (deftest enums
-  (is (false? (wr/regime-clim-choice {})))
-  (is (false? (wr/regime-clim-choice {:regime-clim "false" :regime "true"})))
-  (is (true? (wr/regime-clim-choice {:regime-clim "true"})))
-  (is (= :uncentred (wr/regime-clim-choice {:regime-clim "uncentred"})))
-  (is (= ["bnm.world-run: --regime-clim takes true, uncentred or false, not on" {}]
-         (refusal wr/regime-clim-choice {:regime-clim "on"})))
-  (is (= ["bnm.world-run: --regime-clim and --regime true read the same regime twice" {}]
-         (refusal wr/regime-clim-choice {:regime-clim "uncentred" :regime "true"})))
   (is (= :bank (wr/wide-credit-choice {:wide-credit "bank" :dated-credit "true"})))
   (is (= ["bnm.world-run: --wide-credit bank needs --dated-credit true" {}]
          (refusal wr/wide-credit-choice {:wide-credit "bank"})))
@@ -153,119 +145,6 @@
   (is (= ["bnm.world-run: --theory-decay-level takes true or false, not no" {}]
          (refusal wr/theory-decay-level-choice {:theory-decay "coup" :theory-decay-level "no"}))))
 
-(deftest the-year-decay's-stocks
-  ;; --year-decay (docs/AFTERMATH-STOCKS.md): the stocks each kind's year
-  ;; node reads against time since its last known onset
-  (is (nil? (wr/year-decay-choice {} ["coup"])))
-  (is (= ["conflict_onset"] (wr/year-decay-choice {:year-decay "conflict_onset"} ["conflict_onset" "coup"])))
-  (is (= ["bnm.world-run: --year-decay: no stocks declared for market_crash" {:kind "market_crash"}]
-         (refusal #(wr/year-decay-choice % ["market_crash"]) {:year-decay "market_crash"})))
-  (is (= ["bnm.world-run: --year-decay names a kind not run: war_onset" {}]
-         (refusal #(wr/year-decay-choice % ["coup"]) {:year-decay "war_onset"})))
-  (is (= #{"banking_crisis" "conflict_onset" "war_onset" "violence_surge" "protest_surge" "food_price_shock" "growth_collapse"}
-         (set (keys wr/year-decay-stocks))))
-  (is (= {:ix [3 5 18 8] :level true} (wr/year-decay-layout "conflict_onset")) "physical-integrity, repression, soldiers-per-capita, military-executive")
-  (is (= {:ix [24 23] :level true} (wr/year-decay-layout "food_price_shock")))
-  (is (= {:ix [15 23] :level false} (wr/year-decay-layout "growth_collapse")) "t133's kernels carry the level")
-  (is (= {:ix [0 1 2 6 31] :level false} (wr/year-decay-layout "banking_crisis")) "the stretches and loans to deposits; its own kernels carry the level"))
-
-(deftest the-year-decay-joins-the-year-node
-  (let [sp {:scales [{:name :year :per 12 :horizon 12}] :levels [[:country ["A" "B"]] [:world ["world"]]]
-            :parent {"A" "world" "B" "world"} :start 0 :end 23
-            :gauges (fn [_ u _] [2.0 (if (= u "A") 3.0 nil)]) :gauge-width {:year 2}}
-        d (fn [u _] (if (= u "A") 0.5 0.0))
-        out (wr/with-year-decay {"x" sp "y" sp} ["x"] {"x" {:ix [1] :level true}} {"x" d} :stable)
-        row (wr/year-decay-row sp {:ix [1] :level true} d)]
-    (is (= [0.5 1.5] (row "A" 23)) "d, then the stock times d")
-    (is (= [0.0 0.0] (row "B" 23)) "a missing stock reads 0")
-    (is (= [1.5] ((wr/year-decay-row sp {:ix [1] :level false} d) "A" 23)))
-    (is (= [2 3] (get-in out ["x" :gauge-groups :year :decay])))
-    (is (= sp (out "y")))))
-
-(deftest the-year-decay-read-by-every-model
-  ;; t142: --year-decay-core puts the decay columns in the year node's :core
-  (let [sp {:scales [{:name :year :per 12 :horizon 12}] :levels [[:country ["A" "B"]] [:world ["world"]]]
-            :parent {"A" "world" "B" "world"} :start 0 :end 23
-            :gauges (fn [_ _ _] [2.0 3.0]) :gauge-width {:year 2} :core {:year [0]}}
-        d (fn [_ _] 0.5)
-        lay {"x" {:ix [1] :level true}}]
-    (is (= [0 2 3] (get-in (wr/with-year-decay {"x" sp} ["x"] lay {"x" d} :stable true) ["x" :core :year])))
-    (is (= [2 3] (get-in (wr/with-year-decay {"x" (dissoc sp :core)} ["x"] lay {"x" d} :stable true) ["x" :core :year])))
-    (is (= [0] (get-in (wr/with-year-decay {"x" sp} ["x"] lay {"x" d} :stable) ["x" :core :year])) "t141's: not core"))
-  (is (false? (wr/year-decay-core-choice {})))
-  (is (true? (wr/year-decay-core-choice {:year-decay "coup" :year-decay-core "true"})))
-  (is (= ["bnm.world-run: --year-decay-core needs --year-decay" {}]
-         (refusal wr/year-decay-core-choice {:year-decay-core "true"}))))
-
-(deftest the-year-events-gauge
-  ;; t148: --year-events kind,...: GDELT violence's published level in the
-  ;; year node's :core and its own group :events
-  (is (nil? (wr/year-events-choice {} ["conflict_onset"])))
-  (is (= ["conflict_onset"] (wr/year-events-choice {:year-events "conflict_onset"} ["conflict_onset" "coup"])))
-  (is (= ["bnm.world-run: --year-events names a kind not run: war_onset" {}]
-         (refusal #(wr/year-events-choice % ["coup"]) {:year-events "war_onset"})))
-  (let [sp {:scales [{:name :year :per 12 :horizon 12}] :levels [[:country ["A" "B"]] [:world ["world"]]]
-            :parent {"A" "world" "B" "world"} :start 0 :end 23
-            :gauges (fn [_ _ _] [2.0 3.0]) :gauge-width {:year 2} :core {:year [0]}}
-        row (fn [u _] (when (= u "A") [1.5]))
-        out (wr/with-year-events {"x" sp "y" sp} ["x"] row :stable)]
-    (is (= [2] (get-in out ["x" :gauge-groups :year :events])))
-    (is (= [0 2] (get-in out ["x" :core :year])))
-    (is (= 3 (get-in out ["x" :gauge-width :year])))
-    (is (= sp (out "y")))
-    (is (= {"x" sp} (wr/with-year-events {"x" sp} nil row :stable)) "off: the specs as they were")))
-
-(deftest the-year-decay's-level-alone
-  ;; t143: --year-decay-form level, the aftermath's own level only (d), no
-  ;; stock interactions; refused where the node already reads its onsets
-  ;; decaying (growth collapses, banking)
-  (is (= :stocks (wr/year-decay-form-choice {})))
-  (is (= :level (wr/year-decay-form-choice {:year-decay "war_onset" :year-decay-form "level"})))
-  (is (= ["bnm.world-run: --year-decay-form takes stocks or level, not x" {}]
-         (refusal wr/year-decay-form-choice {:year-decay "war_onset" :year-decay-form "x"})))
-  (is (= ["bnm.world-run: --year-decay-form needs --year-decay" {}]
-         (refusal wr/year-decay-form-choice {:year-decay-form "level"})))
-  (is (= {:ix [] :level true} (wr/year-decay-layout "conflict_onset" :level)))
-  (is (= {:ix [3 5 18 8] :level true} (wr/year-decay-layout "conflict_onset" :stocks)))
-  (is (= ["bnm.world-run: --year-decay-form level: growth_collapse's year node already reads its onsets decaying" {:kind "growth_collapse"}]
-         (refusal #(wr/year-decay-layout % :level) "growth_collapse"))))
-
-(deftest the-year-decay's-clock
-  ;; rank 5: --year-decay-clock end runs d from the latest month known to be
-  ;; inside an episode (bnm.episode-states), not from the onset
-  (is (= :onset (wr/year-decay-clock-choice {})))
-  (is (= :end (wr/year-decay-clock-choice {:year-decay "war_onset" :year-decay-clock "end"})))
-  (is (= ["bnm.world-run: --year-decay-clock takes onset or end, not x" {}]
-         (refusal wr/year-decay-clock-choice {:year-decay "war_onset" :year-decay-clock "x"})))
-  (is (= ["bnm.world-run: --year-decay-clock needs --year-decay" {}]
-         (refusal wr/year-decay-clock-choice {:year-decay-clock "end"})))
-  (testing "the onset clock is onset-decay's; the end clock reads the states"
-    (let [cats {"war_onset" {:onsets {"A" (sorted-set 120)} :known-lag 18}}
-          on (wr/year-decay-fn :onset "war_onset" cats nil nil)
-          end (wr/year-decay-fn :end "war_onset" cats {"war_onset" {"A" #{10 11 12}}} {})]
-      (is (== (Math/pow 0.5 (/ 30 48.0)) (on "A" 150)))
-      ;; year 11's last month 143 is the latest known at 160 (year 12's, 155,
-      ;; is known at 162)
-      (is (== (Math/pow 0.5 (/ 17 48.0)) (end "A" 160)))
-      (is (== (Math/pow 0.5 (/ 7 48.0)) (end "A" 162))))))
-
-(deftest the-year-decay-net-of-the-world
-  ;; t147: --year-decay-net world, each country's d less the mean of every
-  ;; catalogue country's d at the same month (a world wave is not one
-  ;; country's aftermath)
-  (is (= :none (wr/year-decay-net-choice {})))
-  (is (= :world (wr/year-decay-net-choice {:year-decay "food_price_shock" :year-decay-net "world"})))
-  (is (= ["bnm.world-run: --year-decay-net takes none or world, not x" {}]
-         (refusal wr/year-decay-net-choice {:year-decay "food_price_shock" :year-decay-net "x"})))
-  (is (= ["bnm.world-run: --year-decay-net needs --year-decay" {}]
-         (refusal wr/year-decay-net-choice {:year-decay-net "world"})))
-  (let [d (fn [u t] ({"A" 0.9 "B" 0.3 "C" 0.0} u 0.0))
-        n (wr/net-of-world d ["A" "B" "C"])]
-    (is (< (Math/abs (- 0.5 (n "A" 10))) 1e-12))
-    (is (< (Math/abs (- -0.4 (n "C" 10))) 1e-12))
-    (testing "a place outside the catalogue reads the world's mean less"
-      (is (< (Math/abs (- -0.4 (n "Z" 10))) 1e-12)))))
-
 (deftest the-node's-gauges-take-each-catalogue's-lag
   (let [cats {"coup" {:onsets {"A" (sorted-set 100)} :known-lag 3} "food" {:onsets {"A" (sorted-set 100)} :known-lag 18}}
         sp {:scales [{:name :year :per 12 :horizon 12}] :levels [[:country ["A" "B"]] [:world ["world"]]]
@@ -310,6 +189,27 @@
                           (wr/withdrawn-check {k "true"}))
         (name k)))
   (is (nil? (wr/withdrawn-check {:backcast "exclude"}))))
+
+(def ^:private removed
+  "The options each streamlining round removed (docs/CALIBRATION.md,
+  \"Streamlining the model\")."
+  [;; round 1
+   :world-gauges :world-once :world-extra :world-gate :seed :strength
+   :graph :placebo :ews :states
+   :regime :regime-clim
+   :year-decay :year-decay-clock :year-decay-core :year-decay-form :year-decay-net :year-events])
+
+(deftest the-streamlined-options-are-withdrawn
+  (is (= (set removed) (set wr/streamlined)))
+  (doseq [k removed
+          v ["true" "false" "x"]]
+    (let [opts (wr/options ["--out" "x" "--without-relations" "true" (str "--" (name k)) v])]
+      (is (thrown-with-msg? Exception (re-pattern (str "--" (name k) " is withdrawn")) (wr/withdrawn-check opts))
+          (name k))))
+  (testing "the base's own command passes"
+    (is (nil? (wr/withdrawn-check (wr/options ["--out" "x" "--without-relations" "true" "--kinds" "coup" "--smoke" "true"
+                                                "--end" "24300" "--trace-groups" "f" "--year-delay" "1" "--lead-delay" "2"
+                                                "--leading" "true" "--backcast" "exclude"]))))))
 
 (deftest backcast-choice
   (is (= :allow (wr/backcast-choice (wr/options []))))

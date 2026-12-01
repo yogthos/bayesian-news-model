@@ -1,8 +1,8 @@
 (ns bnm.world-run
-  "The world model (docs/WORLD-MODEL.md, trials 42 and 43): every kind's
-  lattice (bnm.kinds) stepped together, month by month from 1870, each
-  reading its parents along the graph's edges, all from before t; then the
-  learned world run forward as an artificial system (bnm.world).
+  "The world model (docs/WORLD-MODEL.md): every kind's lattice (bnm.kinds)
+  stepped together, month by month from 1870, without relations between
+  the kinds (trials 42 and 43's links, and the artificial world run on
+  them, are withdrawn).
 
   Every input is read as it was published at each origin, per source,
   series, country, period and edition (docs/AVAILABILITY.md); --backcast
@@ -13,24 +13,12 @@
   Each kind is built as on its own (bnm.lattice-banking, bnm.lattice-
   political, which builds the economic kinds and market crashes too) with
   the trial 41 design (the quarters on their own gauges, their offset the
-  year's forecast pooled with named's, its uncertainty carried down) and,
-  at the year and half-decade, one input per parent in its edge's form
-  (trial 43's graph, data/runs/sequencing/graph-t43.edn, bnm.relation-
-  diag), each nested in the node's own model (with-relations).
+  year's forecast pooled with named's, its uncertainty carried down).
 
     jolt -A:tools -M -m bnm.world-run --out world --without-relations true [--end m] [--kinds a,b] [--smoke true]
-                                      [--known r6-at-8ul]
-    jolt -A:tools -M -m bnm.world-run --out world --graph path [--placebo true] [--ews path] [--states path]
-                                      [--end m] [--kinds a,b] [--smoke true]
+                                      [--known r6-at-8ul] [--trace-groups file]
 
-  Recursive step 2's options (bead bnm-56c.19), each off by default:
-  --world-gauges true (the world state at the year and half-decade,
-  bnm.world-gauges), --world-once true (with it: the world gauges once per
-  origin as the countries' offset, only food and Brent, fix 3; each gauge
-  only at the origins where the kind's lead test passes it, bnm-56c.28,
-  --world-gate false for none), --world-extra noise|planted|false [--seed s]
-  [--strength s] (the acceptance harness's extra world column; without
-  --world-gauges, a group of its own),
+  Options, each off by default:
   --gauge-std stable (bnm-9fg: the gauges' standardizer reads a flat
   history as no spread, not the cap),
   --catalogue-through true (Test 7),
@@ -105,52 +93,33 @@
   with (r6-at when none is named; t50-world-norel reads r6-at-8ul, the
   base of record, t52-world-norel, r6-at-fx).
 
-  A run names its model: --without-relations true is the world without
-  relations, the base of record (t48-world-norel); --graph path turns on
-  that graph's links (trial 43's is data/runs/sequencing/graph-t43.edn,
-  which a run with neither flag used to read). A run with neither is
-  refused, as is the base with a link option.
+  A run names its model: --without-relations true, the world without
+  relations, the base of record (t48-world-norel) and the only model. A
+  run without it is refused.
 
-  With --placebo, each country reads its parents at the next country in
-  sorted order: the links' placebo. With --ews, each kind's early warning
-  (data/runs/sequencing/ews-t44.edn, bnm.ews-diag) is one more nested
-  group.
+  The experiments the base never used are withdrawn (`streamlined`,
+  docs/CALIBRATION.md \"Streamlining the model\"); passing one is refused.
 
   Writes data/runs/<out>/<kind>/{forecasts,preds,weights}.tsv as the
-  lattice tools do, principal.tsv (the principal contradiction of every
-  country's year node at every year end), relations.tsv (each relation
-  group's weight by kind, scale, level and year), and, from the final
-  state, world-baseline.tsv (each kind's chance of an onset in three years
-  by country) and world-impulse.tsv (how much an onset of each kind raises
-  each other's, averaged over countries), and world-joint.tsv (at every
-  year end from 2003, for each edge and country, the simulated chances of
-  each onset and of both within three years, from what the world had
-  learned by then)."
+  lattice tools do (frailty.tsv under bnm.lattice's :frailty), and
+  principal.tsv (the principal contradiction of every country's year node
+  at every year end, under bnm.lattice's :principal)."
   (:require [bnm.blocs :as blocs]
             [bnm.kind-theory :as kt]
             [bnm.cli :as cli]
             [bnm.economic-events :as ee]
-            [bnm.ews :as ews]
-            [bnm.states :as states]
-            [bnm.factors :as fac]
             [bnm.kinds :as kinds]
             [bnm.lattice :as lt]
             [bnm.lattice-banking :as lb]
             [bnm.macrohistory :as mh]
             [bnm.aftermath :as af]
             [bnm.year-gauges :as yg]
-            [bnm.episode-states :as es]
             [bnm.signals :as sg]
             [bnm.lattice-political :as lp]
             [bnm.lattice-smoke :as smoke]
-            [bnm.regime-filter :as rf]
             [bnm.named :as nm]
             [bnm.slow-train :as st]
-            [bnm.stocks :as sk]
             [bnm.recalibrate-intercept :as ri]
-            [bnm.relations :as rl]
-            [bnm.world :as w]
-            [bnm.world-gauges :as wg]
             [clojure.java.io :as io]
             [clojure.string :as str]))
 
@@ -163,161 +132,6 @@
    :downscale {:quarter-lead {:from :year} :quarter-w2 {:from :year}}
    :downscale-pool 0.5
    :downscale-uncertainty true})
-
-(defn read-graph
-  ([] (read-graph "data/runs/sequencing/graph.edn"))
-  ([path] (read-string (slurp path))))
-
-(defn parents-of
-  "{kind [parent kinds]} from the graph, among `ks`."
-  [graph ks]
-  (let [in (set ks)]
-    (into {} (for [k ks] [k (vec (sort (for [[[j k'] _] graph :when (and (= k k') (in j))] j)))]))))
-
-(defn with-relations
-  "`sp` with its :relations: one input per parent, in its edge's form
-  (bnm.relations/edge-input), from `books` (an atom of {kind book}, the
-  state before t); each link nested in the node's own model, so the
-  averaging sets the node with it against the node without it. A link's
-  coefficient starts at its edge's sign (mean 0.2 for an exciting edge,
-  -0.2 for an inhibiting one, variance 0.1, in the input's spreads).
-  Above the countries a place reads the mean of its countries' inputs. An
-  edge whose form ends in -own passes the raw form's own part at the
-  country (bnm.factors: less what the world's and the region's countries
-  share at t), its factor model stepped once per origin and scale, and
-  above the countries the countries' mean common part. A kind without
-  a parent is left as it is.
-  `source` maps the place to the one whose parents it reads (identity, or
-  the placebo's other country)."
-  ([sp parents books cats scales-of edges source] (with-relations sp parents books cats scales-of edges source {}))
-  ([sp parents books cats scales-of edges source {:keys [warning states]}]
-  (let [state-group (fn [{:keys [name]}] (keyword "rel" (str/replace name "/" "-")))
-        groups (cond-> (into {} (for [[i j] (map-indexed vector parents)] [(keyword "rel" j) [i]]))
-                 warning (assoc :rel/warning [(count parents)])
-                 (seq states) (into (for [[i st] (map-indexed vector states)]
-                                      [(state-group st) [(+ (count parents) (if warning 1 0) i)]])))
-        prior (:prior sp)
-        ;; above the countries, a place reads the mean of its countries' inputs
-        par (:parent sp)
-        leaves (remove (set (vals par)) (keys par))
-        below (reduce (fn [m c] (reduce #(update %1 %2 (fnil conj []) c) m (take-while some? (iterate par c))))
-                      {} leaves)
-        members (fn [place] (get below place [place]))
-        ;; an own form (:post3-own, ...): the raw form's own part at each
-        ;; country (bnm.factors), a factor model per parent, form and scale
-        ;; stepped once per origin over the countries whose raw value is
-        ;; known then; the reads behind the whole cross-section recorded.
-        ;; Above the countries, a place reads its countries' mean of the
-        ;; raw form: what they share is what the region carries
-        own? (fn [form] (str/ends-with? (name form) "-own"))
-        base-of (fn [form] (keyword (subs (name form) 0 (- (count (name form)) 4))))
-        owns (atom {})
-        scale-for (fn [j scale] (if (contains? (scales-of j) scale) scale :year))
-        raw-at (fn [bs j form scale c t] (rl/raw-input form {:kind j :book (bs j) :catalogue (cats j)} (scale-for j scale) c t))
-        leaf? (set leaves)
-        own-at (fn [bs j form scale t]
-                 (let [k [j form (scale-for j scale)]]
-                   (or (get-in @owns [k :at t])
-                       (let [raws (into {} (for [c leaves :let [r (raw-at bs j (base-of form) scale c t)] :when (some? (:x r))] [c r]))
-                             [parts st'] (fac/observe (or (get-in @owns [k :st]) (fac/online par {:discount 0.99}))
-                                                      t (update-vals raws :x))
-                             latest (reduce max Long/MIN_VALUE (keep :origin (mapcat :reads (vals raws))))
-                             at {:own (update-vals parts :own)
-                                 :common (update-vals parts :common)
-                                 :reads (update-vals raws :reads)
-                                 ;; one read standing for the cross-section the factors used
-                                 :summary (when (> latest Long/MIN_VALUE)
-                                            [{:dir :relation :kind j :scale (scale-for j scale) :place :cross-section :origin latest}])}]
-                         (swap! owns assoc k {:st st' :at {t at}})
-                         at))))
-        ;; an own edge at a country: its own part; above the countries (the
-        ;; members already through the placebo's source): their mean common
-        ;; part, what they share, never their levels
-        own-input (fn [bs j scale place t srcs]
-                    (let [{:keys [own common reads summary]} (own-at bs j (:form (edges j)) scale t)]
-                      (if (leaf? place)
-                        {:x (get own (first srcs)) :reads (into (vec (get reads (first srcs))) summary)}
-                        (let [vs (keep common srcs)]
-                          {:x (when (seq vs) (/ (reduce + vs) (count vs))) :reads (vec summary)}))))
-        input (fn [bs j scale place t]
-                (rl/edge-input (:form (edges j)) {:kind j :book (bs j) :catalogue (cats j)} (scale-for j scale) place t))]
-    (if (and (empty? parents) (nil? warning) (empty? states))
-      sp
-    (assoc sp
-           :relations (fn [scale place t]
-                        (let [bs @books
-                              ;; a parent without this scale (no half-decade for the kinds from
-                              ;; 1980) is read at its year node
-                              ms (members place)
-                              ins (for [j parents]
-                                    (let [rs (if (own? (:form (edges j)))
-                                               [(own-input bs j scale place t (map source ms))]
-                                               (map #(input bs j scale (source %) t) ms))]
-                                      ;; the members' mean over those known; unknown (nil) without any
-                                      {:x (let [vs (keep :x rs)] (when (seq vs) (/ (reduce + vs) (double (count vs)))))
-                                       :reads (mapcat :reads rs)}))]
-                          {:x (cond-> (mapv :x ins)
-                                ;; the kind's early warning: its countries' mean above them
-                                warning (conj (let [vs (keep #((:at warning) (source %) t) ms)]
-                                                (when (seq vs) (/ (reduce + vs) (double (count vs))))))
-                                ;; the kind's stock-flow states, each its countries' mean above them
-                                (seq states) (into (for [{:keys [at]} states]
-                                                     (let [vs (keep #(at (source %) t) ms)]
-                                                       (when (seq vs) (/ (reduce + vs) (double (count vs))))))))
-                           :reads (vec (mapcat :reads ins))}))
-           :relation-width (into {} (for [{n :name} (:scales sp)] [n (count groups)]))
-           :relation-groups (into {} (for [{n :name} (:scales sp)] [n groups]))
-           :relation-nest true
-           :principal :auto
-           :prior (fn [scale level lay]
-                    (merge (when prior (prior scale level lay))
-                           (into {} (for [j parents :let [ix (get-in lay [:parts (keyword "rel" j)])] :when (seq ix)]
-                                      [(first ix) [(* 0.2 (:sign (edges j) 1)) 0.1]]))
-                           (when-let [ix (seq (get-in lay [:parts :rel/warning]))]
-                             {(first ix) [(* 0.2 (:sign warning)) 0.1]})
-                           (into {} (for [st states :let [ix (get-in lay [:parts (state-group st)])] :when (seq ix)]
-                                      [(first ix) [(* 0.2 (:sign st)) 0.1]])))))))))
-
-(defn placebo-source
-  "The placebo's map from each country to the next in sorted order (the
-  last to the first), other places to themselves: a parent read from
-  another country carries what is common to the period, not what the
-  parent did at the place."
-  [countries]
-  (let [cs (vec (sort countries))
-        m (zipmap cs (conj (subvec cs 1) (first cs)))]
-    (fn [place] (get m place place))))
-
-(defn warnings
-  "{kind {:sign :at (fn [country t])}} of each kind's early warning
-  ({:window w :warnings {kind [series indicator sign]}}, bnm.ews-diag):
-  the indicator of the country's own part of the series over the window
-  ending at the origin's year, as known then."
-  [{:keys [window] ews :warnings :as spec} db countries]
-  (when-not (and window ews)
-    (throw (ex-info "bnm.world-run/warnings: {:window :warnings} expected (rerun bnm.ews-diag)" {:keys (keys spec)})))
-  (let [tree (fac/place-tree countries)
-        cs (filter tree countries)
-        sigs (into {} (pmap (fn [v] [v (ews/own-indicators (ews/series-panel db cs v) tree window)])
-                            (distinct (map first (vals ews)))))]
-    (into {} (for [[k [v ind sign]] ews]
-               [k {:sign sign :at (fn [c t] (get-in sigs [v c (lp/ended t) ind]))}]))))
-
-(defn states-of
-  "{kind [{:name :sign :at (fn [country t])}]} of each kind's chosen
-  stock-flow states ({:paths [..] :states {kind [[name sign] ...]}},
-  bnm.state-diag), each read as the diagnostic read it (bnm.states/
-  readers: a world series' causal z, any other its own part at the
-  country, exposures included) as known at the last year ended by the
-  origin. :coupled (a coupled engine's directory, bnm.engine) reads the
-  stock tables it reproduces from its one table instead."
-  [{:keys [paths coupled] chosen :states} countries]
-  (let [tree (fac/place-tree countries)
-        st (states/read-states paths {:coupled coupled})
-        read (states/readers st tree (states/default-pairs st))]
-    (into {} (for [[k ss] chosen]
-               [k (vec (for [[n sign] ss :let [f (read n)] :when f]
-                         {:name n :sign sign :at (fn [c t] (f c (lp/ended t)))}))]))))
 
 (defn known-run
   "The bnm.onsets run whose named model the quarters' offset pools with
@@ -490,54 +304,18 @@
   [cats]
   (update-vals cats #(assoc % :unknown-past-through true)))
 
-(defn once-opts
-  "bnm.world-gauges/with-world-once's options: the harness's column, and no
-  gate under --world-gate false (822fea8's term, every gauge in it)."
-  [{:keys [world-gate]} extra]
-  (cond-> {:extra extra} (= "false" world-gate) (assoc :gate nil)))
-
-(defn with-step2
-  "The specs with recursive step 2's options (`opts`, from the command
-  line): :world-gauges, the world state at the year and half-decade
-  (bnm.world-gauges), :world-once with it, the world gauges entered once per
-  origin (fix 3, bnm.world-gauges/with-world-once), with :world-extra (noise, planted or false: the
-  acceptance harness's extra world column, :seed, :strength; without
-  :world-gauges the column alone, as the year's :world-gauges group);
+(defn with-sets
+  "The specs with --set and --kind-set (`opts`, from the command line):
   :set, an EDN map merged into every spec (a nil value removes its key);
-  :kind-set, an EDN map {kind map} merged after it into that kind's spec;
-  :backcast, --backcast's choice."
-  [specs {:keys [world-gauges world-once world-extra seed strength backcast] set-edn :set kind-set-edn :kind-set :as opts} end]
-  (let [state (when world-gauges
-                (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                         (cond-> {} (= :exclude backcast) (assoc :backcast-before (nm/backcast-before (st/read-variables "data/slow/variables.tsv")))))
-                      units (set (filter #(= 3 (count %)) (map first (keys db))))]
-                  (wg/load-state db units end)))
-        exposure (when world-gauges (wg/exposure-from))
-        merge-map (fn [sp m] (reduce-kv (fn [sp k v] (if (nil? v) (dissoc sp k) (assoc sp k v))) sp m))
+  :kind-set, an EDN map {kind map} merged after it into that kind's spec."
+  [specs {set-edn :set kind-set-edn :kind-set}]
+  (let [merge-map (fn [sp m] (reduce-kv (fn [sp k v] (if (nil? v) (dissoc sp k) (assoc sp k v))) sp m))
         kind-sets (some-> kind-set-edn read-string)
         ;; --kind-set: a kind's own map after --set's
         merge-set (fn [k sp] (cond-> sp
                                set-edn (merge-map (read-string set-edn))
                                (get kind-sets k) (merge-map (get kind-sets k))))]
-    (into {} (for [[k sp] specs]
-               [k (merge-set k
-                   (if (or world-gauges world-extra)
-                     (let [countries (filter #(= 3 (count %)) (keys (:parent sp)))
-                           year-origins (filter #(zero? (mod (inc (- % (:start sp))) 12)) (range (:start sp) (inc end)))
-                           extra (wg/extra-column {:kind (some-> world-extra keyword) :seed (or (some-> seed parse-long) 1)
-                                                   :strength (some-> strength parse-double)
-                                                   :share (wg/onset-share sp countries) :year-origins year-origins})]
-                       (cond
-                         (and world-gauges world-once) (wg/with-world-once sp state exposure (once-opts opts extra))
-                         world-gauges (wg/with-world sp state exposure {:extra extra})
-                         :else
-                         ;; without the world state (bnm-56c.23's t51b): the
-                         ;; harness's column as a group of its own
-                         (let [scales (set (filter #{:year :half-decade} (map :name (:scales sp))))]
-                           (assoc sp
-                                  :world-gauges (fn [_scale _place t] {:x [(extra t)] :reads []})
-                                  :world-width (into {} (for [s scales] [s 1]))))))
-                     sp))]))))
+    (into {} (for [[k sp] specs] [k (merge-set k sp)]))))
 
 (defn reference-forecasts
   "`r`'s forecasts with each p that has a state apart from it (under
@@ -567,14 +345,6 @@
             :when (zero? (mod (- t 11) 12))
             [g wt] (sort-by key ws)]
       (.write w (str (name scale) "\t" (name level) "\t" (quot t 12) "\t" (if (namespace g) (str (namespace g) "/" (name g)) (name g)) "\t" wt "\n"))))
-  ;; under :regime-clim (step 5c): each year place's pi and the climatology's
-  ;; log odds as issued at each origin
-  (when-let [rows (seq (for [[[s place] byo] (sort-by key (:book r)) :when (= s :year)
-                             [o e] byo :when (:rclim e)
-                             :let [[pi lvl] (:rclim e)]]
-                         (str place "\t" (quot o 12) "\t" (if (nil? pi) "" pi) "\t" lvl "\n")))]
-    (with-open [w (io/writer (str dir "/rclim.tsv"))]
-      (doseq [row rows] (.write w ^String row))))
   ;; under bnm.lattice's :frailty: each node's common shock, filtered per origin
   (when-let [fr (:frailty r)]
     (with-open [w (io/writer (str dir "/frailty.tsv"))]
@@ -595,50 +365,19 @@
                        (when cross (str "\t" cross))
                        ;; under :gauges (bnm-v1y), beta, its variance and the origin's gauges
                        (when-let [b (:beta e)] (str "\t" (str/join "," b) "\t" (str/join "," (:beta-v e)) "\t" (str/join "," (:g e))))
-                       ;; under --regime (bnm-56c.40): whether delta is chosen (it is
-                       ;; beta's last) and the origin's regime loading x
-                       (when (contains? e :regime) (str "\tregime=" (:regime e) "\t" (:rx e) "\trgain=" (:rgain e)))
                        "\n"))))))
 
-(defn world-of
-  "The world for bnm.world from the final states: each kind's year-node
-  forecasts by country (the issued ones, under bnm.lattice's :state-from) and, per parent, its edge's form, effect and lag."
-  [specs states parents graph cats end]
-  (into {} (for [[k sp] specs
-                 :let [st (states k)
-                       eff (if (:relations sp) (lt/relation-effects sp st :year 0) [])
-                       book (lt/book st)]]
-             [k {:f (into {} (for [[[s p] byo] book :when (and (= s :year) (= 3 (count p)))
-                                   :let [[_ e] (first (rsubseq byo <= end))] :when e] [p (:f (:issued e e))]))
-                 :q (into {} (for [[[s p] byo] book :when (and (= s :year) (= 3 (count p)))
-                                   :let [[_ e] (first (rsubseq byo <= end))] :when e] [p (:q (:issued e e))]))
-                 :window 24
-                 :parents (into {} (for [[i j] (map-indexed vector (parents k)) :when (seq eff)]
-                                     [j {:form (:form (graph [j k])) :coef (nth eff i) :lag (:known-lag (cats j) 12)}]))}])))
-
-(def graph-t43
-  "Trial 43's graph, what a run with no --graph read until 10 November 2026."
-  "data/runs/sequencing/graph-t43.edn")
-
 (defn model-choice
-  "The model the options name, {:relations? :graph}: --without-relations
-  true is the base of record, the world without relations (no graph is
-  read); --graph path is the world with that graph's links. Neither is
-  refused: a bare run used to turn on trial 43's links. The base with a
-  link option (--graph, --placebo, --ews, --states) is refused too, since
-  it would drop the option silently."
-  [{:keys [without-relations graph placebo ews states]}]
-  (let [norel (= "true" without-relations)
-        links (seq (for [[k v] [["--graph" graph] ["--placebo" placebo] ["--ews" ews] ["--states" states]] :when v] k))]
-    (cond (and norel links)
-          (throw (ex-info (str "bnm.world-run: --without-relations true is the world without relations; it does not take "
-                               (str/join ", " links))
-                          {:options (vec links)}))
-          norel {:relations? false :graph nil}
-          graph {:relations? true :graph graph}
-          :else (throw (ex-info (str "bnm.world-run: name the model: --without-relations true (the base of record, "
-                                     "t48-world-norel) or --graph path (links; trial 43's is " graph-t43 ")")
-                                {})))))
+  "The model a run names: --without-relations true, the world without
+  relations, the base of record and the only model since the links
+  (--graph, --placebo, --ews, --states) were withdrawn. A run without it,
+  or with any other value, is refused: every recorded command passes it."
+  [{:keys [without-relations]}]
+  (when-not (= "true" without-relations)
+    (throw (ex-info (str "bnm.world-run: name the model: --without-relations true (the world without relations, "
+                         "the only model; the links are withdrawn)")
+                    {:without-relations without-relations})))
+  {:relations? false})
 
 (defn- flag-choice
   "The true/false option `k` of `opts`: true when \"true\", false when
@@ -1033,93 +772,6 @@
       (throw (ex-info "bnm.world-run: --credit-denominator smooth needs --dated-credit true" {})))
     :smooth))
 
-(defn regime-choice
-  "--regime true (bnm-56c.40, recursive step 5b): the world families'
-  calm/stress chains set the year node's level through the frailty. Off by
-  default."
-  [opts]
-  (flag-choice opts :regime))
-
-(def regime-sets
-  "Each kind the regime layer reaches: its world family's chain and gauges
-  (positions in bnm.named/leading's), and delta's theory prior [mean
-  variance] (docs/RECURSIVE.md step 5b: 1.0 where financial stress is the
-  kind's own domain, 0.5 where it reaches the kind by transmission, sd
-  0.5). The other kinds read no world family."
-  {"market_crash" {:chain rf/financial :gauges [:baa12 :us-curve :vix12] :prior [1.0 0.25]}
-   "banking_crisis" {:chain rf/financial :gauges [:baa12 :us-curve :vix12] :prior [1.0 0.25]}
-   "growth_collapse" {:chain rf/financial :gauges [:baa12 :us-curve :vix12] :prior [0.5 0.25]}
-   "food_price_shock" {:chain rf/food :gauges [:world-food12] :prior [0.5 0.25]}})
-
-(defn regime-drivers
-  "(fn [t]) -> the family's gauges read at t (bnm.named/leading, at their
-  availability dates), each standardized against its own history at the
-  quarter ends from `from` before t (bnm.lattice-political/
-  history-standardizer, as --lead-std history), nil where unread or with
-  under 20 quarter ends of history. World gauges: the same at every place."
-  [lead-f names from end]
-  (let [ix (mapv #(.indexOf ^java.util.List nm/leading-names %) names)
-        h (lp/history-standardizer lead-f ["USA"] ix from end nil)]
-    (fn [t] (let [l (lead-f "USA" t)] (h t (mapv #(nth l %) ix))))))
-
-(defn with-regime
-  "Each spec of `regime-sets` with :regime at its year node (the chain's
-  reader over its year origins, the window its year scale's), when `on?`;
-  `lead-f` is bnm.named/leading's reader. A spec without :frailty is
-  refused."
-  [specs on? lead-f]
-  (if-not on?
-    specs
-    (into {} (for [[k sp] specs]
-               [k (if-let [{:keys [chain gauges prior]} (regime-sets k)]
-                    (let [{:keys [per offset horizon]} (first (filter #(= :year (:name %)) (:scales sp)))
-                          start (:start sp) end (:end sp)
-                          origins (filter #(zero? (mod (inc (- % start)) per)) (range start (inc end)))]
-                      (when-not (map? (:frailty sp))
-                        (throw (ex-info "bnm.world-run: --regime true needs --set's :frailty" {:kind k})))
-                      (assoc sp :regime {:year {:at (rf/reader chain origins (regime-drivers lead-f gauges start end)
-                                                               (/ (+ (double (or offset 0)) horizon) 12.0))
-                                                :prior prior}}))
-                    sp)]))))
-
-(defn regime-clim-choice
-  "--regime-clim true (bnm-56c.40, recursive step 5c): the year node's
-  climatology by regime, each regime's resolved rate weighted by the chain's
-  pi at issue. Off by default; not with --regime true (the same signal
-  twice). --regime-clim uncentred: the same with the frailty's gauge mean
-  reading the gauges as read, not net of their regime mean (added after the
-  planted test, before any world run: docs/CALIBRATION.md 'Regime
-  climatology'); :uncentred."
-  [{:keys [regime regime-clim] :as opts}]
-  (let [on (enum-choice opts :regime-clim {"true" true "uncentred" :uncentred "false" false} "true, uncentred or false")]
-    (when (and on (= "true" regime))
-      (throw (ex-info "bnm.world-run: --regime-clim and --regime true read the same regime twice" {})))
-    on))
-
-(defn with-regime-clim
-  "Each spec of `regime-sets` with :regime-clim at its year node, when `on?`:
-  the family chain's pi at the year origins, nil before its first gauge
-  read (bnm.regime-filter/pi-reader), and, where the year node's frailty
-  reads world gauges (--frailty-gauges), each one's regime mean at pi
-  (its theory sign in the family; 0 for a gauge outside it), which the
-  gauge mean reads net of. `lead-f` is bnm.named/leading's reader."
-  [specs on? lead-f]
-  (if-not on?
-    specs
-    (into {} (for [[k sp] specs]
-               [k (if-let [{:keys [chain gauges]} (regime-sets k)]
-                    (let [{:keys [per]} (first (filter #(= :year (:name %)) (:scales sp)))
-                          start (:start sp) end (:end sp)
-                          origins (filter #(zero? (mod (inc (- % start)) per)) (range start (inc end)))
-                          at (rf/pi-reader chain origins (regime-drivers lead-f gauges start end))
-                          sign (zipmap gauges (:signs chain))
-                          fg (when-not (= :uncentred on?) (seq (get-in sp [:frailty :gauges :year])))]
-                      (assoc sp :regime-clim
-                             {:year (cond-> {:at at}
-                                      fg (assoc :gauge-mean (fn [t] (when-let [p (at t)]
-                                                                      (mapv #(if-let [s (sign %)] (rf/emission-mean chain s p) 0.0) fg)))))}))
-                    sp)]))))
-
 (defn wide-credit-choice
   "--wide-credit true (with --dated-credit true): the banking node's credit,
   household credit and house-price inputs for the countries outside the
@@ -1286,13 +938,28 @@
   runs before it reproduce there."
   "15daf44")
 
+(def streamlined
+  "Experiment options the base of record never used, removed with their
+  code (docs/CALIBRATION.md, \"Streamlining the model\"); passing one is
+  refused. The code is in git at the commit before each round."
+  [;; round 1: the world gauges, the links, the regime layer, the year decay
+   :world-gauges :world-once :world-extra :world-gate :seed :strength
+   :graph :placebo :ews :states
+   :regime :regime-clim
+   :year-decay :year-decay-clock :year-decay-core :year-decay-form :year-decay-net :year-events])
+
 (defn withdrawn-check
   "Refuses the withdrawn options: --aftermath and --aftermath-net (t130,
   t132) fit onset kernels beside the year node, from onsets before their
   catalogue's publication lag, the fit's intercept dropped and, where the
   node had no year offset, without its base (docs/CALIBRATION.md t132,
-  t133). --aftermath-gauges replaces them."
+  t133). --aftermath-gauges replaces them. The switches of `always-on`,
+  and the experiments of `streamlined`."
   [opts]
+  (doseq [flag streamlined :when (contains? opts flag)]
+    (throw (ex-info (str "bnm.world-run: --" (name flag) " is withdrawn: an experiment the base of record never used, "
+                         "removed with its code (docs/CALIBRATION.md, \"Streamlining the model\")")
+                    {:flag flag})))
   (doseq [flag [:aftermath :aftermath-net] :when (get opts flag)]
     (throw (ex-info (str "bnm.world-run: --" (name flag) " is withdrawn: its kernels read onsets before their publication lag (docs/CALIBRATION.md t133); use --aftermath-gauges") {})))
   (doseq [flag always-on :when (get opts flag)]
@@ -1468,174 +1135,6 @@
         (Math/pow 0.5 (/ (- t m) decay-half-months))
         0.0))))
 
-(def year-decay-stocks
-  "docs/AFTERMATH-STOCKS.md, fixed before any run: each kind's year-node
-  stocks an onset leaves changed for years, by gauge name (the political
-  year node's bnm.lattice-political/year-names) or, at banking, its
-  stretches and stabilizers; :level false where the node already reads its
-  own onsets decaying (growth collapses' t133 kernels, banking's process
-  group). Market crashes are left out (their year node passes up the
-  quarters', t135)."
-  (let [pol (fn [names level] {:names names :level level})]
-    {"conflict_onset" (pol [:physical-integrity :repression :soldiers-per-capita :military-executive] true)
-     "war_onset" (pol [:physical-integrity :repression :soldiers-per-capita :military-executive] true)
-     "violence_surge" (pol [:physical-integrity :repression] true)
-     "protest_surge" (pol [:repression :participation :assembly] true)
-     "food_price_shock" (pol [:food-inflation :inflation] true)
-     "growth_collapse" (pol [:growth3 :inflation] false)
-     "banking_crisis" {:banking [:credit :mortgages :house-prices :public-debt :loans-to-deposits] :level false}}))
-
-(defn year-decay-layout
-  "{:ix [year gauge index] :level bool} for kind `k`'s `year-decay-stocks`;
-  `form` :level (t143), d alone, refused where the node already reads its
-  own onsets decaying."
-  ([k] (year-decay-layout k :stocks))
-  ([k form]
-  (when (and (= :level form) (false? (:level (year-decay-stocks k))))
-    (throw (ex-info (str "bnm.world-run: --year-decay-form level: " k "'s year node already reads its onsets decaying") {:kind k})))
-  (if (= :level form)
-    {:ix [] :level true}
-  (let [{:keys [names banking level]} (year-decay-stocks k)
-        ix-of (fn [v n] (let [i (.indexOf ^java.util.List v n)]
-                          (when (neg? i) (throw (ex-info (str "bnm.world-run: no year gauge " n " at " k) {:kind k :name n})))
-                          i))]
-    {:ix (if banking
-           (mapv #(if (= % :loans-to-deposits)
-                    (+ (first (:stabilizers lb/year-groups)) (ix-of lb/year-stabilizers %))
-                    (ix-of lb/year-specific %))
-                 banking)
-           (mapv #(ix-of lp/year-names %) names))
-     :level level}))))
-
-(defn year-decay-form-choice
-  "--year-decay-form stocks|level (t143): the stocks times d with d
-  (docs/AFTERMATH-STOCKS.md, t141-t142), or d alone; stocks by default."
-  [{v :year-decay-form g :year-decay}]
-  (if-not v
-    :stocks
-    (do (when-not g (throw (ex-info "bnm.world-run: --year-decay-form needs --year-decay" {})))
-        (case v "stocks" :stocks "level" :level
-          (throw (ex-info (str "bnm.world-run: --year-decay-form takes stocks or level, not " v) {}))))))
-
-(defn year-decay-clock-choice
-  "--year-decay-clock onset|end (rank 5): d from the latest known onset
-  (t141-t143's), or from the latest month known to be inside an episode
-  (bnm.episode-states); onset by default."
-  [{v :year-decay-clock g :year-decay}]
-  (if-not v
-    :onset
-    (do (when-not g (throw (ex-info "bnm.world-run: --year-decay-clock needs --year-decay" {})))
-        (case v "onset" :onset "end" :end
-          (throw (ex-info (str "bnm.world-run: --year-decay-clock takes onset or end, not " v) {}))))))
-
-(defn year-decay-fn
-  "Kind `k`'s d, (fn [unit t]), by `clock`: onset-decay from its catalogue
-  in `cats`, or bnm.episode-states/end-decay from its states (`annual`,
-  es/read-annual; `db`, the series the monthly states read)."
-  [clock k cats annual db]
-  (let [cat (cats k)]
-    (case clock
-      :onset (onset-decay cat)
-      :end (es/end-decay (es/marks k annual db cat) decay-half-months))))
-
-(defn year-decay-net-choice
-  "--year-decay-net none|world (t147): d as it is, or less the mean of every
-  catalogue country's d at the same month (net-of-world); none by default."
-  [{v :year-decay-net g :year-decay}]
-  (if-not v
-    :none
-    (do (when-not g (throw (ex-info "bnm.world-run: --year-decay-net needs --year-decay" {})))
-        (case v "none" :none "world" :world
-          (throw (ex-info (str "bnm.world-run: --year-decay-net takes none or world, not " v) {}))))))
-
-(defn net-of-world
-  "d (fn [unit t]) less the mean of `units`' d at t: a country's aftermath
-  beyond the world's, so that a wave after which most countries read d high
-  at once is not read as each one's (diagnosis after t146). The mean is
-  computed once per t."
-  [d units]
-  (let [mean-at (memoize (fn [t] (/ (reduce + (map #(d % t) units)) (double (count units)))))]
-    (fn [u t] (- (d u t) (mean-at t)))))
-
-(defn year-decay-choice
-  "--year-decay kind,... (docs/AFTERMATH-STOCKS.md): the kinds among those
-  run (`ks`) whose year node reads its stocks against time since the last
-  known onset; nil when off."
-  [{v :year-decay} ks]
-  (when v
-    (let [named (str/split v #",")]
-      (doseq [k named :when (not (year-decay-stocks k))]
-        (throw (ex-info (str "bnm.world-run: --year-decay: no stocks declared for " k) {:kind k})))
-      (when-let [bad (seq (remove (set ks) named))]
-        (throw (ex-info (str "bnm.world-run: --year-decay names a kind not run: " (str/join "," bad)) {})))
-      named)))
-
-(defn year-decay-row
-  "(fn [unit origin]) -> [d? stock x d ...]: the spec's own year gauges at
-  `ix` (as the node reads them, a missing value 0) times d (`d`, onset-
-  decay), d itself first when :level."
-  [sp {:keys [ix level]} d]
-  (let [gauges (:gauges sp)]
-    (fn [u t]
-      (let [dv (double (or (d u t) 0.0))
-            g (gauges :year u t)
-            xs (map #(* dv (double (or (nth g % nil) 0.0))) ix)]
-        (vec (if level (cons dv xs) xs))))))
-
-(defn with-year-decay
-  "`specs` with `year-decay-row` as the year gauge group :decay at `ks`
-  (`layouts` {kind layout}, `decays` {kind d}); the specs as they were when
-  `ks` is nil. `core` (t142): the columns also in the year node's :core,
-  read by every model (t141's group alone took no weight)."
-  ([specs ks layouts decays gauge-std] (with-year-decay specs ks layouts decays gauge-std false))
-  ([specs ks layouts decays gauge-std core]
-   (if-not ks
-     specs
-     (reduce (fn [acc k]
-               (let [lay (layouts k)
-                     names (into (if (:level lay) [:decay] []) (map #(keyword (str "stock" % "-x-decay")) (:ix lay)))
-                     add (fn [sp] (let [w (get-in sp [:gauge-width :year] 0)
-                                        sp' (yg/with-group sp (year-decay-row sp lay (decays k)) (count names) :decay names gauge-std)]
-                                    (if core
-                                      (update-in sp' [:core :year] (fnil into []) (range w (+ w (count names))))
-                                      sp')))]
-                 (update acc k add)))
-             specs ks))))
-
-(defn year-events-choice
-  "--year-events kind,... (t148): the kinds among those run (`ks`) whose
-  year node reads GDELT violence's published level (bnm.episode-states/
-  violence-level); nil when off."
-  [{v :year-events} ks]
-  (when v
-    (let [named (str/split v #",")]
-      (when-let [bad (seq (remove (set ks) named))]
-        (throw (ex-info (str "bnm.world-run: --year-events names a kind not run: " (str/join "," bad)) {})))
-      named)))
-
-(defn with-year-events
-  "`specs` with `row` ((fn [unit origin]) -> [level] or nil) as the year
-  gauge group :events at `ks`, its column also in the year node's :core
-  (read by every model, as t142 found a group alone takes no weight); the
-  specs as they were when `ks` is nil."
-  [specs ks row gauge-std]
-  (if-not ks
-    specs
-    (reduce (fn [acc k]
-              (update acc k (fn [sp] (let [w (get-in sp [:gauge-width :year] 0)]
-                                       (-> (yg/with-group sp row 1 :events [:violence-level] gauge-std)
-                                           (update-in [:core :year] (fnil conj []) w))))))
-            specs ks)))
-
-(defn year-decay-core-choice
-  "--year-decay-core true (t142): the decay columns in the year node's :core;
-  false by default (t141's)."
-  [{v :year-decay-core g :year-decay}]
-  (if-not v
-    false
-    (do (when-not g (throw (ex-info "bnm.world-run: --year-decay-core needs --year-decay" {})))
-        (= "true" v))))
-
 (defn with-aftermath-gauges
   "`specs` with bnm.aftermath's kernels as the year gauges of `ks`
   (`aftermath-gauges-choice`), each kind's onsets known after its
@@ -1693,11 +1192,7 @@
   [opts ks end cats {:keys [fresh nq nq-cats]}]
   (withdrawn-check opts)
   (-> (build-specs ks end cats (known-run opts) (spec-opts opts {:fresh fresh :nq nq :nq-cats nq-cats}))
-    (with-step2 {:world-gauges (= "true" (:world-gauges opts)) :world-once (= "true" (:world-once opts))
-                 :world-extra (:world-extra opts) :world-gate (:world-gate opts)
-                 :seed (:seed opts) :strength (:strength opts) :set (:set opts) :kind-set (:kind-set opts)
-                 :backcast (backcast-choice opts)}
-                end)
+    (with-sets {:set (:set opts) :kind-set (:kind-set opts)})
     finer-where-fresh
     (#(if-let [ks (kind-theory-choice opts)]
         (kt/with-kind-theory % ks (theory-db (kt/vars ks) (theory-dating opts))
@@ -1715,37 +1210,11 @@
       (when (bloc-theory-choice opts)
         (blocs/read-data "data/derived/alignment-annual.csv" "data/derived/alignment-tie.csv")))
     (with-frailty-gauges (frailty-gauges-choice opts))
-    (with-regime (regime-choice opts)
-      (when (regime-choice opts)
-        (second (nm/leading (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                            (series-opts opts))))))
-    ;; step 5c: after --frailty-gauges, whose gauges it centres
-    (with-regime-clim (regime-clim-choice opts)
-      (when (regime-clim-choice opts)
-        (second (nm/leading (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                            (series-opts opts))))))
     ;; last: its gauges wrap whatever gauges the earlier steps left
     (with-aftermath-gauges (aftermath-gauges-choice opts ks) cats (some-> (:gauge-std opts) keyword))
     (#(if-let [gks (global-gauges-choice opts ks)]
         (with-global-gauges % gks (:row (sg/assemble (theory-db (kt/decl-vars kt/global) (theory-dating opts)) kt/global))
           (count kt/global) (some-> (:gauge-std opts) keyword))
-        %))
-    (#(if-let [yks (year-decay-choice opts ks)]
-        (with-year-decay % yks (into {} (for [k yks] [k (year-decay-layout k (year-decay-form-choice opts))]))
-          (let [clock (year-decay-clock-choice opts)
-                [annual db] (when (= :end clock)
-                              [(es/read-annual)
-                               (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts))])]
-            (into {} (for [k yks :let [d (year-decay-fn clock k cats annual db)]]
-                       [k (case (year-decay-net-choice opts)
-                            :none d
-                            :world (net-of-world d (sort (keys (:onsets (cats k))))))])))
-          (some-> (:gauge-std opts) keyword) (year-decay-core-choice opts))
-        %))
-    (#(if-let [eks (year-events-choice opts ks)]
-        (with-year-events % eks (es/violence-row (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                                                 (series-opts opts)))
-          (some-> (:gauge-std opts) keyword))
         %))
     (#(if-let [dks (direction-gauges-choice opts ks)]
         (let [[names row] (nm/direction (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
@@ -1756,23 +1225,14 @@
         %))))
 
 (defn -main [& args]
-  (let [{:keys [out end kinds without-relations smoke graph placebo ews states catalogue-through world-gauges clim-prior] :as opts}
-        (options args)
+  (let [{:keys [out end kinds smoke clim-prior] :as opts} (options args)
         _ (withdrawn-check opts)
-        graph (:graph (model-choice opts))
+        _ (model-choice opts)
         out (or out "world")
         dir (str "data/runs/" out)
         end (or (some-> end parse-long) (+ (* 12 2025) 11))
         cats (run-catalogues opts)
         ks (if kinds (str/split kinds #",") (sort (keys kinds/tiers)))
-        graph (if graph (read-graph graph) {})
-        parents (parents-of graph ks)
-        warn (when ews
-               (warnings (read-string (slurp ews))
-                         (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts))
-                         (set (filter #(= 3 (count %)) (mapcat (comp keys :from) (vals cats))))))
-        chosen (when states
-                 (states-of (read-string (slurp states)) (set (filter #(= 3 (count %)) (mapcat (comp keys :from) (vals cats))))))
         fresh (fresh-kinds (:fresh-frailty opts) ks cats)
         ;; --next-quarter true (bnm-56c.38): the scale's catalogues and kinds
         nq-cats (when (next-quarter-choice opts)
@@ -1785,40 +1245,20 @@
         _ (when (seq nq) (println "  the next-quarter scale at" (str/join "," (sort nq))))
         _ (println "building" (count ks) "kinds" (if (seq fresh) (str "; the fresh frailty scale at " (str/join "," (sort fresh))) ""))
         specs0 (pipeline-specs opts ks end cats {:fresh fresh :nq nq :nq-cats nq-cats})
-        books (atom {})
         ;; each kind's resolved counts by node, as of the month (--clim-prior)
         clims (atom {})
         specs0 (with-clim-prior specs0 (clim-prior-kinds clim-prior ks) clims)
         specs (into {} (for [[k sp] specs0]
-                         [k (cond-> (if (= "true" without-relations) sp
-                                      (with-relations sp (parents k) books cats
-                                                      (into {} (for [[j sj] specs0] [j (set (map :name (:scales sj)))]))
-                                                      ;; each parent's edge: its form and sign
-                                                      (into {} (for [[[j k'] e] graph :when (= k' k)] [j e]))
-                                                      (if (= "true" placebo)
-                                                        (placebo-source (filter #(= 3 (count %)) (mapcat (comp keys :from) (vals cats))))
-                                                        identity)
-                                                      {:warning (get warn k) :states (get chosen k)}))
+                         [k (cond-> sp
                               (or (= "true" smoke) (:trace-groups opts)) (assoc :trace :inputs))]))
-        ;; the runner owns the books atom the relations read
         _ (println "running the world")
-        edges (vec (for [[[j k] _] graph :when (and (contains? (set ks) j) (contains? (set ks) k))] [j k]))
-        joint-rows (atom [])
         results (let [ks (keys specs)]
                   (loop [states (into {} (for [k ks] [k (lt/start (specs k))]))]
-                    (let [t (:t (first (vals states)))
-                          y (quot t 12)]
-                      (when (zero? (mod t 120)) (println "world at" y))
-                      ;; the world's joint forecasts at each year end from 2003, from
-                      ;; what it had learned by then: trial 42's second test
-                      (when (and (not= "true" without-relations) (not= "true" smoke) (seq edges)
-                                 (= 11 (mod t 12)) (<= 2003 y (- (quot end 12) 3)) (pos? (- t start)))
-                        (let [wd (world-of specs states parents graph cats (dec t))]
-                          (swap! joint-rows into (map #(assoc % :year y) (w/joints wd edges {:horizon 3 :draws 400 :seed y})))))
+                    (let [t (:t (first (vals states)))]
+                      (when (zero? (mod t 120)) (println "world at" (quot t 12)))
                       (if (> t end)
                         states
-                        (do (reset! books (into {} (for [[k s] states] [k (lt/book s)])))
-                            (reset! clims (into {} (for [[k s] states] [k (get-in s [:st :clim])])))
+                        (do (reset! clims (into {} (for [[k s] states] [k (get-in s [:st :clim])])))
                             (recur (into {} (pmap (fn [[k s]] [k (lt/step (specs k) s)]) states))))))))
         recal (or (recalibrate-intercept-choice opts) #{})
         _ (when-let [bad (seq (remove (set (keys results)) recal))]
@@ -1829,16 +1269,7 @@
                                  (recal k) (update :forecasts ri/recalibrate 2003))]))]
     (if (= "true" smoke)
       (let [fails (into {} (for [[k r] (sort-by key finished)]
-                             (do (println "==" k) [k (smoke/checks (specs k) r k end)])))
-            ;; the artificial world runs on what was learned: a small joint simulation
-            fails (if (or (= "true" without-relations) (empty? edges))
-                    fails
-                    (try (w/joints (world-of specs results parents graph cats end) edges {:horizon 3 :draws 20 :seed 1})
-                         (println "  ok   the artificial world simulates its edges")
-                         fails
-                         (catch Exception e
-                           (println "  FAIL the artificial world:" (ex-message e))
-                           (assoc fails "world" [(str "the artificial world: " (ex-message e))]))))]
+                             (do (println "==" k) [k (smoke/checks (specs k) r k end)])))]
         (doseq [[k fs] fails] (println k (if (empty? fs) "all checks passed" (str (count fs) " failed: " (str/join "; " fs)))))
         (System/exit (if (every? empty? (vals fails)) 0 1)))
       (do
@@ -1853,16 +1284,6 @@
                     :when (and (= :year scale) (= :country level) lp)
                     [g {fl :f q :q}] (sort-by key lp)]
               (.write w (str k "\t" place "\t" origin "\t" (name g) "\t" fl "\t" q "\n")))))
-        ;; --regime (bnm-56c.40): the family's path at the year origins, year x pi
-        (doseq [[k sp] specs :let [at (get-in sp [:regime :year :at])] :when at]
-          (with-open [w (io/writer (str dir "/" k "/regime.tsv"))]
-            (doseq [t (range (:start sp) (inc end)) :let [[x p] (at t)] :when p]
-              (.write w (str (quot t 12) "\t" x "\t" p "\n")))))
-        ;; --regime-clim (step 5c): pi at the year origins the chain had read, year pi
-        (doseq [[k sp] specs :let [at (get-in sp [:regime-clim :year :at])] :when at]
-          (with-open [w (io/writer (str dir "/" k "/regime.tsv"))]
-            (doseq [t (range (:start sp) (inc end)) :let [p (at t)] :when p]
-              (.write w (str (quot t 12) "\t" p "\n")))))
         ;; --write-reference true: the reference's forecasts as a run of
         ;; their own, <out>-ref
         (when (= "true" (:write-reference opts))
@@ -1873,22 +1294,4 @@
                   [o e] byo :when (:principal e)
                   :let [[g c] (:principal e)]]
             (.write wr (str k "\t" p "\t" (quot o 12) "\t" (if (namespace g) (str (namespace g) "/" (name g)) (name g)) "\t" c "\n"))))
-        (with-open [wr (io/writer (str dir "/relations.tsv"))]
-          (doseq [[k r] (sort-by key finished)
-                  [[scale level] hist] (:weights r)
-                  [t ws] hist :when (zero? (mod (- t 11) 12))
-                  [g wt] ws :when (= "rel" (namespace g))]
-            (.write wr (str k "\t" (name scale) "\t" (name level) "\t" (quot t 12) "\t" (name g) "\t" wt "\n"))))
-        (when-not (= "true" without-relations)
-          (let [world (world-of specs results parents graph cats end)
-                base (w/simulate world {:horizon 3 :draws 2000 :seed 1})
-                imp (w/impulse world {:horizon 3 :draws 1000 :seed 2})]
-            (with-open [wr (io/writer (str dir "/world-baseline.tsv"))]
-              (doseq [[k ps] (sort-by key (:p base)) [p x] (sort-by key ps)] (.write wr (str k "\t" p "\t" x "\n"))))
-            (with-open [wr (io/writer (str dir "/world-impulse.tsv"))]
-              (doseq [[[j k] x] (sort-by key imp)] (.write wr (str j "\t" k "\t" x "\n"))))
-            (spit (str dir "/world.edn") (pr-str world)))
-          (with-open [wr (io/writer (str dir "/world-joint.tsv"))]
-            (doseq [{:keys [j k place year pj pk joint]} @joint-rows]
-              (.write wr (str j "\t" k "\t" place "\t" year "\t" pj "\t" pk "\t" joint "\n")))))
         (println "wrote" dir)))))
