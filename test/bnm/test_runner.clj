@@ -10,7 +10,6 @@
             [bnm.slow-test]
             [bnm.stocks-test]
             [bnm.release-calendar-test]
-            [bnm.clim-prior-test]
             [bnm.recalibrate-intercept-test]
             [bnm.trade-test]
             [bnm.polecon-test]
@@ -65,26 +64,17 @@
             [bnm.cycles-test]
             [bnm.lattice-banking-test]
             [bnm.dated-credit-test]
-            [bnm.banking-gauges-test]
-            [bnm.wide-credit-test]
             [bnm.lead-delay-test]
             [bnm.signals-test]
             [bnm.signal-decl-test]
             [bnm.named-decl-test]
-            [bnm.banking-coverage-test]
             [bnm.metrics-gate-test]
             [bnm.late-entry-test]
             [bnm.testbed-test]
-            [bnm.long-baseline-test]
-            [bnm.splice-credit-test]
             [bnm.theory-test]
             [bnm.theory-offset-test]
-            [bnm.credit-denominator-test]
             [bnm.recession-hold-test]
             [bnm.offset-add-test]
-            [bnm.blocs-test]
-            [bnm.bloc-theory-test]
-            [bnm.contagion-test]
             [bnm.kind-theory-test]
             [bnm.impute-test]
             [bnm.kind-set-test]
@@ -171,7 +161,6 @@
     bnm.slow-test
     bnm.stocks-test
     bnm.release-calendar-test
-    bnm.clim-prior-test
     bnm.recalibrate-intercept-test
     bnm.trade-test
     bnm.polecon-test
@@ -226,26 +215,17 @@
     bnm.cycles-test
     bnm.lattice-banking-test
     bnm.dated-credit-test
-    bnm.banking-gauges-test
-    bnm.wide-credit-test
     bnm.lead-delay-test
     bnm.signals-test
     bnm.signal-decl-test
     bnm.named-decl-test
-    bnm.banking-coverage-test
     bnm.metrics-gate-test
     bnm.late-entry-test
     bnm.testbed-test
-    bnm.long-baseline-test
-    bnm.splice-credit-test
     bnm.theory-test
     bnm.theory-offset-test
-    bnm.credit-denominator-test
     bnm.recession-hold-test
     bnm.offset-add-test
-    bnm.blocs-test
-    bnm.bloc-theory-test
-    bnm.contagion-test
     bnm.kind-theory-test
     bnm.impute-test
     bnm.kind-set-test

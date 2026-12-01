@@ -19,14 +19,9 @@
 
 (defn fits
   "{origin coefficients}: `offsets`' logit at each origin (x[0] the
-  intercept's), for the origins it has one. :raw true (t121): every
-  slope's prior on its input's own scale (augur.logit/fit's :raw), so a
-  sparse column is held near zero. :penalties (t124): one precision
-  multiplier per column, x[0] the intercept's (augur.logit/fit's).
-  :signs (bnm-7yg.6): one of -1, 0, +1 per column, x[0]'s ignored; a slope
-  fit against its sign is held at zero: refit with that column's
-  precision multiplied by 1e9 until no slope is wrong-signed (an active
-  set); 0 or nil leaves a slope free. :half-life h (bnm-7yg.6): at the fit
+  intercept's), for the origins it has one. :penalties (t124): one
+  precision multiplier per column, x[0] the intercept's
+  (augur.logit/fit's). :half-life h (bnm-7yg.6): at the fit
   for origin t each row weighted 0.5^((t - its origin) / (12 h)), so
   drivers that change over the decades are tracked; nil, every row 1.
   :level :history (bnm-7yg.6), with :half-life and no :base: the slopes
@@ -35,25 +30,15 @@
   unweighted rate of those rows: the half-life re-learns which inputs
   matter, the base rate stays the full history's (a weighted intercept
   follows a quiet decade down into the next wave)."
-  [{:keys [origins prior raw penalties signs half-life level base] :as args}]
+  [{:keys [origins prior penalties half-life level base] :as args}]
   (when (and level (not= :history level))
     (throw (ex-info "bnm.theory: :level takes :history" {:level level})))
   (when (and level (or (nil? half-life) base))
     (throw (ex-info "bnm.theory: :level :history sets the intercept of a :half-life fit without a :base" {})))
   (let [{:keys [rows k]} (design args)
-        opts (fn [pens] (cond-> {:prior prior} raw (assoc :raw (set (range 1 k))) pens (assoc :penalties pens)))
-        fit (fn [train]
-              (loop [pinned #{}]
-                (let [pens (when (or penalties (seq pinned))
-                             (vec (for [j (range k)]
-                                    (* (double (if penalties (nth penalties j) 1.0)) (if (pinned j) 1e9 1.0)))))
-                      ^doubles b (lgt/fit train k (opts pens))
-                      wrong (when signs
-                              (seq (for [j (range 1 k)
-                                         :let [s (double (or (get signs j) 0))]
-                                         :when (and (not (pinned j)) (neg? (* s (aget b j))))]
-                                     j)))]
-                  (if wrong (recur (into pinned wrong)) b))))]
+        pens (when penalties (vec (for [j (range k)] (double (nth penalties j)))))
+        opts (cond-> {:prior prior} pens (assoc :penalties pens))
+        fit (fn [train] (lgt/fit train k opts))]
     (into {} (for [t origins
                    :let [train (cond->> (filter #(<= (:known-at %) t) rows)
                                  half-life (map #(assoc % :w (Math/pow 0.5 (/ (- t (:t %)) (* 12.0 half-life))))))]

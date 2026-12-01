@@ -1,14 +1,13 @@
 (ns bnm.world-run-choice-test
-  "Pins the world run's true/false and enum options (flag-choice,
-  enum-choice): values, refusals and their messages."
+  "Pins the world run's true/false options (flag-choice) and the others'
+  values, refusals and their messages."
   (:require [bnm.world-run :as wr]
             [clojure.test :refer [deftest is testing]]))
 
 (defn- refusal [f opts] (try (f opts) nil (catch clojure.lang.ExceptionInfo e [(ex-message e) (ex-data e)])))
 
 (deftest flags
-  (doseq [[f k] [[wr/dated-credit-choice :dated-credit]
-                 [wr/banking-spans-choice :banking-spans]]]
+  (doseq [[f k] [[wr/dated-credit-choice :dated-credit]]]
     (is (false? (f {})))
     (is (false? (f {k "false"})))
     (is (false? (f {k false})) "a false value is absent")
@@ -20,32 +19,7 @@
   (is (true? (wr/leading-choice {:leading "true" :leading-priors "true"})))
   (is (= ["bnm.world-run: --leading-priors true sets the priors of --leading true's gauges" {}]
          (refusal wr/leading-choice {:leading "x" :leading-priors "true"})) "the dependency is checked first")
-  (is (= ["bnm.world-run: --leading-food2 takes true or false, not x" {}]
-         (refusal wr/leading-food2-choice {:leading-food2 "x"})) "the value is checked first")
-  (is (= ["bnm.world-run: --leading-food2 true adds to --leading true's gauges" {}]
-         (refusal wr/leading-food2-choice {:leading-food2 "true"})))
   (is (true? (wr/frailty-gauges-choice {:frailty-gauges "true" :leading "true" :leading-priors "true"}))))
-
-(deftest enums
-  (is (= :bank (wr/wide-credit-choice {:wide-credit "bank" :dated-credit "true"})))
-  (is (= ["bnm.world-run: --wide-credit bank needs --dated-credit true" {}]
-         (refusal wr/wide-credit-choice {:wide-credit "bank"})))
-  (is (= ["bnm.world-run: --wide-credit takes true, bank or false, not all" {}]
-         (refusal wr/wide-credit-choice {:wide-credit "all"}))))
-
-(deftest banking-spans-reach-the-run's-catalogue
-  ;; bnm-suj: with the flag, Ireland's 2012 (ESRB: 2008-09 to 2013-12) is busy
-  (when (.exists (java.io.File. "data/derived/banking-spans.tsv"))
-    (let [irl12 (+ (* 12 2012) 5)
-          busy (fn [opts] (contains? (get-in (wr/run-catalogues opts) ["banking_crisis" :busy "IRL"]) irl12))]
-      (is (false? (busy {})))
-      (is (true? (busy {:banking-spans "true"}))))))
-
-(deftest banking-spans-reach-the-spec-options
-  ;; t127: the flag changed only run-catalogues' cats, which banking's
-  ;; lattice never reads (lb/build makes its own); it must reach build-specs
-  (is (true? (:banking-spans (wr/spec-opts {:banking-spans "true"}))))
-  (is (not (:banking-spans (wr/spec-opts {})))))
 
 (deftest the-fitted-aftermath-layers-are-withdrawn
   ;; t133: --aftermath and --aftermath-net read onsets before their
@@ -63,27 +37,6 @@
   (is (= ["bnm.world-run: --aftermath-gauges names a kind not run: nope" {}]
          (refusal #(wr/aftermath-gauges-choice % ["coup"]) {:aftermath-gauges "nope"})))
   (is (= ["coup"] (wr/aftermath-gauges-choice {:aftermath-gauges "coup"} ["coup" "war_onset"]))))
-
-(deftest the-global-drivers-as-the-node's-gauges
-  ;; --global-gauges (t134): the global layer's inputs as year gauges
-  (is (nil? (wr/global-gauges-choice {} ["market_crash"])))
-  (is (= ["market_crash"] (wr/global-gauges-choice {:global-gauges "market_crash"} ["market_crash" "coup"])))
-  (is (= ["bnm.world-run: --global-gauges: the economic kinds only, not coup" {:kind "coup"}]
-         (refusal #(wr/global-gauges-choice % ["coup"]) {:global-gauges "coup"})))
-  (is (= ["bnm.world-run: --global-gauges names a kind not run: market_crash" {}]
-         (refusal #(wr/global-gauges-choice % ["coup"]) {:global-gauges "market_crash"})))
-  (is (= ["bnm.world-run: --global-gauges and --global-theory both read the global inputs at market_crash" {:kind "market_crash"}]
-         (refusal #(wr/global-gauges-choice % ["market_crash"]) {:global-gauges "market_crash" :global-theory "market_crash"}))))
-
-(deftest the-global-gauges-join-the-named-kinds
-  (let [sp {:scales [{:name :year :per 12 :horizon 12}] :levels [[:country ["A" "B"]] [:world ["world"]]]
-            :parent {"A" "world" "B" "world"} :start 0 :end 23
-            :gauges (fn [_ _ _] [0.0]) :gauge-width {:year 1}}
-        out (wr/with-global-gauges {"market_crash" sp "coup" sp} ["market_crash"] (fn [_ _] [1.0 nil]) 2 :stable)]
-    (is (= 3 (get-in out ["market_crash" :gauge-width :year])))
-    (is (= [1 2] (get-in out ["market_crash" :gauge-groups :year :global])))
-    (is (= sp (out "coup")))
-    (is (= {"coup" 1} (wr/with-global-gauges {"coup" 1} nil nil 0 :stable)))))
 
 (deftest the-world's-stress-by-its-direction
   ;; --direction-gauges (t135): kinds whose year node reads BAA and the VIX
@@ -121,25 +74,6 @@
     (is (< (Math/abs (- (Math/pow 0.5 (/ 18 48.0)) (d "A" 218))) 1e-12) "then the latest known")
     (is (= 0.0 (d "B" 300)) "never")))
 
-(deftest the-decay's-interaction-precision
-  ;; --theory-decay-precision (t138)
-  (is (nil? (wr/theory-decay-precision-choice {})))
-  (is (= 10.0 (wr/theory-decay-precision-choice {:theory-decay "coup" :theory-decay-precision "10"})))
-  (is (= ["bnm.world-run: --theory-decay-precision needs --theory-decay" {}]
-         (refusal wr/theory-decay-precision-choice {:theory-decay-precision "10"})))
-  (is (= ["bnm.world-run: --theory-decay-precision must be positive" {:p 0.0}]
-         (refusal wr/theory-decay-precision-choice {:theory-decay "coup" :theory-decay-precision "0"}))))
-
-(deftest the-decay's-level
-  ;; --theory-decay-level (t139): true by default (t137's)
-  (is (true? (wr/theory-decay-level-choice {})))
-  (is (true? (wr/theory-decay-level-choice {:theory-decay "coup" :theory-decay-level "true"})))
-  (is (false? (wr/theory-decay-level-choice {:theory-decay "coup" :theory-decay-level "false"})))
-  (is (= ["bnm.world-run: --theory-decay-level needs --theory-decay" {}]
-         (refusal wr/theory-decay-level-choice {:theory-decay-level "false"})))
-  (is (= ["bnm.world-run: --theory-decay-level takes true or false, not no" {}]
-         (refusal wr/theory-decay-level-choice {:theory-decay "coup" :theory-decay-level "no"}))))
-
 (deftest the-node's-gauges-take-each-catalogue's-lag
   (let [cats {"coup" {:onsets {"A" (sorted-set 100)} :known-lag 3} "food" {:onsets {"A" (sorted-set 100)} :known-lag 18}}
         sp {:scales [{:name :year :per 12 :horizon 12}] :levels [[:country ["A" "B"]] [:world ["world"]]]
@@ -149,15 +83,6 @@
     (is (= 5 (get-in out ["food" :gauge-width :year])))
     (is (= sp (out "coup")))
     (is (= {"coup" 1} (wr/with-aftermath-gauges {"coup" 1} nil cats)))))
-
-(deftest theory-signs-choice
-  ;; --theory-signs kind,... (bnm-7yg.6)
-  (is (= #{} (wr/theory-signs-choice {})))
-  (is (= #{"sovereign_default"} (wr/theory-signs-choice {:theory-signs "sovereign_default" :kind-theory "sovereign_default,coup"})))
-  (is (= ["bnm.world-run: --theory-signs names a kind without a theory in --kind-theory: coup" {}]
-         (refusal wr/theory-signs-choice {:theory-signs "coup" :kind-theory "sovereign_default"})))
-  (is (= ["bnm.world-run: --theory-signs: no signs declared for coup" {:kind "coup"}]
-         (refusal wr/theory-signs-choice {:theory-signs "coup" :kind-theory "coup"}))))
 
 (deftest theory-half-life-choice
   ;; --theory-half-life kind:years,... (bnm-7yg.6)
@@ -195,7 +120,11 @@
    :year-decay :year-decay-clock :year-decay-core :year-decay-form :year-decay-net :year-events
    ;; round 2
    :food-outcomes :growth-outcomes :fiscal-outcomes :next-quarter :horizon-priors :fresh-frailty
-   :fresh-inputs :catalogue-through :write-reference])
+   :fresh-inputs :catalogue-through :write-reference
+   ;; round 3
+   :banking-coverage :banking-gauges :banking-spans :wide-credit :long-baseline :splice-credit
+   :credit-denominator :theory-contagion :bloc-theory :clim-prior :leading-food2 :global-gauges
+   :raw-prior :global-raw-prior :global-shapes :theory-signs :theory-decay-precision :theory-decay-level])
 
 (deftest the-streamlined-options-are-withdrawn
   (is (= (set removed) (set wr/streamlined)))

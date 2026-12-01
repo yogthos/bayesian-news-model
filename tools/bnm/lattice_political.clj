@@ -288,36 +288,15 @@
   banking's (bnm-cpv); no political year node reads it."
   #{:baa12 :us-curve :vix12 :world-food12 :world-credit3})
 
-(def food2-sets
-  "--leading-food2 (bnm-5rn, docs/LEADING.md \"The second food set\"): the
-  fertilizer index's 12-month change and the FAO food, cereals and oils
-  indices' 6-month changes, at the food year node beside t65's two gauges
-  and at the food quarter-lead as a group of their own."
-  {"food_price_shock" {:year [:fert12 :fpi6 :cereals6 :oils6] :quarter-lead [:fert12 :fpi6 :cereals6 :oils6]}})
-
-(def food2-priors
-  "Their coefficient priors, from the pass-through literature and the
-  gauges' own sds, fixed before any run (docs/LEADING.md)."
-  {:fert12 [0.1 0.0625] :fpi6 [0.15 0.0625] :cereals6 [0.15 0.0625] :oils6 [0.1 0.0625]})
-
 (def history-standardizer
   "bnm-11y, :lead-std :history; bnm.lattice-banking/history-standardizer,
   shared with banking's gauges (bnm-cpv)."
   lb/history-standardizer)
 
-(defn leading-sets-for
-  "`leading-sets`, with the second food set when `food2`."
-  [food2]
-  (if food2 (merge-with #(merge-with into %1 %2) leading-sets food2-sets) leading-sets))
-
 (defn named-prior-at
-  "The kind's leading priors among the gauge `names` a scale reads, or nil;
-  with `food2`, the second food set's at food price shocks too."
-  ([kind names] (named-prior-at kind names false))
-  ([kind names food2]
-   (not-empty (select-keys (cond-> (leading-priors kind)
-                             (and food2 (contains? food2-sets kind)) (merge food2-priors))
-                           names))))
+  "The kind's leading priors among the gauge `names` a scale reads, or nil."
+  [kind names]
+  (not-empty (select-keys (leading-priors kind) names)))
 
 (def ^:private known-window
   "The named model's window each quarter scale's offset reads, and the
@@ -357,7 +336,7 @@
 
 (defn spec
   [{:keys [kind db cats annual wdi units end known start gauge-std year-delay
-           leading leading-priors leading-food2 lead-std lead-delay vintages backcast]}]
+           leading leading-priors lead-std lead-delay vintages backcast]}]
   (let [cat (cats kind)
         scales (scales-for kind (or (pg/long-from kind) (first-year cat)))
         ;; four other political kinds' recent onsets (the :others group)
@@ -396,7 +375,7 @@
                 (fn [u t] (when (in-system u t) (vec (fin u t))))
                 (fn [u t] (when (in-system u t) (into (vec (pol u t)) (pe u t)))))
         ;; --leading (bnm-56c.36): the kind's leading gauges after a scale's own
-        lead (when leading (get (leading-sets-for leading-food2) kind))
+        lead (when leading (get leading-sets kind))
         ;; --lead-delay (bnm-pjg.6): read n months late everywhere, the
         ;; history standardizer included
         lead-f (when lead (delayed-lead (second (nm/leading db)) lead-delay))
@@ -481,7 +460,7 @@
                                           [s (into (vec (own-names s)) (get lead s))])))
       (and lead leading-priors)
       (assoc :named-prior (into {} (for [s [:quarter-lead :year] :when (widths s)
-                                         :let [np (named-prior-at kind (into (vec (own-names s)) (get lead s)) leading-food2)]
+                                         :let [np (named-prior-at kind (into (vec (own-names s)) (get lead s)))]
                                          :when np]
                                      [s np]))))))
 
@@ -503,17 +482,16 @@
   ([kind end known-run] (build kind end known-run nil nil))
   ([kind end known-run cats start] (build kind end known-run cats start {}))
   ([kind end known-run cats start {:keys [gauge-std year-delay leading leading-priors
-                                         leading-food2 lead-std lead-delay backcast]}]
+                                         lead-std lead-delay backcast]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
-        db (cond-> (nm/load-series "data/slow/series.tsv" variables
-                                   (cond-> {} (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
-             leading-food2 (merge (nm/load-food2)))
+        db (nm/load-series "data/slow/series.tsv" variables
+                           (cond-> {} (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
         cats (or cats (catalogues))
         annual (merge (pg/read-annual) (lb/read-annual) (pg/read-annual "data/derived/fiscal.csv"))
         units (set (filter #(first (geo/parents %)) (keys (get-in cats [kind :onsets]))))]
     (spec {:kind kind :db db :cats cats :units units :end end :start start :gauge-std gauge-std
            :year-delay year-delay :backcast backcast
-           :leading leading :leading-priors leading-priors :leading-food2 leading-food2 :lead-std lead-std
+           :leading leading :leading-priors leading-priors :lead-std lead-std
            :lead-delay lead-delay
            :annual annual
            :vintages (political-vintages annual)

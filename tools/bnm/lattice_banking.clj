@@ -39,7 +39,6 @@
             [bnm.paths]
             [bnm.releases :as rel]
             [bnm.signals :as sg]
-            [bnm.contagion :as ct]
             [bnm.theory :as th]
             [bnm.slow-train :as st]
             [clojure.java.io :as io]
@@ -115,40 +114,6 @@
      :from (into {} (for [u units] [u (cond (rr-units u) (* 12 1800) (jst-units u) (* 12 1870) :else modern)]))
      :through (into {} (for [u units] [u (max (* 3 (inc cov-q)) (if (rr-units u) (* 12 2017) 0) (if (jst-units u) (* 12 2021) 0))]))
      :known-lag banking-known-lag}))
-
-;; bnm-suj: each crisis's span, onset to end (scripts/banking-spans.py)
-(def spans-path "data/derived/banking-spans.tsv")
-
-(defn read-spans
-  "{iso [[from to] ...]} in months from a spans table (iso, from YYYY-MM,
-  to YYYY-MM, source)."
-  [path]
-  (let [m (fn [s] (let [[y mo] (str/split s #"-")] (+ (* 12 (parse-long y)) (dec (parse-long mo)))))]
-    (with-open [r (io/reader path)]
-      (reduce (fn [acc line]
-                (let [[iso a b] (str/split line #"\t")]
-                  (update acc iso (fnil conj []) [(m a) (m b)])))
-              {} (doall (remove str/blank? (line-seq r)))))))
-
-(defn with-spans
-  "The catalogue `cat` with each crisis busy from its start to its end
-  (`read-spans`), for the units it covers: the years inside a crisis are
-  not at risk of a new one (world-run --banking-spans, bnm-suj)."
-  [cat spans]
-  (update cat :busy
-          (fn [busy]
-            (reduce-kv (fn [b u ss]
-                         (if (contains? b u)
-                           (update b u into (mapcat (fn [[a z]] (range a (inc z))) ss))
-                           b))
-                       busy spans))))
-
-(defn run-catalogue
-  "The catalogue `cat` as a run reads it: :banking-spans, a `read-spans`
-  map, each crisis busy to its end (bnm-suj)."
-  [cat {:keys [banking-spans]}]
-  (cond-> cat
-    banking-spans (with-spans banking-spans)))
 
 (defn possible-onset?
   "Whether the catalogue's rule could date an onset of `unit` in months
@@ -311,76 +276,6 @@
   "bnm-11y, :lead-std :history: bnm.signals/history-standardizer."
   sg/history-standardizer)
 
-(def leading-names
-  "--banking-gauges (bnm-cpv, docs/LEADING.md \"Banking gauges\"): the
-  year node's world gauges, bnm.named/leading's three US market gauges
-  and the world's three-year credit change (bnm.named/world-credit)."
-  [:baa12 :us-curve :vix12 :world-credit3])
-
-(defn leading-priors-for
-  "Each gauge's coefficient prior [mean variance] on its standardized
-  value: :theory, fixed before any run (docs/LEADING.md); :flat, the
-  node's default, mean 0 and variance 1."
-  [mode]
-  (case mode
-    :theory {:world-credit3 [0.4 0.0625] :baa12 [0.3 0.0625] :us-curve [-0.2 0.0625] :vix12 [0.2 0.0625]}
-    :flat (zipmap leading-names (repeat [0.0 1.0]))))
-
-(defn leading-row
-  "(fn [unit t]) giving `leading-names`' values at origin t: the first three
-  of bnm.named/leading's `lead-f`, then world credit `wc` ({month value})."
-  [lead-f wc]
-  (fn [u t] (conj (subvec (vec (lead-f u t)) 0 3) (get wc t))))
-
-(defn leading-wiring
-  "The year node's names (its `n-own` columns, then the gauges), the
-  gauges' group and their :named-prior under `mode`."
-  [n-own mode]
-  {:names (into (mapv #(keyword (str "banking-" %)) (range n-own)) leading-names)
-   :group (vec (range n-own (+ n-own (count leading-names))))
-   :named-prior (leading-priors-for mode)})
-
-(def coverage-vars
-  "--banking-coverage's series, loaded only under the option so the off
-  path reads the database it always read."
-  #{"trade/commodity_tot" "energy/fuel_exports_share" "trade/metal_exports_share"
-    "debt/reserves_months" "debt/current_account_gdp" "finance/private_credit_gdp"})
-
-(def coverage-decls
-  "--banking-coverage (bnm-7bh step 1): the year node's signals for every
-  country, declared (docs/SIGNALS.md), with theory's priors [mean variance],
-  sd 0.25, fixed before any run (docs/CALIBRATION.md \"Banking coverage
-  from declared signals\")."
-  (let [p (fn [m] [m 0.0625])
-        tot12 {:var "trade/commodity_tot" :read [:change 12] :stale 6}
-        exporter [:div [:sum-or-zero {:var "energy/fuel_exports_share" :read [:value] :stale 30 :lag 24}
-                                     {:var "trade/metal_exports_share" :read [:value] :stale 30 :lag 24}] 100.0]
-        stretch {:window 10 :min 6 :cap 5.0 :eps 1e-9}
-        credit (fn [rd] {:var "finance/private_credit_gdp" :read rd :stale 30})]
-    [{:name :tot12 :expr tot12 :domain :coverage :sign -1 :prior (p -0.2)}
-     {:name :tot12-x-exporter :expr [:mul tot12 exporter] :domain :coverage :sign -1 :prior (p -0.3)}
-     {:name :tot-vol12 :expr {:var "trade/commodity_tot" :read [:volatility 12] :stale 6} :domain :coverage :sign 1 :prior (p 0.1)}
-     {:name :reserves :expr {:var "debt/reserves_months" :read [:value] :stale 30} :domain :coverage :sign -1 :prior (p -0.2)}
-     {:name :reserves12 :expr {:var "debt/reserves_months" :read [:change 12] :stale 30} :domain :coverage :sign -1 :prior (p -0.2)}
-     {:name :ca-stretch :expr {:var "debt/current_account_gdp" :read [:stretch stretch] :stale 30} :domain :coverage :sign -1 :prior (p -0.2)}
-     {:name :pcredit-stretch :expr (credit [:stretch (assoc stretch :floor-frac 0.02)]) :domain :coverage :sign 1 :prior (p 0.3)}
-     {:name :pcredit-turn :expr (credit [:turn (assoc stretch :floor-frac 0.02 :threshold 1.0)]) :domain :coverage :sign 1 :prior (p 0.3)}
-     {:name :pcredit3 :expr (credit [:change 36]) :domain :coverage :sign 1 :prior (p 0.2)}]))
-
-(defn coverage-wiring
-  "The year node's names, the coverage group's indices and its priors by
-  name, after `n-own` columns of its own."
-  [n-own]
-  (let [{:keys [names named-prior]} (sg/assemble {} coverage-decls)]
-    {:names (into (mapv #(keyword (str "banking-" %)) (range n-own)) names)
-     :group (vec (range n-own (+ n-own (count names))))
-     :named-prior named-prior}))
-
-(defn with-coverage
-  "The year row `own` followed by the coverage signals `cov` reads."
-  [own cov]
-  (fn [u t] (into (vec (own u t)) (cov u t))))
-
 (def quarter-groups
   "The financial inputs of bnm.named in groups (indices among them), and
   the OECD's house prices to incomes and to rents against their own ten
@@ -528,10 +423,10 @@
 
 (defn theory-width
   "How many inputs `theory-row` gives: the own columns, the world means
-  (--theory-world), the world levels (with a world table) and contagion."
-  [{:keys [theory-world world-db contagion]}]
+  (--theory-world) and the world levels (with a world table)."
+  [{:keys [theory-world world-db]}]
   (+ (count theory-inputs) (if theory-world (count theory-world-inputs) 0)
-     (if world-db (count theory-world-signals) 0) (if contagion 1 0)))
+     (if world-db (count theory-world-signals) 0)))
 
 (defn theory-row
   "(fn [place origin]) -> the theory's inputs: `own`'s columns of the
@@ -540,8 +435,7 @@
   at the origin (nil when none do), then each of `extra` (fns of the
   origin, `world-level`s)."
   ([z-of countries own world] (theory-row z-of countries own world nil))
-  ([z-of countries own world extra] (theory-row z-of countries own world extra nil))
-  ([z-of countries own world extra per-place]
+  ([z-of countries own world extra]
    (let [world-at (memoize (fn [t] (vec (for [[_ i] world
                                               :let [vs (keep #(some-> (z-of % t) (nth i nil)) countries)]]
                                           (when (seq vs) (/ (reduce + vs) (double (count vs))))))))]
@@ -549,9 +443,7 @@
        (when-let [z (z-of u t)]
          (-> (mapv #(nth z (second %)) own)
              (into (when (seq world) (world-at t)))
-             (into (map #(% t) extra))
-             ;; --theory-contagion: fns of the place and origin
-             (into (map #(% u t) per-place))))))))
+             (into (map #(% t) extra))))))))
 
 (defn- by-country-year
   "{iso {year value}} from rows, keeping non-nil values of (f row)."
@@ -562,11 +454,9 @@
   "x in `year` against the country's previous ten years (at least six), or
   nil. The spread is floored at 2% of the series' level and the stretch
   capped at 5: a source's imputed years held nearly flat would otherwise
-  make any change look enormous. `win` [window min] (--long-baseline) in
-  place of [10 6]."
-  ([ys year] (stretch-at ys year nil))
-  ([ys year [w n]]
-   (sg/stretch ys year {:window (or w 10) :min (or n 6) :floor-frac 0.02 :eps 1e-9 :cap 5.0})))
+  make any change look enormous."
+  [ys year]
+  (sg/stretch ys year {:window 10 :min 6 :floor-frac 0.02 :eps 1e-9 :cap 5.0}))
 
 (def jst-lag
   "Months after the end of its year by which every Macrohistory input the
@@ -609,10 +499,9 @@
 (defn dated-stretch
   "stretch-at of household credit in year y: the BIS's (`bis`) from year
   `from` on where its own decade gives one, JST's (`jst`) before it and
-  where the BIS's series is too short or missing; `win` as stretch-at's."
-  ([jst bis from y] (dated-stretch jst bis from y nil))
-  ([jst bis from y win]
-   (or (when (and bis (>= y from)) (stretch-at bis y win)) (stretch-at jst y win))))
+  where the BIS's series is too short or missing."
+  [jst bis from y]
+  (or (when (and bis (>= y from)) (stretch-at bis y)) (stretch-at jst y)))
 
 (defn- count10
   "Events in the ten years to `year`, or nil unless at least eight of them
@@ -749,12 +638,10 @@
   stock and TFP unknown before PWT 8.0 first published them, or with
   :pwt-vintages from its editions; the Extended PWT's profit rate no later
   than PWT's read year (PIT 3); credit and exchange rates as published
-  (`credit-by-year`). :stretch [window min] (--long-baseline), the level
-  stretches' window."
+  (`credit-by-year`)."
   ([jst-rows pwt db units annual] (extended-table jst-rows pwt db units annual {}))
-  ([jst-rows pwt db units annual {:keys [releases dated-hh stretch pwt-vintages backcast]}]
-  (let [;; --long-baseline: every level stretch against `stretch` [window min]
-        sa (fn [ys y] (when y (stretch-at ys y stretch)))
+  ([jst-rows pwt db units annual {:keys [releases dated-hh pwt-vintages backcast]}]
+  (let [sa (fn [ys y] (when y (stretch-at ys y)))
         origin (fn [y] (+ 11 (* 12 (inc y))))
         releases (or releases (kn/read-releases))
         ;; PWT's read year for row y and the country, and whether a column was out by then
@@ -804,7 +691,7 @@
         sum3 (fn [ys y] (let [xs (keep #(get ys %) [(- y 2) (dec y) y])] (when (= 3 (count xs)) (reduce + xs))))
         years (range 1870 2027)]
     (into {} (for [u (into (set units) (map :iso jst-rows)) y years]
-               [[u y] [(if dated-hh (dated-stretch (hh u) (get-in dated-hh [:series u]) (:from dated-hh) y stretch) (sa (hh u) y))
+               [[u y] [(if dated-hh (dated-stretch (hh u) (get-in dated-hh [:series u]) (:from dated-hh) y) (sa (hh u) y))
                        (sa (biz u) y) (sa (ltd u) y) (sa (noncore u) y)
                        (sa (rent u) y) (sa (dp u) y) (sa (fiscal u) y)
                        ;; the national accounts' and distribution sources a further year
@@ -848,13 +735,12 @@
 
 (def ^:private bis-dimensions
   "The stretches a row from the BIS alone can carry: credit and household
-  credit, and, outside the panel (--wide-credit), house prices."
+  credit (and house prices, where it has them)."
   [:credit :mortgages :house-prices])
 
 (defn- dated-row
   "The BIS's inputs alone where there is no Macrohistory row, under
-  --dated-credit: a JST country past the panel (it ends in 2020), and,
-  under --wide-credit, a country outside it (house prices too)."
+  --dated-credit: a JST country past the panel (it ends in 2020)."
   [jst {:keys [from values]} unit y]
   (when (and from (>= y from) (nil? (get jst [unit y])))
     (when-let [d (get values [unit y])]
@@ -987,11 +873,8 @@
 
 (defn spec
   "The lattice spec for banking crises."
-  [{:keys [db wc jst ext cat units end regimes known quarterly gauge-std dated-credit banking-gauges coverage-db theory-offset theory-world theory-outside-panel world-db panel recession-growth recession-mode contagion first-public]}]
+  [{:keys [db wc jst ext cat units end regimes known quarterly gauge-std dated-credit theory-offset theory-world theory-outside-panel world-db panel recession-growth recession-mode first-public]}]
   (let [[_ fin] (nm/financial db wc)
-        ;; --banking-gauges (bnm-cpv): the world's leading gauges after the
-        ;; year node's own columns
-        lead (when banking-gauges (leading-row (second (nm/leading db)) wc))
         sub (into {} (for [u units :let [s (first (geo/parents u))] :when s] [u s]))
         reg (into {} (for [s (set (vals sub))] [s (first (geo/parents s))]))
         parent (merge sub reg (zipmap (set (vals reg)) (repeat "world")))
@@ -1006,10 +889,7 @@
              :quarter-w2 (fn [u t] (into (vec (fin u t)) (valuation u t)))
              :year (cond->> (fn [u t] (year-raw jst ext cat u t {:dated-credit dated-credit}))
                      ;; --backcast exclude (bnm-7yg.8.3.6): sources not yet public read as nothing
-                     first-public (#(fn [u t] (kn/mask-backcast year-raw-names year-raw-sources first-public t (% u t))))
-                     lead (#(fn [u t] (into (% u t) (lead u t))))
-                     ;; --banking-coverage (bnm-7bh): the declared signals after the node's own
-                     coverage-db (#(with-coverage % (:row (sg/assemble coverage-db coverage-decls)))))
+                     first-public (#(fn [u t] (kn/mask-backcast year-raw-names year-raw-sources first-public t (% u t)))))
              :half-decade (fn [u t] (half-raw jst cat u t {:dated-credit dated-credit}))}
         ;; each scale's country gauges at its origins, then standardized by the past
         table (into {} (for [{:keys [name] :as s} scales]
@@ -1022,18 +902,6 @@
                 (update table :year hold-columns recession? cols)
                 table)
         std (into {} (for [[name tb] table] [name (standardizer (for [[[_ t] v] tb] [t v]) gauge-std)]))
-        n-lead (count leading-names)
-        n-own (- (count (second (first (table :year)))) (if lead n-lead 0))
-        ;; the gauges against their own history (bnm-11y), the node's own
-        ;; columns as before
-        std (if lead
-              (let [own (standardizer (for [[[_ t] v] (table :year)] [t (subvec v 0 n-own)]) gauge-std)
-                    h (history-standardizer lead countries (vec (range n-lead)) start end)]
-                (assoc std :year (fn [t v] (into (own t (subvec v 0 n-own)) (h t (subvec v n-own))))))
-              std)
-        n-own (if coverage-db (- n-own (count coverage-decls)) n-own)
-        wiring (cond lead (leading-wiring n-own banking-gauges)
-                     coverage-db (coverage-wiring n-own))
         ;; what is known: named's forecast for the window, as log odds (from
         ;; 2000); an aggregate's, the chance any member has a crisis. nil
         ;; elsewhere, where the node starts from climatology
@@ -1052,10 +920,7 @@
                                                     (let [row (:row (sg/assemble world-db (for [[n e] theory-world-signals] {:name n :expr e})))
                                                           outside (remove panel countries)]
                                                       (for [i (range (count theory-world-signals))]
-                                                        (world-level (fn [u t] (nth (row u t) i)) outside (origins year-scale) 10))))
-                                                  ;; --theory-contagion (bnm-ris): exposure to bank-equity stress abroad
-                                                  (when contagion
-                                                    [(ct/place-z (fn [u t] (ct/log-exposure contagion u t)) countries (origins year-scale) 20)])))
+                                                        (world-level (fn [u t] (nth (row u t) i)) outside (origins year-scale) 10))))))
         theory (when theory-offset
                  (th/offsets {:places countries :origins (origins year-scale) :prior 1.0
                               :inputs theory-inputs-of
@@ -1075,11 +940,10 @@
                      (apply mapv (fn [& xs] (/ (reduce + xs) (count xs))) vs)
                      (vec (repeat (count (second (first (table scale)))) 0.0)))))
         widths (into {} (for [[name tb] table] [name (count (second (first tb)))]))]
-    (cond->
     {:scales scales
      ;; --theory-offset: the offsets and their inputs, for diagnosis (bnm-5lr)
      :theory (when theory {:offsets theory :inputs theory-inputs-of
-                           :width (theory-width {:theory-world theory-world :world-db world-db :contagion contagion})})
+                           :width (theory-width {:theory-world theory-world :world-db world-db})})
      :levels [[:country countries]
               [:subregion (sort (set (vals sub)))]
               [:region (sort (set (vals reg)))]
@@ -1096,7 +960,7 @@
      :gauges gauges
      :gauge-width widths
      :gauge-groups {:quarter-lead quarter-groups :quarter-w2 quarter-groups
-                    :year (cond-> year-groups wiring (assoc (if lead :leading :coverage) (:group wiring)))
+                    :year year-groups
                     :half-decade half-groups}
      :shrink 0.1
      ;; theory's sign on the contradiction summaries: more strain, more
@@ -1116,93 +980,27 @@
      :exposure-width 2
      :coupling 0.1
      :prior (fn [scale _level {:keys [groups]}]
-              (into {} (for [[g ixs] (get priors scale) [i mv] ixs] [(nth (groups g) i) mv])))}
-      wiring (assoc :gauge-names {:year (:names wiring)} :named-prior {:year (:named-prior wiring)}))))
+              (into {} (for [[g ixs] (get priors scale) [i mv] ixs] [(nth (groups g) i) mv])))}))
 
 (def dated-from
   "--dated-credit's first BIS year: the row the December 2003 origin reads."
   2002)
 
-(defn gdp-fall-adjusted
-  "--credit-denominator smooth (bnm-5lr): {year ratio} of credit over GDP
-  with a fall in nominal GDP taken out: a year whose nominal growth n (from
-  real growth and inflation, percent, {year value}) is negative has its
-  ratio times 1 + n, the ratio over the year before's GDP. 2009's and
-  2020's recessions raised the ratio by shrinking GDP (the ESRB's and the
-  ECB's adjusted credit gaps); credit's own growth stays."
-  [ratio growth inflation]
-  (into {} (for [[y r] ratio
-                 :let [g (get growth y) i (get inflation y)
-                       n (when (and g i) (- (* (+ 1.0 (/ g 100.0)) (+ 1.0 (/ i 100.0))) 1.0))]]
-             [y (if (and n (neg? n)) (* r (+ 1.0 n)) r)])))
-
 (defn- jst-bis
   "{iso {:credit {year v} :mortgages {year v}}}: the BIS's credit to the
-  private non-financial sector and to households, December quarters;
-  with `bank` ({iso {year value}}, `read-bank-credit`; --splice-credit bank)
-  the BIS's bank credit, JST's concept, for the credit input; with `gdp`
-  ({iso {:growth {year %} :inflation {year %}}}, --credit-denominator
-  smooth) each over GDP with a fall in GDP taken out (`gdp-fall-adjusted`)."
-  ([db isos] (jst-bis db isos nil))
-  ([db isos bank] (jst-bis db isos bank nil))
-  ([db isos bank gdp]
-   (into {} (for [u isos
-                  :let [adj (if-let [{:keys [growth inflation]} (get gdp u)]
-                              #(some-> % (gdp-fall-adjusted growth inflation))
-                              identity)]]
-              [u {:credit (adj (if bank (get bank u) (some-> (db [u "finance/credit_gdp"]) q4-annual)))
-                  :mortgages (adj (some-> (db [u "finance/household_credit_gdp"]) q4-annual))}]))))
+  private non-financial sector and to households, December quarters."
+  [db isos]
+  (into {} (for [u isos]
+             [u {:credit (some-> (db [u "finance/credit_gdp"]) q4-annual)
+                 :mortgages (some-> (db [u "finance/household_credit_gdp"]) q4-annual)}])))
 
 (defn dated-credit-inputs
   "{:from :values} for bnm.macrohistory/build's `dated`: the JST
   countries' credit to the private non-financial sector and to households
   from the BIS (finance/credit_gdp, finance/household_credit_gdp), each
   year's December quarter, from `dated-from`."
-  ([db jst-rows] (dated-credit-inputs db jst-rows nil))
-  ([db jst-rows win] (dated-credit-inputs db jst-rows win nil))
-  ([db jst-rows win bank] (dated-credit-inputs db jst-rows win bank nil))
-  ([db jst-rows win bank gdp]
-   {:from dated-from :values (mh/dated-inputs jst-rows (jst-bis db (set (map :iso jst-rows)) bank gdp) dated-from (if win {:stretch win} {}))}))
-
-(defn wide-credit-values
-  "--wide-credit: {[iso year] inputs} from `dated-from` for the countries
-  of `units` outside the Macrohistory panel, from the BIS by the JST
-  countries' transforms (bnm.macrohistory/dated-inputs): credit, household
-  credit (for JST's mortgages) and real residential property prices
-  (finance/real_house_prices, log, for JST's real house prices), each
-  year's December quarter; three-year credit growth in JST's units by the
-  panel's median ratio (bnm.macrohistory/panel-scale). An input whose BIS
-  history is too short for its transform is nil, so the country keeps the
-  world's inputs alone there.
-
-  opts :bank ({iso {year value}}, `read-bank-credit`; --wide-credit bank):
-  the credit input from the BIS's bank credit, JST's concept, in place of
-  credit from all lenders, which at a financial centre is mostly non-bank
-  and cross-border corporate debt; growth by the panel's ratio of JST's
-  loans to it."
-  ([db jst-rows units] (wide-credit-values db jst-rows units {}))
-  ([db jst-rows units {:keys [bank]}]
-  (let [jst-isos (set (map :iso jst-rows))
-        scale (mh/panel-scale jst-rows (if bank
-                                         (into {} (for [u jst-isos] [u {:credit (get bank u)}]))
-                                         (jst-bis db jst-isos))
-                              dated-from)
-        bis (into {} (for [u (sort (remove jst-isos units))
-                           :let [m {:credit (if bank (get bank u) (some-> (db [u "finance/credit_gdp"]) q4-annual))
-                                    :mortgages (some-> (db [u "finance/household_credit_gdp"]) q4-annual)
-                                    :house-prices (some-> (db [u "finance/real_house_prices"]) q4-annual)}]
-                           :when (some seq (vals m))]
-                       [u m]))]
-    (into {} (for [[[_ y] :as e] (mh/dated-inputs nil bis dated-from {:dims bis-dimensions :scale scale})
-                   :when (>= y dated-from)]
-               e)))))
-
-(defn read-bank-credit
-  "{iso {year value}}: the BIS's bank credit to the private non-financial
-  sector, % GDP, fourth quarters (scripts/bis-bank-credit.py)."
-  []
-  (reduce (fn [acc l] (let [[iso y v] (str/split l #",")] (assoc-in acc [iso (parse-long y)] (parse-double v))))
-          {} (rest (str/split-lines (slurp (str bnm.paths/derived "bis-bank-credit.csv"))))))
+  [db jst-rows]
+  {:from dated-from :values (mh/dated-inputs jst-rows (jst-bis db (set (map :iso jst-rows))) dated-from)})
 
 (defn pwt-vintages
   "{column store} of the Penn World Table's editions under
@@ -1226,63 +1024,42 @@
   `known-run`'s named forecasts as what is known. opts :gauge-std
   :stable, the gauges' standardizer without its flat-history cap (bnm-9fg);
   :dated-credit, the credit-family inputs from the BIS from the December
-  2003 origin (bnm-9vm option A, `dated-from`); :banking-gauges :theory or
-  :flat, the world's leading gauges at the year node (bnm-cpv,
-  `leading-names`); :wide-credit (with it), the same and house prices for
-  the countries outside the panel (`wide-credit-values`; :bank, the credit
-  input from the BIS's bank credit); :banking-coverage, the declared signals of
-  `coverage-decls` at the year node; :banking-spans, each crisis busy to its
-  end (`spans-path`, bnm-suj); :backcast :exclude (--backcast exclude). Every input
+  2003 origin (bnm-9vm option A, `dated-from`); :backcast :exclude (--backcast exclude). Every input
   as published at each origin (docs/AVAILABILITY.md)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [gauge-std dated-credit banking-gauges wide-credit banking-coverage long-baseline splice-credit theory-offset theory-world theory-outside-panel credit-denominator recession-hold theory-contagion banking-spans backcast]}]
+  ([end known-run {:keys [gauge-std dated-credit theory-offset theory-world theory-outside-panel recession-hold backcast]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         ;; --backcast exclude: series.tsv's later compilations no earlier than public
         sopts (fn [extra] (cond-> extra (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
         db (nm/load-series "data/slow/series.tsv" variables (sopts {}))
         jst-rows (mh/read-jst "data/raw/slow/jst/jst.csv")
-        ;; --long-baseline N: the level stretches against N years (at least 10)
-        win (when long-baseline [long-baseline 10])
-        ;; --credit-denominator smooth (bnm-5lr): real growth and inflation, as published
-        gdb (when (or (= :smooth credit-denominator) recession-hold)
+        ;; --recession-hold (bnm-5lr): real growth and inflation, as published
+        gdb (when recession-hold
               (nm/load-series "data/slow/series.tsv" variables
                               (sopts {:vars #{"economy/gdp_growth" "economy/inflation"}})))
-        gdp (when (= :smooth credit-denominator)
-              (let [gdb (nm/load-series "data/slow/series.tsv" variables
-                                        (sopts {:vars #{"economy/gdp_growth" "economy/inflation"}}))]
-                (into {} (for [u (map :iso jst-rows)]
-                           [u {:growth (some-> (gdb [u "economy/gdp_growth"]) q4-annual)
-                               :inflation (some-> (gdb [u "economy/inflation"]) q4-annual)}]))))
-        dated (when dated-credit (dated-credit-inputs db jst-rows win (when (= :bank splice-credit) (read-bank-credit)) gdp))
-        jst (into {} (for [r (mh/build jst-rows (mh/read-intensity nil) (mh/read-regimes) (mh/read-credit-gap) dated (when win {:stretch win}))]
+        dated (when dated-credit (dated-credit-inputs db jst-rows))
+        jst (into {} (for [r (mh/build jst-rows (mh/read-intensity nil) (mh/read-regimes) (mh/read-credit-gap) dated)]
                        [[(:iso r) (:year r)] r]))
-        cat (-> (run-catalogue (catalogue jst-rows) {:banking-spans (when banking-spans (read-spans spans-path))})
+        cat (-> (catalogue jst-rows)
                 ;; known onsets as the catalogue's editions listed them (bnm-7yg.8.3.6)
                 (with-editions (banking-editions jst-rows) (not= :exclude backcast)))
         units (set (filter #(first (geo/parents %)) (keys (:onsets cat))))
-        dated (cond-> dated (and dated wide-credit)
-                (update :values merge (wide-credit-values db jst-rows units (if (= :bank wide-credit) {:bank (read-bank-credit)} {}))))
         ;; the quarter nodes' origins: the last month of each quarter
         months (range (+ start 2) (inc end) 3)
         wc (nm/world-credit db units months)
         pwt (read-pwt)
         ext (extended-table jst-rows pwt db units (read-annual)
                             (cond-> {:pwt-vintages (pwt-vintages pwt) :backcast backcast}
-                              win (assoc :stretch win)
                               dated (assoc :dated-hh {:from dated-from
-                                                      :series (into {} (for [u (if wide-credit (into (set units) (map :iso jst-rows)) (set (map :iso jst-rows)))
+                                                      :series (into {} (for [u (set (map :iso jst-rows))
                                                                              :let [s (db [u "finance/household_credit_gdp"])] :when s]
                                                                          [u (q4-annual s)]))})))]
     (spec {:db db :wc wc :jst jst :ext ext :cat cat :units units :end end :regimes (mh/read-regimes)
            :known (read-known known-run) :quarterly (read-quarterly) :gauge-std gauge-std :dated-credit dated
            :first-public (when (= :exclude backcast) (kn/read-first-public))
-           :banking-gauges banking-gauges
            :theory-offset theory-offset
            :theory-world theory-world
            :theory-outside-panel theory-outside-panel
-           ;; --theory-contagion (bnm-ris): the claims, GDP and bank returns it reads
-           :contagion (when theory-contagion
-                        (ct/read-data "data/derived/lbs-claims.csv" "data/slow/series.tsv" "data/derived/lattice-annual.csv"))
            ;; --theory-world (bnm-5lr): the world signals' series, read as the rest are
            :world-db (when (= :all theory-world)
                        (nm/load-series "data/slow/series.tsv" variables
@@ -1291,11 +1068,7 @@
            ;; --recession-hold (bnm-5lr): real growth, as published
            :recession-mode recession-hold
            :recession-growth (when recession-hold
-                               (into {} (for [u units :let [g (some-> (gdb [u "economy/gdp_growth"]) q4-annual)] :when g] [u g])))
-           ;; --banking-coverage (bnm-7bh): its series alone, read as the rest are
-           :coverage-db (when banking-coverage
-                          (nm/load-series "data/slow/series.tsv" variables
-                                          (sopts {:vars coverage-vars})))}))))
+                               (into {} (for [u units :let [g (some-> (gdb [u "economy/gdp_growth"]) q4-annual)] :when g] [u g])))}))))
 
 (defn -main [& args]
   (let [{:keys [out end without coupling known without-at downscale pool uncertainty]} (into {} (for [[k v] (partition 2 args)] [(keyword (subs k 2)) v]))

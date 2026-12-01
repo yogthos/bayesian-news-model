@@ -23,14 +23,9 @@
   history as no spread, not the cap),
   --year-delay n (bnm-pjg.6: the political and economic kinds' year rows
   read n years later; banking's own table is not delayed),
-  --clim-prior kinds|k1,k2 (bnm-56c.26: a node with no resolved outcome
-  reads the rate the other kinds' nodes at its scale and level have
-  resolved, not 0.5; at every kind run, or at the kinds named, t152),
   --recalibrate-intercept k1,k2 (bnm-7yg.4: the named kinds' year country
   nodes moved by one intercept per December origin from 2003, fitted on
   rows resolved 48 months before, before they are written; t157-recal),
-  --theory-signs k1,k2 (bnm-7yg.6: the named kinds' --kind-theory holds
-  each slope fit against its declared sign at zero),
   --theory-half-life k:years,... (bnm-7yg.6: the named kinds' --kind-theory
   fit weights each row by 0.5^(age / years)),
   --theory-half-life-level k1,k2 (bnm-7yg.6: the named kinds' half-life
@@ -40,8 +35,7 @@
   bnm.lattice-political/leading-sets, read at their availability date),
   --leading-priors true (with it: their coefficient priors from theory,
   bnm.lattice-political/leading-priors, docs/LEADING.md \"Priors\"),
-  --leading-food2 true (bnm-5rn: with --leading, the second food set,
-  bnm.lattice-political/food2-sets), --lead-std history
+  --lead-std history
   (bnm-11y: the leading gauges standardized against their own history),
   --at-risk catalogue (bnm-96j: a row is at risk only where its kind's
   catalogue rule could date an onset in the window, bnm.kinds/at-risk-rules:
@@ -51,13 +45,7 @@
   frailty's mean instead of entering its models; needs --leading-priors
   true and --set's :frailty), --dated-credit true (bnm-9vm option A:
   banking's credit-family inputs from the BIS from the December 2003
-  origin, bnm.lattice-banking/dated-credit-inputs), --banking-coverage
-  true (bnm-7bh: nine declared signals at banking's year node,
-  bnm.lattice-banking/coverage-decls), --banking-gauges
-  true|flat (bnm-cpv: the world's leading gauges at banking's year node,
-  at theory's priors or the node's default ones), --wide-credit true
-  (with it: the same and house prices for the countries outside the
-  Macrohistory panel, bnm.lattice-banking/wide-credit-values),
+  origin, bnm.lattice-banking/dated-credit-inputs),
   --set '{...}' merged into every spec (:state-from :reference,
   :evidence-at :issue, :downscale-learn {:var 1.0}, :learn-offsets
   :mixture, :flow-std-from :resolved).
@@ -77,8 +65,7 @@
   lattice tools do (frailty.tsv under bnm.lattice's :frailty), and
   principal.tsv (the principal contradiction of every country's year node
   at every year end, under bnm.lattice's :principal)."
-  (:require [bnm.blocs :as blocs]
-            [bnm.kind-theory :as kt]
+  (:require [bnm.kind-theory :as kt]
             [bnm.cli :as cli]
             [bnm.economic-events :as ee]
             [bnm.kinds :as kinds]
@@ -87,7 +74,6 @@
             [bnm.macrohistory :as mh]
             [bnm.aftermath :as af]
             [bnm.year-gauges :as yg]
-            [bnm.signals :as sg]
             [bnm.lattice-political :as lp]
             [bnm.lattice-smoke :as smoke]
             [bnm.named :as nm]
@@ -124,40 +110,6 @@
                     (let [sp (if (= k lb/kind) (lb/build end known opts) (lp/build k end known cats start opts))]
                       [k (merge sp quarter-design)]))
                   ks))))
-
-(defn cross-kind-prior
-  "bnm-56c.26: (fn [scale level]) -> [onsets rows], the outcomes the other
-  kinds' nodes at that scale and level have resolved, read from `clims`
-  ({kind {[scale level] [onsets rows]}}, the runner's as of the month), for
-  bnm.lattice's :clim-prior: a node with nothing of its own resolved
-  issues the rate of onsets of the tracked kinds over its window and level,
-  not an even 0.5."
-  [clims kind]
-  (fn [scale level]
-    (reduce (fn [[a b] [k c]]
-              (if (= k kind) [a b]
-                  (let [[x y] (get c [scale level] [0 0])] [(+ a x) (+ b y)])))
-            [0 0] @clims)))
-
-(defn clim-prior-kinds
-  "The kinds --clim-prior gives the cross-kind prior: every kind in `ks`
-  for kinds, the kinds named for a comma list (t152); nil without it.
-  A kind not run is refused."
-  [choice ks]
-  (when choice
-    (if (= "kinds" choice)
-      (set ks)
-      (let [named (set (str/split choice #","))
-            bad (sort (remove (set ks) named))]
-        (when (seq bad)
-          (throw (ex-info (str "bnm.world-run: --clim-prior names a kind not run: " (str/join "," bad)) {})))
-        named))))
-
-(defn with-clim-prior
-  "`specs` with bnm.lattice's :clim-prior (cross-kind-prior over `clims`)
-  at the kinds in `at`; as they were when `at` is nil."
-  [specs at clims]
-  (into {} (for [[k sp] specs] [k (cond-> sp (contains? at k) (assoc :clim-prior (cross-kind-prior clims k)))])))
 
 (defn at-risk
   "`cats` under --at-risk: catalogue, each kind's rows at risk only where
@@ -250,16 +202,6 @@
       (throw (ex-info (str "bnm.world-run: --" (name k) " takes true or false, not " v) {})))
     (= "true" v)))
 
-(defn- enum-choice
-  "The option `k` of `opts` looked up in `table` (string -> value), false
-  when absent; a value outside it is refused, `takes` naming the ones
-  allowed."
-  [opts k table takes]
-  (let [v (get opts k)]
-    (when (and v (not (contains? table v)))
-      (throw (ex-info (str "bnm.world-run: --" (name k) " takes " takes ", not " v) {})))
-    (get table v false)))
-
 (defn leading-choice
   "--leading true (bnm-56c.36): the leading gauges of bnm.lattice-political/
   leading-sets; --leading-priors true needs it."
@@ -267,16 +209,6 @@
   (when (and (= "true" leading-priors) (not= "true" leading))
     (throw (ex-info "bnm.world-run: --leading-priors true sets the priors of --leading true's gauges" {})))
   (flag-choice opts :leading))
-
-(defn leading-food2-choice
-  "--leading-food2 true (bnm-5rn): the second food set,
-  bnm.lattice-political/food2-sets, with --leading-priors its priors.
-  Needs --leading true; off by default."
-  [{:keys [leading] :as opts}]
-  (let [on (flag-choice opts :leading-food2)]
-    (when (and on (not= "true" leading))
-      (throw (ex-info "bnm.world-run: --leading-food2 true adds to --leading true's gauges" {})))
-    on))
 
 (defn lead-std-choice
   "--lead-std history (bnm-11y): the leading gauges standardized against
@@ -314,49 +246,6 @@
                              sp)]
                     sp)]))))
 
-(defn banking-spans-choice
-  "--banking-spans true (bnm-suj): banking crises busy from onset to end
-  (data/derived/banking-spans.tsv, bnm.lattice-banking/with-spans), so the
-  years inside a crisis are not rows at risk. Changes the target. Off by
-  default."
-  [opts]
-  (flag-choice opts :banking-spans))
-
-(defn long-baseline-choice
-  "--long-baseline N (docs/TESTBED.md \"The baseline absorbs the boom\"):
-  banking's level stretches against N years (at least 10) in place of ten,
-  so a slow boom is not taken into its own baseline. N at least 11; off
-  by default."
-  [{:keys [long-baseline]}]
-  (when long-baseline
-    (let [n (parse-long long-baseline)]
-      (when-not (and n (> n 10))
-        (throw (ex-info (str "bnm.world-run: --long-baseline takes a number of years above 10, not " long-baseline) {})))
-      n)))
-
-(defn banking-coverage-choice
-  "--banking-coverage true (bnm-7bh step 1, docs/CALIBRATION.md \"Banking
-  coverage from declared signals\"): nine signals declared through
-  bnm.signals at banking's year node (bnm.lattice-banking/coverage-decls).
-  Off by default; not with --banking-gauges (parked), one extra group at a
-  time."
-  [opts]
-  (let [on (flag-choice opts :banking-coverage)]
-    (when (and on (get #{"true" "flat"} (:banking-gauges opts)))
-      (throw (ex-info "bnm.world-run: --banking-coverage and --banking-gauges add one group each; run one" {})))
-    on))
-
-(defn banking-gauges-choice
-  "--banking-gauges true|flat (bnm-cpv, docs/LEADING.md \"Banking gauges\"):
-  the world's leading gauges at banking's year node, at theory's priors
-  (true) or the node's default ones (flat); nil, off, by default."
-  [{:keys [banking-gauges]}]
-  (case banking-gauges
-    (nil "false") nil
-    "true" :theory
-    "flat" :flat
-    (throw (ex-info (str "bnm.world-run: --banking-gauges takes true, flat or false, not " banking-gauges) {}))))
-
 (defn lead-delay-choice
   "--lead-delay n (bnm-pjg.6): the leading gauges read n months late
   (bnm.lattice-political/delayed-lead), the leakage test of the adopted
@@ -384,17 +273,6 @@
   Off by default."
   [opts]
   (flag-choice opts :theory-offset))
-
-(defn theory-contagion-choice
-  "--theory-contagion true (bnm-ris), with --theory-offset: the theory also
-  reads each country's exposure to bank-equity stress abroad (bnm.contagion:
-  BIS cross-border claims x the fall in each counterparty's bank equity,
-  over GDP). Off by default."
-  [opts]
-  (let [on (flag-choice opts :theory-contagion)]
-    (when (and on (not (theory-offset-choice opts)))
-      (throw (ex-info "bnm.world-run: --theory-contagion needs --theory-offset true" {})))
-    on))
 
 (defn recalibrate-intercept-choice
   "--recalibrate-intercept k1,k2 (bnm-7yg.4, t157-recal): the named kinds'
@@ -426,18 +304,6 @@
     "true" :all
     (throw (ex-info (str "--theory-world: funding or true, not " v) {:value v}))))
 
-(defn splice-credit-choice
-  "--splice-credit bank (bnm-ris): under --dated-credit, JST's bank loans
-  spliced with the BIS's bank credit (JST's concept) in place of its credit
-  from all lenders. Off by default; needs --dated-credit true."
-  [opts]
-  (when-let [v (:splice-credit opts)]
-    (when-not (= "bank" v)
-      (throw (ex-info (str "bnm.world-run: --splice-credit takes bank, not " v) {})))
-    (when-not (dated-credit-choice opts)
-      (throw (ex-info "bnm.world-run: --splice-credit bank needs --dated-credit true" {})))
-    :bank))
-
 (defn recession-hold-choice
   "--recession-hold (bnm-5lr): true, with --theory-offset the theory reads
   credit from before a recession year (bnm.lattice-banking/held-origin,
@@ -451,20 +317,6 @@
     "rows" :rows
     "debt" :debt
     (throw (ex-info (str "--recession-hold: true, rows or debt, not " v) {:value v}))))
-
-(defn bloc-theory-choice
-  "--bloc-theory kind=k,... (bnm-58f): each named kind's year node adds k x
-  the bloc exposure (bnm.blocs) to its offset; nil without the flag."
-  [{v :bloc-theory}]
-  (when v
-    (into {} (for [pair (str/split v #",")
-                   :let [[kd k] (str/split pair #"=")
-                         k (some-> k parse-double)]]
-               (do (when-not k
-                     (throw (ex-info (str "--bloc-theory takes kind=k pairs, not " pair) {:value v})))
-                   (when-not (contains? kinds/tiers kd)
-                     (throw (ex-info (str "--bloc-theory: no kind " kd) {:value v})))
-                   [kd k])))))
 
 (defn kind-theory-choice
   "--kind-theory kind,... (bnm-1dw): each kind's year node reads its
@@ -520,20 +372,6 @@
                 (throw (ex-info (str "bnm.world-run: --shapes: no kind theory for " k) {:kind k})))
               ks))))
 
-(defn raw-prior-choice
-  "--raw-prior kind,... (t121): those kind theories fit with every slope's
-  prior on its input's own scale (bnm.theory/fits :raw); false without
-  the flag."
-  [{v :raw-prior :as opts}]
-  (let [served (set (some-> (:kind-theory opts) (str/split #",") (->> (map #(kt/kind-of (first (str/split % #":")))))))]
-    (cond
-      (nil? v) false
-      (empty? served) (throw (ex-info "bnm.world-run: --raw-prior sets a kind theory's priors: give --kind-theory" {}))
-      :else (let [ks (set (str/split v #","))]
-              (doseq [k ks :when (not (served k))]
-                (throw (ex-info (str "bnm.world-run: --raw-prior: no kind theory for " k) {:kind k})))
-              ks))))
-
 (defn theory-db-opts
   "bnm.named/load-series' options for the theory table at `path`: `vars`,
   and :backcast-before under --backcast exclude."
@@ -548,29 +386,6 @@
   (let [vs (st/read-variables "data/slow/variables.tsv")]
     (apply merge (for [p (kt/paths-for vars)]
                    (nm/load-series p vs (theory-db-opts p vars dating))))))
-
-(defn global-shapes-choice
-  "--global-shapes kind,... (t117): the global layer's inputs shaped
-  (bnm.kind-theory/shape) for the kinds named; #{} without the flag."
-  [{v :global-shapes g :global-theory}]
-  (if-not v
-    #{}
-    (let [ks (set (str/split v #",")) served (set (some-> g (str/split #",")))]
-      (doseq [k ks :when (not (served k))]
-        (throw (ex-info (str "bnm.world-run: --global-shapes: the global layer does not serve " k) {:kind k})))
-      ks)))
-
-(defn global-raw-prior-choice
-  "--global-raw-prior kind,... (t123): the global layer's slopes for the
-  kinds named fit on priors on each input's own scale (bnm.theory/fits
-  :raw); #{} without the flag."
-  [{v :global-raw-prior g :global-theory}]
-  (if-not v
-    #{}
-    (let [ks (set (str/split v #",")) served (set (some-> g (str/split #",")))]
-      (doseq [k ks :when (not (served k))]
-        (throw (ex-info (str "bnm.world-run: --global-raw-prior: the global layer does not serve " k) {:kind k})))
-      ks)))
 
 (defn global-driver-precision-choice
   "--global-driver-precision p (t124): the global layer's six world
@@ -598,48 +413,6 @@
   year offset (t112)."
   [{v :kind-theory}]
   (set (for [w (some-> v (str/split #",")) :let [[k mode] (str/split w #":")] :when (= "add" mode)] (kt/kind-of k))))
-
-(defn with-bloc-theory
-  "The named kinds' specs with :offset-add at the year scale (k is a
-  year's: docs/ALIGNMENT-DATA.md, \"Bloc exposure offset\"), summed with
-  an :offset-add already there."
-  [specs choice data]
-  (reduce-kv (fn [acc kd k]
-               (if (contains? acc kd)
-                 (let [f (blocs/offset-add data k)
-                       prev (get-in acc [kd :offset-add])]
-                   (assoc-in acc [kd :offset-add]
-                             (fn [scale place t]
-                               (let [o (when prev (prev scale place t))
-                                     a (when (= :year scale) (f scale place t))]
-                                 (if (and o a) (+ o a) (or a o))))))
-                 acc))
-             specs (or choice {})))
-
-(defn credit-denominator-choice
-  "--credit-denominator smooth (bnm-5lr): under --dated-credit, the BIS's
-  credit over GDP with a fall in nominal GDP taken out
-  (bnm.lattice-banking/gdp-fall-adjusted). Off by default."
-  [opts]
-  (when-let [v (:credit-denominator opts)]
-    (when-not (= "smooth" v)
-      (throw (ex-info (str "bnm.world-run: --credit-denominator takes smooth, not " v) {})))
-    (when-not (dated-credit-choice opts)
-      (throw (ex-info "bnm.world-run: --credit-denominator smooth needs --dated-credit true" {})))
-    :smooth))
-
-(defn wide-credit-choice
-  "--wide-credit true (with --dated-credit true): the banking node's credit,
-  household credit and house-price inputs for the countries outside the
-  Macrohistory panel too, from the BIS by the same transforms and lag
-  (bnm.lattice-banking/wide-credit-values); bank, the credit input from
-  the BIS's bank credit (JST's concept) in place of all lenders'. Off by
-  default."
-  [{:keys [wide-credit] :as opts}]
-  (let [on (enum-choice opts :wide-credit {"true" true "bank" :bank "false" false} "true, bank or false")]
-    (when (and on (not (dated-credit-choice opts)))
-      (throw (ex-info (str "bnm.world-run: --wide-credit " wide-credit " needs --dated-credit true") {})))
-    on))
 
 (defn options
   "The options of bnm.world-run `args`: {:out \"x\" ...}, values as given."
@@ -714,7 +487,6 @@
                                                               (str "data/derived/sovereign-" % "-coverage.csv"))
                                           "sovereign_default"))
                 (at-risk cat-db (:at-risk opts)))
-      (banking-spans-choice opts) (update lb/kind lb/with-spans (lb/read-spans lb/spans-path))
       ;; every catalogue at its publication (docs/AVAILABILITY.md): the
       ;; release calendars, the WDI editions, banking's editions
       true (#(with-release-calendar % (filter % (keys release-calendars))))
@@ -748,7 +520,11 @@
    :year-decay :year-decay-clock :year-decay-core :year-decay-form :year-decay-net :year-events
    ;; round 2: outcome and scale variants
    :food-outcomes :growth-outcomes :fiscal-outcomes :next-quarter :horizon-priors :fresh-frailty
-   :fresh-inputs :catalogue-through :write-reference])
+   :fresh-inputs :catalogue-through :write-reference
+   ;; round 3: banking and theory variants
+   :banking-coverage :banking-gauges :banking-spans :wide-credit :long-baseline :splice-credit
+   :credit-denominator :theory-contagion :bloc-theory :clim-prior :leading-food2 :global-gauges
+   :raw-prior :global-raw-prior :global-shapes :theory-signs :theory-decay-precision :theory-decay-level])
 
 (defn withdrawn-check
   "Refuses the withdrawn options: --aftermath and --aftermath-net (t130,
@@ -785,34 +561,6 @@
       (when (seq bad)
         (throw (ex-info (str "bnm.world-run: --aftermath-gauges names a kind not run: " (str/join "," bad)) {})))
       named)))
-
-(defn global-gauges-choice
-  "--global-gauges kind,... (docs/CALIBRATION.md t134): the kinds among
-  those run (`ks`) whose year node reads the global layer's inputs
-  (bnm.kind-theory/global) as a gauge group of its own; nil when off. The
-  economic kinds only, and not a kind --global-theory also serves."
-  [{v :global-gauges g :global-theory} ks]
-  (when v
-    (let [named (str/split v #",")
-          theory (set (some-> g (str/split #",")))]
-      (doseq [k named :when (not (kt/global-kinds k))]
-        (throw (ex-info (str "bnm.world-run: --global-gauges: the economic kinds only, not " k) {:kind k})))
-      (when-let [bad (seq (remove (set ks) named))]
-        (throw (ex-info (str "bnm.world-run: --global-gauges names a kind not run: " (str/join "," bad)) {})))
-      (doseq [k named :when (theory k)]
-        (throw (ex-info (str "bnm.world-run: --global-gauges and --global-theory both read the global inputs at " k) {:kind k})))
-      named)))
-
-(defn with-global-gauges
-  "`specs` with `row`'s `width` columns (the global layer's inputs) as
-  the year gauge group :global of `ks` (`global-gauges-choice`), named
-  after bnm.kind-theory/global's declarations when `width` is theirs; the
-  specs as they were when `ks` is nil."
-  [specs ks row width gauge-std]
-  (if-not ks
-    specs
-    (let [names (if (= width (count kt/global)) (mapv :name kt/global) (mapv #(keyword (str "global" %)) (range width)))]
-      (reduce (fn [acc k] (update acc k yg/with-group row width :global names gauge-std)) specs ks))))
 
 (defn direction-gauges-choice
   "--direction-gauges kind,... (docs/CALIBRATION.md t135): the kinds among
@@ -852,21 +600,6 @@
         (throw (ex-info (str "bnm.world-run: --theory-decay: no stocks declared for " k) {:kind k})))
       named)))
 
-(defn theory-signs-choice
-  "--theory-signs kind,... (bnm-7yg.6): the kinds whose theory
-  (--kind-theory) holds each slope fit against its declared sign
-  (bnm.kind-theory/signs) at zero; #{} when off."
-  [{v :theory-signs kt-arg :kind-theory}]
-  (if-not v
-    #{}
-    (let [named (str/split v #",")
-          theories (set (map kt/kind-of (some-> kt-arg (str/split #","))))]
-      (when-let [bad (seq (remove theories named))]
-        (throw (ex-info (str "bnm.world-run: --theory-signs names a kind without a theory in --kind-theory: " (str/join "," bad)) {})))
-      (doseq [k named :when (not (kt/signs k))]
-        (throw (ex-info (str "bnm.world-run: --theory-signs: no signs declared for " k) {:kind k})))
-      (set named))))
-
 (defn theory-half-life-choice
   "--theory-half-life kind:years,... (bnm-7yg.6): {kind years}, the named
   kinds' theory fit (--kind-theory) weighting each row by 0.5^(age /
@@ -897,26 +630,6 @@
       (when-let [bad (seq (remove hl named))]
         (throw (ex-info (str "bnm.world-run: --theory-half-life-level names a kind without --theory-half-life: " (str/join "," bad)) {})))
       (set named))))
-
-(defn theory-decay-precision-choice
-  "--theory-decay-precision p (t138): the decay's interaction columns at p
-  times the default prior precision; nil when off."
-  [{v :theory-decay-precision g :theory-decay}]
-  (when v
-    (when-not g (throw (ex-info "bnm.world-run: --theory-decay-precision needs --theory-decay" {})))
-    (let [p (parse-double v)]
-      (when-not (pos? p) (throw (ex-info "bnm.world-run: --theory-decay-precision must be positive" {:p p})))
-      p)))
-
-(defn theory-decay-level-choice
-  "--theory-decay-level true|false (t139): whether the theory reads the
-  decay itself beside its stocks times it; true by default (t137's)."
-  [{v :theory-decay-level g :theory-decay}]
-  (if-not v
-    true
-    (do (when-not g (throw (ex-info "bnm.world-run: --theory-decay-level needs --theory-decay" {})))
-        (case v "true" true "false" false
-          (throw (ex-info (str "bnm.world-run: --theory-decay-level takes true or false, not " v) {}))))))
 
 (def ^:private decay-half-months
   "t137: the decay's half-life, four years, so eight years after an onset
@@ -962,21 +675,12 @@
    :year-delay (some-> year-delay parse-long)
    :leading (leading-choice opts)
    :leading-priors (= "true" (:leading-priors opts))
-   :leading-food2 (leading-food2-choice opts)
    :lead-std (lead-std-choice opts)
    :dated-credit (dated-credit-choice opts)
-   :banking-gauges (banking-gauges-choice opts)
-   :banking-coverage (banking-coverage-choice opts)
-   :banking-spans (banking-spans-choice opts)
-   :long-baseline (long-baseline-choice opts)
-   :splice-credit (splice-credit-choice opts)
    :theory-offset (theory-offset-choice opts)
    :theory-world (theory-world-choice opts)
    :theory-outside-panel (theory-outside-panel-choice opts)
-   :theory-contagion (theory-contagion-choice opts)
-   :credit-denominator (credit-denominator-choice opts)
    :recession-hold (recession-hold-choice opts)
-   :wide-credit (wide-credit-choice opts)
    :backcast (backcast-choice opts)
    :lead-delay (lead-delay-choice opts)})
 
@@ -990,26 +694,18 @@
     (with-sets {:set (:set opts) :kind-set (:kind-set opts)})
     (#(if-let [ks (kind-theory-choice opts)]
         (kt/with-kind-theory % ks (theory-db (kt/vars ks) (theory-dating opts))
-                            (kind-theory-add opts) (impute-choice opts) (shapes-choice opts) (raw-prior-choice opts)
+                            (kind-theory-add opts) (impute-choice opts) (shapes-choice opts)
                             (into {} (for [k (theory-decay-choice opts)]
                                        [k (onset-decay (cats k))]))
-                            (theory-decay-precision-choice opts) (theory-decay-level-choice opts)
-                            {:signed (theory-signs-choice opts) :half-lives (theory-half-life-choice opts)
+                            {:half-lives (theory-half-life-choice opts)
                              :levels (theory-half-life-level-choice opts)})
         %))
     (#(if-let [ks (global-theory-choice opts)]
-        (kt/with-global-theory % ks (theory-db (kt/decl-vars kt/global) (theory-dating opts)) (impute-choice opts) (global-shapes-choice opts) (global-raw-prior-choice opts) (global-driver-precision-choice opts))
+        (kt/with-global-theory % ks (theory-db (kt/decl-vars kt/global) (theory-dating opts)) (impute-choice opts) (global-driver-precision-choice opts))
         %))
-    (with-bloc-theory (bloc-theory-choice opts)
-      (when (bloc-theory-choice opts)
-        (blocs/read-data "data/derived/alignment-annual.csv" "data/derived/alignment-tie.csv")))
     (with-frailty-gauges (frailty-gauges-choice opts))
     ;; last: its gauges wrap whatever gauges the earlier steps left
     (with-aftermath-gauges (aftermath-gauges-choice opts ks) cats (some-> (:gauge-std opts) keyword))
-    (#(if-let [gks (global-gauges-choice opts ks)]
-        (with-global-gauges % gks (:row (sg/assemble (theory-db (kt/decl-vars kt/global) (theory-dating opts)) kt/global))
-          (count kt/global) (some-> (:gauge-std opts) keyword))
-        %))
     (#(if-let [dks (direction-gauges-choice opts ks)]
         (let [[names row] (nm/direction (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
                                                         (series-opts opts)))]
@@ -1019,7 +715,7 @@
         %))))
 
 (defn -main [& args]
-  (let [{:keys [out end kinds smoke clim-prior] :as opts} (options args)
+  (let [{:keys [out end kinds smoke] :as opts} (options args)
         _ (withdrawn-check opts)
         _ (model-choice opts)
         out (or out "world")
@@ -1029,9 +725,6 @@
         ks (if kinds (str/split kinds #",") (sort (keys kinds/tiers)))
         _ (println "building" (count ks) "kinds")
         specs0 (pipeline-specs opts ks end cats)
-        ;; each kind's resolved counts by node, as of the month (--clim-prior)
-        clims (atom {})
-        specs0 (with-clim-prior specs0 (clim-prior-kinds clim-prior ks) clims)
         specs (into {} (for [[k sp] specs0]
                          [k (cond-> sp
                               (or (= "true" smoke) (:trace-groups opts)) (assoc :trace :inputs))]))
@@ -1042,8 +735,7 @@
                       (when (zero? (mod t 120)) (println "world at" (quot t 12)))
                       (if (> t end)
                         states
-                        (do (reset! clims (into {} (for [[k s] states] [k (get-in s [:st :clim])])))
-                            (recur (into {} (pmap (fn [[k s]] [k (lt/step (specs k) s)]) states))))))))
+                        (recur (into {} (pmap (fn [[k s]] [k (lt/step (specs k) s)]) states)))))))
         recal (or (recalibrate-intercept-choice opts) #{})
         _ (when-let [bad (seq (remove (set (keys results)) recal))]
             (throw (ex-info (str "bnm.world-run: --recalibrate-intercept names a kind not run: " (str/join "," (sort bad))) {})))

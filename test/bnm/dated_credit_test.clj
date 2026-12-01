@@ -161,3 +161,16 @@
   (is (false? (wr/dated-credit-choice {:dated-credit "false"})))
   (is (true? (wr/dated-credit-choice {:dated-credit "true"})))
   (is (thrown? Exception (wr/dated-credit-choice {:dated-credit "yes"}))))
+
+(deftest a-country-outside-the-panel-reads-the-world-alone
+  ;; t79-bis, the base: no row for a country outside the panel, so its year
+  ;; node reads the world's quantities alone; a JST country's row past the
+  ;; panel reads the BIS's credit and household credit
+  (let [cat {:onsets {} :from {} :through {}}
+        yr (#'lb/year-raw {} {} cat "XXX" (+ (* 12 2008) 11) {:dated-credit {:from 2002 :values {}}})]
+    (is (every? nil? (take (count lb/year-specific) yr))))
+  (let [values {["AAA" 2022] {:specific {:credit 1.5 :mortgages -0.5} :growth {:credit 0.02}
+                              :long {:credit 0.7 :mortgages 0.1} :gap {:credit-gap-z 1.1}}}
+        r (#'lb/dated-row {} {:from 2002 :values values} "AAA" 2022)]
+    (is (= {:credit 1.5 :mortgages -0.5} (:specific r)))
+    (is (= {:credit 0.7 :mortgages 0.1 :credit-gap-z 1.1} (:specific-long r)))))

@@ -72,22 +72,6 @@
       (let [tl (peek origins) d (fn [u] (- (get off [u tl]) (base [u tl])))]
         (is (= (sort-by #(x [% tl]) (remove #{"f"} places)) (sort-by d (remove #{"f"} places))))))))
 
-(deftest raw-priors-hold-sparse-columns
-  ;; t121: :raw true puts every slope's prior on its input's own scale
-  ;; (augur.logit/fit's :raw), so a column present in a handful of rows
-  ;; (0 elsewhere, the mean) is held near zero until outcomes accumulate
-  (let [w (world 2)
-        sparse (fn [u t] [(get (:x w) [u t]) (when (and (= u "a") (< t 120)) 3.0)])
-        args {:places places :origins origins :inputs sparse :target (target w) :prior 1.0}
-        t (peek origins)
-        b0 (get (th/fits args) t)
-        b1 (get (th/fits (assoc args :raw true)) t)
-        train (for [u places t' origins :let [tg ((target w) u t')] :when (and tg (<= (:known-at tg) t))]
-                {:x (double-array (cons 1.0 (map #(double (or % 0.0)) (sparse u t')))) :y (:y tg) :w 1.0})]
-    (is (= (vec (lgt/fit train 3 {:prior 1.0 :raw #{1 2}})) (vec b1)) "augur's :raw on every slope")
-    (is (< (Math/abs (aget ^doubles b1 2)) (Math/abs (aget ^doubles b0 2))) "the sparse column's slope is held nearer zero")
-    (is (= (vec b0) (vec (get (th/fits (assoc args :raw false)) t))) "without it, as before")))
-
 (deftest per-slope-precision
   ;; t124: :penalties, one precision multiplier per column (x[0] the
   ;; intercept's, ignored), passed to augur.logit/fit
@@ -98,28 +82,6 @@
         b1 (get (th/fits (assoc args :penalties [1.0 1000.0])) t)]
     (is (< (Math/abs (aget ^doubles b1 1)) (* 0.5 (Math/abs (aget ^doubles b0 1)))) "a strong prior holds the slope toward zero")
     (is (= (vec b0) (vec (get (th/fits (assoc args :penalties [1.0 1.0])) t))) "multipliers of 1: as before")))
-
-(deftest theory-signs-pin-wrong-signed-slopes-at-zero
-  ;; bnm-7yg.6: :signs, one of -1, 0, +1 per column (x[0] the intercept's,
-  ;; ignored): a slope fit against its sign is held at zero (an active set:
-  ;; refit with its precision at 1e9 until no slope is wrong-signed); 0 or
-  ;; nil leaves it free
-  (let [w (world 4)
-        args {:places places :origins origins :inputs (inputs w) :target (target w) :prior 1.0}
-        t (peek origins)
-        b0 (get (th/fits args) t)]
-    (is (pos? (aget ^doubles b0 1)) "the world's slope is positive")
-    (is (= (vec b0) (vec (get (th/fits (assoc args :signs [0 1])) t))) "a slope already of its sign: unchanged")
-    (is (= (vec b0) (vec (get (th/fits (assoc args :signs [0 0])) t))) "sign 0: free")
-    (let [b (get (th/fits (assoc args :signs [0 -1])) t)]
-      (is (< (Math/abs (aget ^doubles b 1)) 1e-6) "a slope against its sign is held at zero"))
-    (testing "with :penalties, the pinned column's precision goes to 1e9 and the others keep theirs"
-      (let [b (get (th/fits (assoc args :signs [0 -1] :penalties [1.0 2.0])) t)]
-        (is (< (Math/abs (aget ^doubles b 1)) 1e-6))))
-    (testing "offsets read the constrained fit"
-      (let [off (th/offsets (assoc args :signs [0 -1]))
-            vals (set (map #(Math/round (* 1e6 (double %))) (keep (fn [u] (get off [u t])) places)))]
-        (is (= 1 (count vals)) "a zero slope: every place the same offset")))))
 
 (deftest theory-half-life-weights-recent-rows
   ;; bnm-7yg.6: :half-life h years: each training row weighted

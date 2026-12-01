@@ -25,26 +25,6 @@
   (is (= "r6-at-8ul" (wr/known-run {:known "r6-at-8ul"})))
   (is (= {:relations? false} (wr/model-choice {:without-relations "true" :known "r6-at-8ul"}))))
 
-(deftest bnm-56c-26-the-prior-rate-is-the-other-kinds'
-  ;; a node with nothing resolved reads the onsets and rows the other kinds'
-  ;; nodes at its scale and level have resolved by then
-  (let [clims (atom {"food" {[:year :country] [0 0]}
-                     "coup" {[:year :country] [3 100] [:year :region] [5 10]}
-                     "war" {[:year :country] [7 200]}})
-        prior (wr/cross-kind-prior clims "food")]
-    (is (= [10 300] (prior :year :country)))
-    (is (= [5 10] (prior :year :region)))
-    (is (= [0 0] (prior :half-decade :country)) "nothing anywhere: no prior")
-    (is (= [7 200] ((wr/cross-kind-prior clims "coup") :year :country)) "never its own")
-    (swap! clims assoc-in ["war" [:year :country]] [8 300])
-    (is (= [11 400] (prior :year :country)) "as of the month it is read")))
-
-(deftest bnm-5rn-leading-food2-option
-  (is (false? (wr/leading-food2-choice {:leading "true"})))
-  (is (true? (wr/leading-food2-choice {:leading "true" :leading-food2 "true"})))
-  (is (thrown? Exception (wr/leading-food2-choice {:leading-food2 "true"})) "needs --leading true")
-  (is (thrown? Exception (wr/leading-food2-choice {:leading "true" :leading-food2 "1"}))))
-
 (deftest bnm-96j-at-risk-option
   ;; --at-risk catalogue: each catalogue carries its rule's grid, refractory
   ;; and barred months (bnm.kinds/at-risk-rules); without it, the base's
