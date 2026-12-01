@@ -47,7 +47,7 @@
   banking's credit-family inputs from the BIS from the December 2003
   origin, bnm.lattice-banking/dated-credit-inputs),
   --set '{...}' merged into every spec (:state-from :reference,
-  :evidence-at :issue, :downscale-learn {:var 1.0}, :learn-offsets
+  :evidence-at :issue, :learn-offsets
   :mixture, :flow-std-from :resolved).
 
   --known names the bnm.onsets run whose named model the quarters pool

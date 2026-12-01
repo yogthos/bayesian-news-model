@@ -26,7 +26,6 @@
             [bnm.precursors-test]
             [bnm.paired-test]
             [bnm.lattice-test]
-            [bnm.stack-test]
             [bnm.lattice-golden-test]
             [bnm.lattice-regional-test]
             [bnm.lattice-political-test]
@@ -69,7 +68,6 @@
             [bnm.signal-decl-test]
             [bnm.named-decl-test]
             [bnm.metrics-gate-test]
-            [bnm.late-entry-test]
             [bnm.testbed-test]
             [bnm.theory-test]
             [bnm.theory-offset-test]
@@ -177,7 +175,6 @@
     bnm.precursors-test
     bnm.paired-test
     bnm.lattice-test
-    bnm.stack-test
     bnm.lattice-golden-test
     bnm.lattice-regional-test
     bnm.lattice-political-test
@@ -220,7 +217,6 @@
     bnm.signal-decl-test
     bnm.named-decl-test
     bnm.metrics-gate-test
-    bnm.late-entry-test
     bnm.testbed-test
     bnm.theory-test
     bnm.theory-offset-test

@@ -690,31 +690,6 @@
     (is (every? #(>= % (- (/ 0.1 n) 1e-12)) (vals (lt/weights stacked :year :country))))
     (is (not= (:forecasts plain) (:forecasts stacked)))))
 
-(deftest a-link-s-coefficients-can-be-held
-  ;; :hold-links: a nested link's own coefficients are not discounted, the
-  ;; rest of its model is; without it every coefficient is
-  (let [spec {:scales [{:name :month :per 1 :horizon 1 :discount 0.9}]
-              :levels [[:country countries]] :parent {} :start 0 :end 30 :forget 0.99
-              :target (fn [_ place t] {:y (odd? (+ t (count place))) :known-at (inc t)})
-              :gauges (fn [_ _ _] [0.0]) :gauge-width {:month 1}
-              :relations (fn [_ _ _] {:x [0.0] :reads []})
-              :relation-width {:month 1} :relation-groups {:month {:rel/x [0]}}
-              :relation-nest true :shrink 0.5}
-        lay (lt/layout-of spec :month 0)
-        link (first (get-in lay [:parts :rel/x]))
-        held (lt/run (assoc spec :hold-links true))
-        plain (lt/run spec)
-        var-of (fn [r grp i] (let [mdl (lt/model r :month :country grp)
-                                   pos (.indexOf ^java.util.List (vec (:inputs mdl)) i)
-                                   k (:k mdl)]
-                               (aget ^doubles (:c mdl) (+ (* pos k) pos))))]
-    ;; the link reads 0 everywhere: no row informs it, only the discount moves it
-    (is (< (Math/abs (- (var-of held :rel/x link) 0.5)) 1e-9) "held: its prior variance")
-    (is (> (var-of plain :rel/x link) 5.0) "discounted: grown")
-    (is (< (Math/abs (- (var-of held :rel/x 0) (var-of plain :rel/x 0))) 1e-12) "the rest as before")
-    (is (every? true? (map #(< (Math/abs (- (:p %1) (:p %2))) 1e-12) (:forecasts held) (:forecasts plain)))
-        "an input that is 0 everywhere moves nothing")))
-
 (deftest a-finer-state-can-leave-out-what-came-down
   ;; :up-net-of-downscale (bnm-56c.2): a node whose offset comes from a
   ;; coarser forecast passes up its log odds less the coarser part of that
@@ -762,33 +737,6 @@
                   rows)
           extra))))
 
-(deftest the-finer-states-can-be-read-a-period-late
-  ;; :up-lag (bnm-56c.2's loop): a node reads its finer scales' states over
-  ;; the period before its last, not its last, so the quarters a year's own
-  ;; forecast came down to are not read back the next period; its children
-  ;; at its own scale are read as before
-  (let [w (world 5)
-        reads-of (fn [r] (for [{:keys [scale origin reads]} (:trace r) :when (= :year scale)
-                               {s :scale o :origin dir :dir} reads :when (and (= :up dir) (= :month s))]
-                           [origin o]))
-        plain (lt/run (assoc (spec w) :end 200 :trace true))
-        lagged (lt/run (assoc (spec (world 5)) :end 200 :trace true :up-lag {:year 1}))]
-    (is (some (fn [[t o]] (> o (- t 12))) (reads-of plain)) "without it, this period's months")
-    (is (seq (reads-of lagged)))
-    (is (every? (fn [[t o]] (<= (- t 23) o (- t 12))) (reads-of lagged)) "with it, the period before")
-    (is (not= (:forecasts plain) (:forecasts lagged)))))
-
-(deftest the-weights-can-have-a-prior
-  ;; :weight-prior (bnm-56c.2): the averaging starts from the shares named
-  ;; and fades toward them; without it, equal weights
-  (let [run #(lt/run (merge (spec (world 6)) %))
-        plain (run {})
-        favoured (run {:weight-prior {:base 0.9}})
-        first-ws (fn [r] (second (first (get-in r [:weights [:year :country]]))))]
-    (is (= (:forecasts plain) (:forecasts (run {:weight-prior {}}))) "an empty prior is none")
-    (is (> (:base (first-ws favoured)) 0.85) (first-ws favoured))
-    (is (not= (:forecasts plain) (:forecasts favoured)))))
-
 (deftest evidence-weighting-sets-links-against-the-node-without-them
   ;; bnm-56c.2's ranked increments (augur's :evidence): the base model is the
   ;; reference, a nested link's model is set against the all-inputs model
@@ -806,24 +754,6 @@
     (is (= {:rel/x :all} (:parents wt)))
     (is (< (Math/abs (- 1.0 (reduce + (vals ws)))) 1e-9))
     (is (> (:rel/x ws) 0.5) "a link that reads the outcome earns most of the weight")))
-
-(deftest group-shrinkage-on-one-model
-  ;; bnm-56c.2 (B): one all-inputs model, each group of its inputs shrunk by
-  ;; its own scale (augur's :group-shrink), the scales recorded beside the
-  ;; weights; opt-in
-  (let [run #(lt/run (merge (spec (world 8)) {:only #{:all}} %))
-        plain (run {})
-        shrunk (run {:group-shrink {:tau 0.5}})
-        lay (lt/layout-of (spec (world 8)) :year 0)
-        mdl (lt/model shrunk :year :country :all)
-        pos (zipmap (:inputs mdl) (range))
-        ws (lt/weights shrunk :year :country)]
-    (is (nil? (:gshrink (lt/model plain :year :country :all))))
-    (is (= (set (for [[g ix] (:groups lay) :when (and (not (#{:base :all} g)) (seq ix))] (set (map pos ix))))
-           (set (map set (get-in mdl [:gshrink :groups])))))
-    (is (= 1.0 (:all ws)))
-    (is (seq (filter #(= "scale" (namespace %)) (keys ws))) ws)
-    (is (not= (:forecasts plain) (:forecasts shrunk)))))
 
 ;; Loop audit, Round 1 (bnm-56c): the node's combined forecast must not
 ;; feed its own models. Every route a node's state comes back by is on:
@@ -979,59 +909,6 @@
       (is (some? e))
       (is (re-find #":all" (str (ex-message e)))))))
 
-;; -- Test 4: a quarter can depart from a stale year offset --------------------------
-
-(def ^:private wcountries (mapv #(str (if (< % 6) "a" "b") %) (range 12)))
-
-(defn- stale-offset-world
-  "A world price that jumps to a new level every 60 months; each month's
-  onsets, in twelve countries, follow the price now. The year node sees
-  the price a year late, so after each jump its forecast, the months'
-  offset, is stale for a year."
-  [seed]
-  (let [g (m/rng seed)
-        blocks (vec (repeatedly (inc (quot months 60)) #(- (* 3.0 (m/next-double! g)) 1.5)))
-        price (mapv #(blocks (quot % 60)) (range months))
-        events (into {} (for [c wcountries]
-                          [c (mapv (fn [t] (< (m/next-double! g) (m/expit (+ -3.0 (* 1.5 (price t)))))) (range months))]))]
-    {:price price :events events}))
-
-(defn- stale-spec [w]
-  {:scales [{:name :month :per 1 :horizon 1 :discount 0.99}
-            {:name :year :per 12 :horizon 12 :discount 0.995}]
-   :levels [[:country wcountries]]
-   :parent {} :start 0 :end (dec months) :forget 0.99
-   :target (fn [scale place t]
-             (case scale
-               :month (when (< (inc t) months) {:y (get-in w [:events place (inc t)]) :known-at (inc t)})
-               :year (when (< (+ t 12) months)
-                       {:y (boolean (some #(get-in w [:events place %]) (range (inc t) (+ t 13)))) :known-at (+ t 12)})))
-   :gauges (fn [scale _ t] [(if (= scale :month) ((:price w) t) ((:price w) (max 0 (- t 12))))])
-   :gauge-width {:month 1 :year 1}
-   :offset (fn [scale _ _] (when (= scale :month) -3.0))
-   :downscale {:month {:from :year}} :downscale-pool 0.5 :downscale-uncertainty true})
-
-(deftest test-4-a-quarter-departs-from-a-stale-offset
-  ;; :downscale-learn: the pool weight on the year's offset is learned (a
-  ;; core input, read by every model) instead of fixed at 0.5, so after a
-  ;; jump that only the finer node's gauge sees it can leave the stale
-  ;; year. Measured, not large: over three worlds the months in the 15
-  ;; after each jump gain +0.0018 nats a row on average (one world -0.0002)
-  (let [after-shift (fn [r] (filter #(and (= :month (:scale %)) (> (:origin %) 240) (< (mod (:origin %) 60) 15)) (:forecasts r)))
-        runs (vec (for [seed [5 6 7]
-                        :let [w (stale-offset-world seed)]]
-                    [(lt/run (stale-spec w)) (lt/run (assoc (stale-spec w) :downscale-learn {:var 1.0}))]))
-        gains (for [[fixed learned] runs] (- (log-score (after-shift learned)) (log-score (after-shift fixed))))
-        [_ learned] (first runs)]
-    (is (> (/ (reduce + gains) 3.0) 0.001) (vec gains))
-    (testing "the pool input is core: every model reads it"
-      (let [pool (:pool (lt/layout-of (assoc (stale-spec (stale-offset-world 5)) :downscale-learn {:var 1.0}) :month 0))]
-        (is (= 1 (count pool)))
-        (is (every? (fn [g] (some #{(first pool)} (:inputs (lt/model learned :month :country g))))
-                    (keys (get-in learned [:models [:month :country] :models]))))))
-    (testing "only where a coarser node comes down"
-      (is (empty? (:pool (lt/layout-of (assoc (stale-spec (stale-offset-world 5)) :downscale-learn {:var 1.0}) :year 0)))))))
-
 ;; -- bnm-56c.22: learning at the offsets issued, not their mean ----------------------
 
 (deftest learning-rows-over-the-offset-mixture
@@ -1173,19 +1050,12 @@
   ;; the standardizer's gate counted rows: a node of twenty places passed
   ;; ten on its first informed origin, so its flows were scaled by one
   ;; moment's spread across places (with 165 countries, a quarter of food's
-  ;; flows at the cap of 5 there). With :flow-std-min-origins 10 the flows
-  ;; read 0 until ten origins have been observed
+  ;; flows at the cap of 5 there). :flow-std-min-origins, which gated them
+  ;; by origins, was never adopted and is withdrawn
   (testing "the row gate (the default): live from the second informed origin"
     (is (= 167 (first (live-origins (many-place-world {}))))))
-  (testing ":flow-std-min-origins 10: live from the eleventh"
-    (let [live (live-origins (many-place-world {:flow-std-min-origins 10}))]
-      (is (= (+ 155 (* 12 10)) (first live)) live)
-      (is (= (vec (range 275 360 12)) live) "and every origin after")))
-  (testing "it changes nothing before the gate opens in the forecasts' inputs, and the default is the row gate"
-    (is (= (:forecasts (many-place-world {})) (:forecasts (many-place-world {:flow-std-min-origins nil})))))
-  (testing "a value that is not a positive integer is refused"
-    (is (thrown? clojure.lang.ExceptionInfo (many-place-world {:flow-std-min-origins 0})))
-    (is (thrown? clojure.lang.ExceptionInfo (many-place-world {:flow-std-min-origins :ten})))))
+  (testing "withdrawn: refused, not run without it"
+    (is (thrown? clojure.lang.ExceptionInfo (many-place-world {:flow-std-min-origins 10})))))
 
 (defn- common-shock-world
   "`places` sharing one signal (the same at every place at an origin, as a
@@ -2262,106 +2132,3 @@
                                   (* wj (get (:w r) g 0.0) (augur.dynamic/predict m (:x r) oj))))]]
       (is (< (Math/abs (- p mix)) 1e-9) (str (:place r) " " (:t r))))
     (is (some #(> (count (:osz %)) 1) rs) "the frailty integrates over several offsets")))
-
-(deftest the-stack-option-changes-only-the-forecast-issued
-  ;; bnm-7yg.8.8: under :stack the year country forecasts are R1's stack of
-  ;; the node's group models, refit at each origin on the rows known by it;
-  ;; every other forecast, the book and the weights are the averaging's
-  (let [sp (spec (world 5))
-        taps (atom [])
-        a (lt/run (spec (world 5)))
-        ;; each run its own world: the gauges draw from the world's generator
-        b (lt/run (assoc sp :stack {:scale :year :level :country :month 11 :from 0} :tap #(swap! taps conj %)))
-        yc? #(and (= :year (:scale %)) (= 2 (count (:place %))))
-        rows (filterv #(and (= :year (:scale %)) (= :country (:level %))) @taps)
-        dev (fn [r] (bnm.stack/deviations (vec (sort-by str (keys (:models r)))) (:f r) (:w r) (:o r)))
-        train (vec (for [r rows :let [tg ((:target sp) :year (:place r) (:t r))] :when (some? (:y tg))]
-                     {:e (dev r) :off (bnm.stack/mean-offset (:osz r)) :y (if (:y tg) 1.0 0.0)
-                      :origin (:t r) :known-at (:known-at tg)}))
-        issued (into {} (for [f (:forecasts b) :when (yc? f)] [[(:place f) (:origin f)] (:p f)]))
-        plain (into {} (for [f (:forecasts a) :when (yc? f)] [[(:place f) (:origin f)] (:p f)]))
-        stacked (atom 0)]
-    (is (= (remove yc? (:forecasts a)) (remove yc? (:forecasts b))))
-    (is (= (:book a) (:book b)))
-    (is (= (:weights a) (:weights b)))
-    (doseq [r rows
-            :let [fit (bnm.stack/fit-at train (:t r) 0)
-                  want (if fit (bnm.stack/forecast fit (dev r) (:osz r)) (plain [(:place r) (:t r)]))]]
-      (when fit (swap! stacked inc))
-      (is (< (Math/abs (- want (issued [(:place r) (:t r)]))) 1e-12) (str (:place r) " " (:t r))))
-    (is (pos? @stacked) "the stack is fitted at some origins")))
-
-(deftest rows-issued-uninformed-teach-the-models-but-not-the-weights
-  ;; bnm-56c.26: under :evidence-from :informed a row issued before its node
-  ;; had a resolved outcome (its forecast climatology's 0.5 or a prior) is
-  ;; learned with augur's :evidence false: the averaging does not score it.
-  ;; In the toy world the year outcomes start at origin 35, known at 47. A
-  ;; strong prior on the year gauge makes the models issue different p
-  ;; before anything resolves, as the theory priors do in the real nodes.
-  (let [pri (fn [sp] (assoc sp :prior (fn [scale _ _] (when (= :year scale) {1 [3.0 0.01]}))))
-        sp (assoc (pri (spec (world 5))) :evidence-from :informed)
-        k [:year :country]
-        upto (fn [sp t] (loop [s (lt/start sp)] (if (> (:t s) t) s (recur (lt/step sp s)))))
-        pend (fn [s] (get-in s [:st :pending k]))]
-    (is (every? #(and (= 35 (:origin %)) (:uninformed %)) (pend (upto sp 35))) "the first rows are issued uninformed")
-    (is (every? #(and (= 47 (:origin %)) (not (:uninformed %))) (pend (upto sp 47))) "once an outcome resolved, informed")
-    (testing "the weights after learning only uninformed rows stay even among the live models"
-      (let [w-at (fn [sp] (second (first (filter #(= 47 (first %)) (get (:weights (lt/finish (upto sp 47))) k)))))
-            even? (fn [w] (let [v (filter pos? (vals w))] (every? #(< (Math/abs (- % (first v))) 1e-9) v)))]
-        (is (even? (w-at sp)) (str (w-at sp)))
-        (is (not (even? (w-at (pri (spec (world 5)))))) "without the option they move")))))
-
-(deftest the-reference-method-issues-the-reference-logit
-  ;; bnm-7yg.8.8: :stack's :method :reference issues R1's reference logit on
-  ;; the node's inputs, refit at each origin; nothing else changes
-  (let [sp (spec (world 5))
-        taps (atom [])
-        a (lt/run (spec (world 5)))
-        b (lt/run (assoc sp :stack {:scale :year :level :country :month 11 :from 0 :method :reference} :tap #(swap! taps conj %)))
-        yc? #(and (= :year (:scale %)) (= 2 (count (:place %))))
-        rows (filterv #(and (= :year (:scale %)) (= :country (:level %))) @taps)
-        train (vec (for [r rows :let [tg ((:target sp) :year (:place r) (:t r))] :when (some? (:y tg))]
-                     {:x (:x r) :off (bnm.stack/mean-offset (:osz r)) :y (if (:y tg) 1.0 0.0) :origin (:t r) :known-at (:known-at tg)}))
-        issued (into {} (for [f (:forecasts b) :when (yc? f)] [[(:place f) (:origin f)] (:p f)]))
-        fitted (atom 0)]
-    (is (= (remove yc? (:forecasts a)) (remove yc? (:forecasts b))))
-    (is (= (:book a) (:book b)))
-    (doseq [r rows :let [fit (bnm.stack/reference-at train (:t r) 0)] :when fit]
-      (swap! fitted inc)
-      (is (< (Math/abs (- (bnm.stack/forecast-reference fit (:x r) (:osz r)) (issued [(:place r) (:t r)]))) 1e-12)))
-    (is (pos? @fitted))))
-
-(deftest quiet-weights-zero-the-wave-origins
-  (let [cfg {:factor 1.5 :min 2}
-        rows (fn [o n1 n] (for [i (range n)] {:origin o :place (str "c" i) :y (< i n1)}))]
-    (testing "before `min` origins are counted nothing is a wave"
-      (let [[rs h] (lt/quiet-weights cfg nil (concat (rows 11 4 4) (rows 23 0 4)))]
-        (is (every? #(nil? (:learn %)) rs))
-        (is (= {:sum 1.0 :n 2} h))))
-    (testing "an origin at 1.5 times the mean of those before is not learned; its share still counts"
-      (let [[rs h] (lt/quiet-weights cfg {:sum 0.5 :n 2} (concat (rows 35 2 4) (rows 47 1 4)))]
-        ;; 35: share 0.5 against a mean of 0.25, a wave; 47: 0.25 against (0.5+0.5)/3 = 0.333, quiet
-        (is (= [false false false false] (map :learn (filter #(= 35 (:origin %)) rs))))
-        (is (every? #(nil? (:learn %)) (filter #(= 47 (:origin %)) rs)))
-        (is (= {:sum 1.25 :n 4} h))))
-    (testing "a wave's rows keep their other keys"
-      (let [[rs _] (lt/quiet-weights cfg {:sum 0.0 :n 2} [{:origin 11 :y true :w 0.5} {:origin 11 :y false :w 0.5}])]
-        (is (= [0.5 0.5] (map :w rs)))
-        (is (= [false false] (map :learn rs)))))))
-
-(deftest quiet-learn-changes-only-the-named-node
-  ;; a fresh world per run: its year gauges draw from a stateful generator
-  (let [base (lt/run (assoc (spec (world 3)) :end 300))
-        ;; countries are named with two characters, regions with one
-        by (fn [r scale level] (into {} (for [f (:forecasts r) :when (and (= scale (:scale f)) (= level (if (= 2 (count (:place f))) :country :region)))]
-                                          [[(:place f) (:origin f)] (:p f)])))
-        never (lt/run (assoc (spec (world 3)) :end 300 :quiet-learn {[:year :country] {:factor 1.5 :min 1000000}}))
-        always (lt/run (assoc (spec (world 3)) :end 300 :quiet-learn {[:year :country] {:factor 0.0 :min 0}}))]
-    (testing "no wave: the same forecasts"
-      (is (= (map :p (:forecasts base)) (map :p (:forecasts never)))))
-    ;; the month node reads the year's states and errors, so it moves with it
-    (testing "every origin a wave: the year country node's coefficients learn nothing from its outcomes"
-      (is (not= (by base :year :country) (by always :year :country))))
-    (testing "but the averaging still scores them: its weights move"
-      (let [ws (map second (get-in always [:weights [:year :country]]))]
-        (is (< 1 (count (distinct ws))))))))
