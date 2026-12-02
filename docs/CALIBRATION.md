@@ -5456,3 +5456,19 @@ A review found NMC 7.0 (June 2026, through 2022; data/raw/vintages/cow-nmc/7.0) 
 Fix, test-first: `with-current` drops only a stored edition of the on-disk file's own month (the same edition twice) and keeps newer ones; releases.tsv marks 7.0 held; the edition-consistency test refuses a release whose vintage folder is on disk while `held` says n; an integration test reads a post-June-2026 origin's year row through 2022 from 7.0.
 
 Rule: no origin before June 2026 can change, so t182-rel's command on the fixed code must reproduce data/runs/t182-rel byte for byte on all 13 kinds (a difference is a bug). Impact on the forward issue: 2026-Q4-r4 is not edited. Its December 2026 year-row inputs are recomputed on the fixed code and compared row by row with the issued forecasts; if any issued row changes, a corrected issue goes through the ledger's normal process with the user's word, and r4 stays on record as issued.
+
+**Amendment (2 December 2026, before any run).** Two more year limits were found while planning the 2027-Q1 refresh and fixed test-first in 272dcdb: bnm.onsets recorded rows from slow observations through 2026 only (`--to`, default 2026, so every command on record reproduces), and the growth catalogue's per-head levels chained WDI growth only to 2025. The t182-rel reproduction above runs once, on 272dcdb, covering all three fixes; a run started on ea49215 was stopped unread.
+
+## Data refresh for the 2027-Q1 issue (registered 2 December 2026, before any download)
+
+The user asked for the January refresh now, approved the downloads (FORCE refetch of the moving sources in scripts/fetch-slow.sh: fred, worldbank, bis, oecd, imf, owid, jodi, faostat, nyfed, epu, shocks, climate, openalex, market; about 410 MB), chose to rerun r10-avail, and asked for newer editions of pinned sources to be listed for a separate yes. Pinned editions (PWT 11.0, JST R6, Reinhart-Rogoff 2016, Chinn-Ito 2023, UCDP 25.1, ESRB 2022, V-Dem v16, EM-DAT October 2026, GMD 2026-09) stay unless the user approves a newer one. Sources outside that list (the fast layer's Pink Sheet, BIS exchange rates, OECD yields and PortWatch; the buffers episodes.py reads) need their own approval.
+
+Order, one world run at a time:
+1. The t182-rel reproduction on 272dcdb; bnm.ledger/base-code moves only if all 13 kinds are byte-identical. Then the 2026-Q4-r4 impact check (above).
+2. Backup of data/raw/slow, data/slow, data/derived, data/fast and data/runs/r10-avail to data/backup/pre-refresh-2026-12-02 (2026-Q4-r4's inputs are also archived in data/ledger-inputs).
+3. Fetch, then rebuild in order: scripts/slow-normalize.py, the fast layer's build (if approved), global-monthly, rer-annual, onset-history, episodes, lattice-data, banking-series. Report which of bnm.ledger/inputs changed by hash, and add releases.tsv rows for any new edition.
+4. Onset rows: bnm.onsets `--to 2027` with no `--rows`, named onsets-4, on the refreshed series.
+5. r10-avail rerun: r7-at-fx's command kind by kind in r7's order with `--rows onsets-4 --threads 3`, into data/runs/r10-avail after the November run moves to data/runs/r10-avail-2026-11. Its README records the command and commit.
+6. Checks: the full suite; one check run (refresh-check), the ledger's command to month 24326 (March 2027) on the refreshed inputs, confirming it completes and that every known-run kind has rows at q 8108. Nothing is scored or adopted; no issue is made before 1 February 2027.
+
+Data fetched on 2 December miss December and January releases (FRED's December months, WDI's December update, the BIS's December release), so steps 2-6 are repeated in late January before the issue.
