@@ -141,19 +141,45 @@ def mean_part(dev, y, part, n):
 
 # --- the frame -------------------------------------------------------------------------
 
-def fit_logit(X, y, o, ridge=1e-6, iters=50):
-    """Logit coefficients b of y (0-1, fractional allowed) on X with offset
-    o, by Newton's method with a tiny ridge."""
-    b = np.zeros(X.shape[1])
+def expit(z):
+    """1 / (1 + e^-z) without overflow."""
+    z = np.clip(np.asarray(z, dtype=float), -35.0, 35.0)
+    return 1.0 / (1.0 + np.exp(-z))
+
+
+RIDGE = 1.0  # a N(0, 1) prior on each standardized slope; the intercept is free
+
+
+def fit_logit(X, y, o, ridge=RIDGE, iters=100):
+    """Penalized logit coefficients b of y (0-1, fractional allowed) on X
+    with offset o: Newton's method with step-halving on the penalized
+    log likelihood. Column 0 is the intercept and is not penalized."""
+    k = X.shape[1]
+    pen = np.full(k, float(ridge))
+    pen[0] = 1e-6
+
+    def ll(b):
+        eta = np.clip(o + X @ b, -35.0, 35.0)
+        return float(np.sum(y * eta - np.logaddexp(0.0, eta)) - 0.5 * np.sum(pen * b * b))
+
+    b = np.zeros(k)
+    cur = ll(b)
     for _ in range(iters):
-        eta = o + X @ b
-        p = 1 / (1 + np.exp(-eta))
-        w = p * (1 - p)
-        g = X.T @ (y - p) - ridge * b
-        H = X.T @ (X * w[:, None]) + ridge * np.eye(X.shape[1])
+        p = expit(o + X @ b)
+        g = X.T @ (y - p) - pen * b
+        H = X.T @ (X * (p * (1 - p))[:, None]) + np.diag(pen)
         step = np.linalg.solve(H, g)
-        b = b + step
-        if np.max(np.abs(step)) < 1e-10:
+        t = 1.0
+        while t > 1e-8:
+            nb = b + t * step
+            nl = ll(nb)
+            if nl >= cur - 1e-12:
+                break
+            t /= 2
+        if t <= 1e-8:
+            break
+        b, cur = nb, nl
+        if np.max(np.abs(t * step)) < 1e-10:
             break
     return b
 
@@ -233,8 +259,8 @@ def evaluate(rows, inputs, base_inputs=(), test_years=range(1990, 2021), gap=4, 
         Xc_te = design(te, list(base_inputs) + list(inputs), tr)
         br, bc = fit_logit(Xr, ytr, otr), fit_logit(Xc, ytr, otr)
         coefs.append(bc[names.index(inputs[-1])])
-        pr = 1 / (1 + np.exp(-(ote + Xr_te @ br)))
-        pc = 1 / (1 + np.exp(-(ote + Xc_te @ bc)))
+        pr = expit(ote + Xr_te @ br)
+        pc = expit(ote + Xc_te @ bc)
         for r, a, b in zip(te, pr, pc):
             gains[ty].append(logloss(a, r["y"]) - logloss(b, r["y"]))
             for key, p in (("ref", a), ("cand", b)):
@@ -554,8 +580,8 @@ def compare_soft(rows, inputs, test_years=range(1990, 2016), gap=4, w=0.5):
         o, ote = np.array([r["o"] for r in tr]), np.array([r["o"] for r in te])
         ba = fit_logit(X, np.array([r["y"] for r in tr]), o)
         bb = fit_logit(X, np.array([soft_label(r["y"], r["nm"], w) for r in tr]), o)
-        pa = 1 / (1 + np.exp(-(ote + Xte @ ba)))
-        pb = 1 / (1 + np.exp(-(ote + Xte @ bb)))
+        pa = expit(ote + Xte @ ba)
+        pb = expit(ote + Xte @ bb)
         for r, a, b in zip(te, pa, pb):
             gains[ty].append(logloss(a, r["y"]) - logloss(b, r["y"]))
     return {"gain": block_interval(gains) if gains else {"mean": None, "rows": 0}}

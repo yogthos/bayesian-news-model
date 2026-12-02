@@ -90,6 +90,27 @@ class Logit(unittest.TestCase):
         self.assertAlmostEqual(b[0], 0.3, delta=0.06)
         self.assertAlmostEqual(b[1], 0.8, delta=0.06)
 
+    def test_separable_data_stay_finite_and_bounded(self):
+        # a perfectly separating binary input with few onsets: plain Newton diverges
+        x = np.array([0.0] * 200 + [1.0] * 5)
+        y = np.array([0.0] * 200 + [1.0] * 5)
+        X = np.column_stack([np.ones(len(x)), x, x * x])  # collinear interaction too
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            b = lt.fit_logit(X, y, np.full(len(x), -3.0))
+            b2 = lt.fit_logit(X, y, np.full(len(x), -3.0), iters=500)
+        self.assertTrue(np.all(np.isfinite(b)))
+        self.assertLess(np.max(np.abs(b[1:])), 5.0)
+        self.assertLess(np.max(np.abs(b - b2)), 1e-6)  # converged, not drifting
+
+    def test_extreme_offsets_do_not_overflow(self):
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            p = lt.expit(np.array([-1000.0, 0.0, 1000.0]))
+        self.assertTrue(0.0 < p[0] < 1e-6 and p[2] > 1 - 1e-6 and p[2] < 1.0)
+
     def test_fractional_labels(self):
         X = np.ones((4, 1))
         b = lt.fit_logit(X, np.array([0.5, 0.5, 0.5, 0.5]), np.zeros(4))
@@ -175,6 +196,27 @@ class Coef(unittest.TestCase):
         res = lt.evaluate(rows, ["x"], test_years=range(1990, 2001))
         b = lt.summary(res, "+")["coef_mean"]
         self.assertAlmostEqual(b, 1.0, delta=0.25)
+
+
+class DriverStability(unittest.TestCase):
+    def test_rare_interaction_beside_its_parts_stays_bounded(self):
+        import warnings
+        rng = np.random.default_rng(4)
+        rows = []
+        for y in range(1970, 2016):
+            for i in range(50):
+                zb = int(rng.random() < 0.15)
+                zh = int(rng.random() < 0.15)
+                yy = float(rng.random() < (0.6 if zb and zh else 0.03))
+                rows.append({"c": "C%02d" % i, "year": y, "o": -3.0 + 6.0 * rng.random(), "y": yy,
+                             "zb": zb, "zh": zh, "zz": zb * zh if i % 4 else None})
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            res = lt.evaluate(rows, ["zz"], ("zb", "zh"))
+            soft = lt.compare_soft([dict(r, nm=int(r["zb"])) for r in rows], ["zb", "zh"])
+        self.assertTrue(np.all(np.abs(res["coefs"]) < 10))
+        self.assertTrue(abs(res["gain"]["mean"]) < 0.5)
+        self.assertTrue(abs(soft["gain"]["mean"]) < 0.5)
 
 
 class L2(unittest.TestCase):

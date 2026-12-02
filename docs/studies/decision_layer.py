@@ -194,7 +194,8 @@ def main(argv):
         with open(out_edn, "w") as fh:
             fh.write(";; R4 (bnm-7yg.8.9): fitted on " + run + f"'s origins {FIT[0]}-{FIT[1]}, frozen\n")
             fh.write("{:per-kind {" + " ".join(f'"{k}" {per[k]}' for k in sc.KINDS) + "}\n")
-            fh.write(f" :pooled {pooled}\n :wave-c {c}\n :verdict {('\"' + winner + '\"') if winner else 'nil'}}}\n")
+            verdict = '"' + winner + '"' if winner else "nil"
+            fh.write(f" :pooled {pooled}\n :wave-c {c}\n :verdict {verdict}}}\n")
 
 
 if __name__ == "__main__":

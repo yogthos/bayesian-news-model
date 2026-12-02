@@ -5550,3 +5550,8 @@ Each trial writes data/runs/lit-<L1|L2|L3>/ with its command, commit and result,
 - Missing data: a 5-year mean of the low part needs at least 3 of its 5 years, and the 2-year high part at least 1.
 
 Tool: docs/studies/lit_trials.py, with tests in docs/studies/lit_trials_test.py. It sits under docs/studies so that no code path the ledger pins changes.
+
+**Amendment 2 to L1-L3 (2 December 2026, after a code review, before any run of record).**
+- The logit was unstable: unclipped exp, a 1e-6 ridge and undamped Newton steps.
+- A reviewer ran the drivers on t182-rel. They saw an L2 interaction coefficient of -1.9e7 and an L3 live-drawdown gain of -14.19, both numerical artefacts. Those are the only trial numbers seen, and neither is a result.
+- The fit is now a penalized logit: a N(0, 1) prior on each standardized slope, the intercept free, Newton steps halved until the penalized likelihood rises, and a clipped expit. The same fit serves every arm and its placebo.
