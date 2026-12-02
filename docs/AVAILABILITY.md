@@ -74,7 +74,7 @@ says which sources are reconstructed.
 | Source | Timing | Values |
 |---|---|---|
 | Maddison GDP per head, population | editions; release table before 2004 | as published from the 2004 edition; revised before |
-| NMC | editions; release table before 2010 | as published from 4.0 (2010); revised before |
+| NMC | editions (4.0, 5.0, the 6.0 file, 7.0 from June 2026); release table before 2010 | as published from 4.0 (2010); revised before |
 | PWT | editions; release table before 5.6 | as published from 5.6 (1995); revised before |
 | Banking catalogue | Laeven-Valencia editions 2008-2026, Reinhart-Rogoff, JST, ESRB | listed as each edition listed it |
 | WDI annual series | each country-year's first archived edition for inflation, private credit, population, population growth, urban share and growth per head (data/raw/vintages/wdi); the year's first edition otherwise | revised (archive values not yet read; about 45 more codes can be fetched with scripts/vintages/wdi_fetch.py) |
@@ -82,7 +82,7 @@ says which sources are reconstructed.
 | FRED series | true publication lags | revised (ALFRED vintages audited, not read) |
 | IRR | release table | revised |
 | UCDP catalogue | October release calendar | membership revised (editions downloaded, not matched: they list a conflict's first year, the catalogue its episodes) |
-| V-Dem | first public January 2016 under exclude | revised (v9-v15 downloaded as R data; no reader here) |
+| V-Dem | editions v10-v15 and the v16 file (`political-vintages`); before v10 (March 2020) the file, first public January 2016 under exclude | as published from v10 (2020); revised before |
 | JST, WID, BVX, MV, GDD, Romer, GMD, EPWT, GDELT, WGI, GPR, EPU, OpenAlex | first public under exclude | revised |
 | Econ catalogues (growth, inflation, currency) | edition floor of the onset's year | dated on revised data |
 
@@ -92,9 +92,9 @@ says which sources are reconstructed.
 |---|---|---|
 | A0 | Golden snapshot of t168's inputs | Dropped (the user's decision, 29 November: no legacy reading to hold) |
 | A1 | The availability layer; readers ported | Done: one reading, no switches |
-| A2 | Metadata at real grain (release coverage, ragged edges, onset known months, catalogue vintages); the bugs below fixed behind the new setting | Tests per source |
-| A3 | Old vintages (user's choice B): past PWT versions, Maddison editions, Laeven-Valencia 2008/2013/2018, V-Dem versions, WDI archives | Each download in its own directory with SOURCE.txt |
-| A4 | One registered run on the new layer | Registered in CALIBRATION.md before it runs |
+| A2 | Metadata at real grain (release coverage, ragged edges, onset known months, catalogue vintages); the bugs below fixed | Done: tests per source |
+| A3 | Old vintages (user's choice B): past PWT versions, Maddison editions, Laeven-Valencia 2008/2013/2018, V-Dem versions, WDI archives | Done, each download in its own directory with SOURCE.txt; WDI archives read for six codes only (Backcasts table) |
+| A4 | One registered run on the new layer | Done: t177-avail and t178-avail-x (CALIBRATION.md, A4); t182-rel adopted 30 November 2026 |
 
 ## Issues found (29 November audit)
 
@@ -144,7 +144,7 @@ public.
 | `by-data-year` credit and fx read every period | `lb/credit-by-year`, `extended-table` |
 | One lag per source (BIS, FAOSTAT) | `bnm.known/ragged-available`, resources/bnm/ragged.edn, applied by `load-series` |
 | Release coverage per unit; releases not held | `bnm.known`, releases.tsv `units`/`held` |
-| NMC 7.0 listed, not held | the 7.0 file is now held (data/raw/vintages/cow-nmc/7.0) and read as an edition |
+| NMC 7.0 listed, not held | held (data/raw/vintages/cow-nmc/7.0) and read as an edition from June 2026; until 2 December 2026 `with-current` dropped it as newer than the 6.0 file, so live origins still read 2016 (CALIBRATION.md, NMC 7.0) |
 | Python and Clojure release semantics | `load-series` dates PWT in series.tsv by the release table, strictly, per unit |
 | Urban growth chosen on future file content | NMC as published, else WDI |
 | VIX and Baa dated twice | `load-series` dates daily quotes at their month's end |
@@ -153,7 +153,7 @@ public.
 | WDI-dated catalogues known before their year's edition | `:known-floor` (`with-edition-floors`) |
 | Duplicated lag constants | resources/bnm/lags.edn and test/bnm/lags_test.clj |
 | Single-vintage sources | resources/bnm/releases.tsv (first public), backcast-sources.edn (`--backcast exclude`) |
-| Old vintages | Maddison and NMC editions in the year row, PWT's in banking's table, Laeven-Valencia's in banking's known onsets (data/raw/vintages, scripts/nmc-editions.py) |
+| Old vintages | Maddison, NMC and V-Dem editions in the year row, PWT's in banking's table, Laeven-Valencia's in banking's known onsets (data/raw/vintages, scripts/nmc-editions.py) |
 
 Decided, not changed: events.tsv's per-onset `known` column dates UCDP
 onsets on their own day, before the dataset's release, so the release
