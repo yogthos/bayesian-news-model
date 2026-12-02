@@ -89,7 +89,7 @@ replace is in that refresh's backup.
 1. Back up what the refresh replaces (data/backup/pre-refresh-<date>).
 2. Refetch every moving feed. Check each editioned feed for a new edition and list it for the user.
 3. Rebuild the internal feeds in order: normalize, the fast build, the derived tables, the onset rows, the known run.
-4. Report which ledger inputs changed by hash, and add releases.tsv rows for new editions.
+4. Report which ledger inputs changed by hash, and add releases.tsv rows for new editions. `derive` and `hashes` fail if any code path the ledger pins (src, resources, tools, test, deps.edn) changed; every phase runs from a frozen copy of the script.
 5. Before each quarterly issue: run the ledger's command to the issue's last month and confirm every kind has rows at the issue's quarter.
 
 Refreshes so far: 2026-12-02 (for 2027-Q1, repeated in late January; multpl.com refused the CAPE page, October copy kept, read by no pipeline script).

@@ -3,6 +3,17 @@
 # registered 2 December 2026). Phases run one at a time:
 #   scripts/refresh-data.sh backup | slow | ucdp | gdelt | market | normalize | derive | hashes
 set -euo pipefail
+# bash reads a script as it runs, so an edit mid-phase corrupts the run (2 December 2026):
+# every phase runs from a frozen copy.
+if [[ -z "${REFRESH_FROZEN:-}" ]]; then
+  F=$(mktemp -t refresh-data); cp "$0" "$F"
+  REFRESH_FROZEN=1 exec bash "$F" "$@"
+fi
+# a refresh changes data only: code paths the ledger pins must be untouched
+code_clean() {
+  local d; d=$(git status --porcelain -- src resources tools test deps.edn)
+  [[ -z "$d" ]] || { echo "refresh changed code paths the ledger pins:"; echo "$d"; exit 1; }
+}
 cd /Users/yogthos/src/bnm-structure
 B=data/backup/pre-refresh-2026-12-02
 SLOW=(fred worldbank bis oecd imf owid jodi faostat nyfed epu climate openalex market gscpi gpr)
@@ -68,8 +79,10 @@ sys.exit('missing GDELT days: ' + ' '.join(m)) if m else print('GDELT: no day mi
     $PY scripts/lattice-data.py
     python3 -I scripts/banking-series.py data/raw/slow/worldbank-banks data/raw/wdi-archives-banks > data/derived/banking-series.tsv
     $PY scripts/political-long.py
-    python3 -I scripts/check-feeds.py ;;
+    python3 -I scripts/check-feeds.py
+    code_clean ;;
   hashes)
+    code_clean
     jolt -A:tools -M -e "(require '[bnm.ledger :as lg]) (let [m (lg/read-manifest \"2026-Q4-r5\") now (lg/hashes lg/inputs)] (doseq [[f h] (sort now) :when (not= h (get (:inputs m) f))] (println \"changed\" f)) (println (count (remove (fn [[f h]] (= h (get (:inputs m) f))) now)) \"of\" (count now) \"inputs changed\"))" ;;
   *) echo "unknown phase $1"; exit 1 ;;
 esac
