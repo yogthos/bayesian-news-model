@@ -27,7 +27,7 @@ case "$1" in
     unzip -l data/raw/slow/ucdp/acd.zip ;;
   normalize)
     python3 -I scripts/slow-normalize.py 2>&1 | tail -30
-    python3 -I scripts/fast-data.py build 2>&1 | tail -10 ;;
+    uv run --no-project --with openpyxl python -I scripts/fast-data.py build 2>&1 | tail -10 ;;
   derive)
     python3 -I scripts/global-monthly.py > data/derived/global-monthly.tsv
     python3 -I scripts/rer-annual.py data/slow/series.tsv > data/derived/rer-annual.tsv
