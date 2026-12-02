@@ -106,3 +106,16 @@ mechanical ones are smoke checks (bnm.lattice-smoke).
     hold. A claim of a result is made only by the forward ledger
     (registered/ledger/, docs/PHASE-CHANGES.md): a dated, frozen forecast
     meeting its outcome.
+
+14. **Fed as data arrive.** Training ends; the model does not. In
+    production it is fed each source's new releases as they come out and
+    learns from them (Bayesian updating continues; nothing is refit from
+    scratch for new data). So every source is a feed with a known
+    publisher cadence, a release lag, a fetch command and a place in the
+    rebuild (docs/FEEDS.md); a source without one does not enter
+    production (`python3 -I scripts/check-feeds.py`). Moving files are
+    refetched and read through their lags; numbered editions are added as
+    vintages, so an origin reads only the edition it had; a refresh is a
+    routine with a backup, a hash report and checks, not a research event.
+    A design that works only on a frozen download, or a step done by hand
+    that the next refresh will skip, is a gap to close.

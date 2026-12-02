@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# The data refresh (docs/FEEDS.md, principle 14); this one for 2027-Q1 (docs/CALIBRATION.md,
+# registered 2 December 2026). Phases run one at a time:
+#   scripts/refresh-data.sh backup | slow | ucdp | normalize | derive | hashes
+set -euo pipefail
+cd /Users/yogthos/src/bnm-structure
+B=data/backup/pre-refresh-2026-12-02
+SLOW=(fred worldbank bis oecd imf owid jodi faostat nyfed epu climate openalex market gscpi gpr)
+DERIVED=(global-monthly.tsv rer-annual.tsv onset-history.tsv econ-events.csv econ-coverage.csv lattice-annual.csv lattice-quarterly.csv banking-series.tsv political-annual.csv political-long.csv political-states.csv)
+
+case "$1" in
+  backup)
+    test ! -e "$B" || { echo "$B exists"; exit 1; }
+    mkdir -p "$B/raw-slow" "$B/derived" "$B/raw"
+    for s in "${SLOW[@]}" ucdp; do [ -e "data/raw/slow/$s" ] && cp -a "data/raw/slow/$s" "$B/raw-slow/"; done
+    cp -a data/slow "$B/slow"
+    cp -a data/fast "$B/fast"
+    for f in "${DERIVED[@]}"; do cp -a "data/derived/$f" "$B/derived/"; done
+    for d in fast-fx fast-pinksheet fast-spreads fast-portwatch; do cp -a "data/raw/$d" "$B/raw/"; done
+    du -sh "$B" ;;
+  slow)
+    for s in fred worldbank bis oecd imf owid jodi faostat nyfed epu shocks climate openalex market; do
+      FORCE=1 scripts/fetch-slow.sh "$s"
+    done 2>&1 | tee data/runs/logs/refresh-2026-12-fetch-slow.txt ;;
+  ucdp)
+    cp data/raw/vintages/ucdp-acd/261/ucdp-prio-acd-261-csv.zip data/raw/slow/ucdp/acd.zip
+    unzip -l data/raw/slow/ucdp/acd.zip ;;
+  normalize)
+    python3 -I scripts/slow-normalize.py 2>&1 | tail -30
+    python3 -I scripts/fast-data.py build 2>&1 | tail -10 ;;
+  derive)
+    python3 -I scripts/global-monthly.py > data/derived/global-monthly.tsv
+    python3 -I scripts/rer-annual.py data/slow/series.tsv > data/derived/rer-annual.tsv
+    python3 -I scripts/onset-history.py > data/derived/onset-history.tsv
+    jolt -A:tools -M -m bnm.economic-events
+    PY="uv run --no-project --with pandas --with openpyxl --with pyreadstat --with xlrd python -I"
+    $PY scripts/episodes.py data/derived/episodes-refresh-2026-12   # not resources/: a code path the ledger pins
+    $PY scripts/lattice-data.py
+    python3 -I scripts/banking-series.py data/raw/slow/worldbank-banks data/raw/wdi-archives-banks > data/derived/banking-series.tsv
+    $PY scripts/political-long.py
+    python3 -I scripts/check-feeds.py ;;
+  hashes)
+    jolt -A:tools -M -e "(require '[bnm.ledger :as lg]) (let [m (lg/read-manifest \"2026-Q4-r5\") now (lg/hashes lg/inputs)] (doseq [[f h] (sort now) :when (not= h (get (:inputs m) f))] (println \"changed\" f)) (println (count (remove (fn [[f h]] (= h (get (:inputs m) f))) now)) \"of\" (count now) \"inputs changed\"))" ;;
+  *) echo "unknown phase $1"; exit 1 ;;
+esac
