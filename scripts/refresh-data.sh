@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The data refresh (docs/FEEDS.md, principle 14); this one for 2027-Q1 (docs/CALIBRATION.md,
 # registered 2 December 2026). Phases run one at a time:
-#   scripts/refresh-data.sh backup | slow | ucdp | normalize | derive | hashes
+#   scripts/refresh-data.sh backup | slow | ucdp | gdelt | normalize | derive | hashes
 set -euo pipefail
 cd /Users/yogthos/src/bnm-structure
 B=data/backup/pre-refresh-2026-12-02
@@ -25,6 +25,15 @@ case "$1" in
   ucdp)
     cp data/raw/vintages/ucdp-acd/261/ucdp-prio-acd-261-csv.zip data/raw/slow/ucdp/acd.zip
     unzip -l data/raw/slow/ucdp/acd.zip ;;
+  gdelt)
+    # new daily files only (fetch-data.sh skips those on disk), then bins and the monthly table
+    cp -a data/raw/slow/politics "$B/raw-slow/" 2>/dev/null || true
+    test -e "$B/bins-gdelt.tsv" || cp -a data/bins/gdelt.tsv "$B/bins-gdelt.tsv"
+    scripts/fetch-data.sh gdelt 2>&1 | tail -3
+    scripts/ingest.sh gdelt 3
+    jolt -A:tools -M -m bnm.bins gdelt 2>&1 | grep -v WARNING | tail -3
+    python3 -I scripts/politics-monthly.py gdelt
+    tail -1 data/raw/slow/politics/gdelt.tsv ;;
   normalize)
     python3 -I scripts/slow-normalize.py 2>&1 | tail -30
     uv run --no-project --with openpyxl python -I scripts/fast-data.py build 2>&1 | tail -10 ;;

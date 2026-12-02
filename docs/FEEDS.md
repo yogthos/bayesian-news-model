@@ -42,7 +42,7 @@ time; publishers change them.
 | OpenAlex works by field | continuous | `fetch-slow.sh openalex` | data/raw/slow/openalex | data/slow/* | 2026-12-02 |
 | Markets (Ken French, CAPE, EBP, long FRED series) | monthly | `fetch-slow.sh market` | data/raw/slow/market | global-monthly | 2026-12-02 |
 | EM-DAT country profiles (HDX) | about monthly | `fetch-slow.sh events` | data/raw/slow/disasters | data/slow/events.tsv | 2026-10 |
-| GDELT events, binned | every 15 minutes | `fetch-data.sh gdelt`, `ingest.sh`, `bnm.bins` | data/raw/slow/politics/gdelt.tsv | data/slow/* (6 politics series) | 2026-10-16 |
+| GDELT events, binned | every 15 minutes | `refresh-data.sh gdelt` (fetch-data.sh, ingest.sh, bnm.bins, politics-monthly.py) | data/raw/slow/politics/gdelt.tsv | data/slow/* (6 politics series) | 2026-12-02 |
 | World Bank Pink Sheet | monthly (first days of the month) | dated directory, see below | data/raw/fast-pinksheet | data/fast/series.tsv, global-monthly | 2026-12-02 (3 Nov edition) |
 | BIS US dollar exchange rates (WS_XRU) | weekly | dated directory | data/raw/fast-fx | data/fast/series.tsv | 2026-12-02 |
 | OECD 10-year yields via FRED (IRLTLT01, GS10) | monthly | dated directory | data/raw/fast-spreads | data/fast/series.tsv | 2026-12-02 |
@@ -95,7 +95,7 @@ Refreshes so far: 2026-12-02 (for 2027-Q1, repeated in late January; multpl.com 
 
 ## Gaps (found 2 December 2026)
 
-1. GDELT is not in the refresh. Its six politics series stop at the 16 October 2026 fetch.
+1. GDELT was not in the refresh; its six politics series stopped at the 16 October 2026 fetch (fixed 2 December: `refresh-data.sh gdelt`).
 2. political-long.py reads data/slow/events.tsv, which UCDP 26.1 changes, but the registered refresh does not rebuild it.
 3. The refresh script's derive step left out episodes, lattice-data and banking-series, which the registration lists (fixed 2 December).
 4. The raw files for banking-series (data/raw/slow/worldbank-banks, wdi-archives-banks) have no fetch group.
