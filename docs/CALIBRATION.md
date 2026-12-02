@@ -5556,6 +5556,13 @@ Tool: docs/studies/lit_trials.py, with tests in docs/studies/lit_trials_test.py.
 - A reviewer ran the drivers on t182-rel. They saw an L2 interaction coefficient of -1.9e7 and an L3 live-drawdown gain of -14.19, both numerical artefacts. Those are the only trial numbers seen, and neither is a result.
 - The fit is now a penalized logit: a N(0, 1) prior on each standardized slope, the intercept free, Newton steps halved until the penalized likelihood rises, and a clipped expit. The same fit serves every arm and its placebo.
 
+**r10-avail rerun result (2 December 2026).**
+- Commit 86f9d01, on onsets-4, kind by kind. preds.tsv has 5,509,571 rows, sha256 30bce8c7…3fd3 (data/runs/r10-avail/README.txt). Every kind has rows to q 8111, so 2027-Q1 (q 8108) is covered.
+- Against the November run (r10-avail-2026-11, commit ff3eaea):
+  - 5,287,439 of its 5,291,711 rows are still there. The other 4,272 are conflict rows: 2025 quarters of 11 countries whose conflicts UCDP 26.1 adds, plus ALA 2000 and YEM 2008-2026 as 26.1 revises them. A country in conflict is not at risk of an onset.
+  - On the shared rows, p differs on most of them, but by little: per model, the median |Δp| is at most 3e-5 and the 99th percentile at most 0.0075. 68,568 outcomes change. The causes are the refreshed data and the code changes since ff3eaea.
+  - The largest change is war_onset w2 for Venezuela, 2019-2020: the `named` model goes from about 1e-32 to 1.0. The named models saturate on about 110 rows in both runs (p below 1e-6 or above 1 - 1e-6). This is noted as a separate issue; it is not new.
+
 ## Review fixes: banking onsets as their editions listed them, the exclude masks, and V-Dem before v10 (registered 2 December 2026, before any code or number)
 
 A code review of PR #4 (bead bnm-c8i) found three faults in the base's code paths.
