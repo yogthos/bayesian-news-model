@@ -973,11 +973,12 @@ To check by hand:
 
 (def base-code
   "The commit whose code the base of record runs on: t182-rel reproduces
-  byte for byte on every kind, reading the same 67 inputs, at 4e3f0be, on
-  augur v0.27.0 (2 December 2026; at bd8674e after the streamlining, first
-  at 2fffe8b). Issues run from a commit whose code, bnm.ledger itself
-  aside, is that commit's."
-  "4e3f0be")
+  byte for byte on every kind, reading the same 67 inputs, at 272dcdb,
+  with NMC 7.0 read after June 2026 and the 2026 year limits lifted
+  (2 December 2026; at 4e3f0be on augur v0.27.0, at bd8674e after the
+  streamlining, first at 2fffe8b). Issues run from a commit whose code,
+  bnm.ledger itself aside, is that commit's."
+  "272dcdb")
 
 (def ledger-path "The issuing tool: not the base's model code." "tools/bnm/ledger.clj")
 

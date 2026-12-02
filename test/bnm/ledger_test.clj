@@ -699,9 +699,10 @@
   ;; bnm-7yg.8.3.6: after every input became read as published the code no
   ;; longer reproduced t168-sov-boc, so issues ran from 15daf44; t182-rel
   ;; reproduces byte for byte at 2fffe8b, after the streamlining at
-  ;; bd8674e (30 November 2026), and on augur v0.27.0 at 4e3f0be (2 December)
+  ;; bd8674e (30 November 2026), on augur v0.27.0 at 4e3f0be and with NMC 7.0
+  ;; read and the 2026 year limits lifted at 272dcdb (2 December)
   (is (nil? (lg/base-code-check "")))
-  (is (thrown-with-msg? Exception #"issue from a worktree at 4e3f0be" (lg/base-code-check "tools/bnm/named.clj\n")))
+  (is (thrown-with-msg? Exception #"issue from a worktree at 272dcdb" (lg/base-code-check "tools/bnm/named.clj\n")))
   (testing "the ledger itself is not the base's model code"
     (is (nil? (lg/base-code-check "tools/bnm/ledger.clj\n")))))
 
