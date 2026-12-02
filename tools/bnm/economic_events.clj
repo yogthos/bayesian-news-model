@@ -197,7 +197,7 @@
       (let [last-y (apply max (keys mad))]
         (reduce (fn [acc y] (if-let [g (and (get wdi-g y) (get wdi-g (dec y)) (/ (wdi-g y) (wdi-g (dec y))))]
                               (if-let [b (get acc (dec y))] (assoc acc y (* b g)) acc) acc))
-                mad (range (inc last-y) 2026)))
+                mad (range (inc last-y) (inc (long (reduce max last-y (keys wdi-g)))))))
       wdi-g)))
 
 (defn- read-rr-defaults

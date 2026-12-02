@@ -214,3 +214,9 @@
   (is (nil? (on/withdrawn-check {})))
   (is (thrown-with-msg? Exception #"--release-known is withdrawn" (on/withdrawn-check {:release-known "true"})))
   (is (thrown-with-msg? Exception #"--real-lags is withdrawn" (on/withdrawn-check {:real-lags "true"}))))
+
+(deftest the-rows-run-through-the-year-asked
+  ;; 2 December 2026: the rows stopped at 2026, so a 2027 origin had none;
+  ;; --to names the last year, 2026 by default so earlier commands reproduce
+  (is (= [1950 2026] (on/observation-years {})))
+  (is (= [1950 2027] (on/observation-years {:to "2027"}))))

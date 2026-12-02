@@ -54,7 +54,10 @@
     jolt -A:tools -M -m bnm.onsets [--name onsets] [--from 1985] [--rows <run>]
                                    [--kinds a,b] [--models base,history,...] [--groups mix,ties]
                                    [--events <training run with rows/, for the event model's state>]
-                                   [--delay n] [--threads n]
+                                   [--delay n] [--threads n] [--to year]
+
+  --to year is the last year of slow observations the rows are recorded
+  from (2026 by default); a run whose origins reach 2027 needs --to 2027.
 
   --delay n gives every input group's values from n quarters before each
   row: a gain that survives the delay cannot be same-quarter leakage.
@@ -835,6 +838,12 @@
   (doseq [k [:release-known :real-lags] :when (get opts k)]
     (throw (ex-info (str "bnm.onsets: --" (name k) " is withdrawn: every input is read as published (docs/AVAILABILITY.md)") {}))))
 
+(defn observation-years
+  "[first last] years of slow observations the rows are recorded from: from
+  1950 to --to (2026 by default, the year every run before 2027 used)."
+  [{:keys [to]}]
+  [1950 (if to (parse-long to) 2026)])
+
 (defn run [{:keys [name from rows kinds models groups delay threads] event-run :events :as opts}]
   (let [run-name (or name "onsets")
         from (parse-long (or from "1985"))
@@ -851,7 +860,7 @@
         variables (st/read-variables "data/slow/variables.tsv")
         [rows labels] (if rows
                         (read-rows (str "data/runs/" rows "/rows.tsv"))
-                        (let [by-month (st/read-observations "data/slow/series.tsv" 1950 2026)
+                        (let [by-month (apply st/read-observations "data/slow/series.tsv" (observation-years opts))
                               [rows mdl] (record-rows {:globals st/default-globals} variables by-month from)
                               labels (slow/input-labels mdl)]
                           (write-rows (str dir "/rows.tsv") rows labels)

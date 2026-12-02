@@ -129,3 +129,11 @@
       (is (= (sorted-set) (get-in c [:onsets "BBB"])) "a covered place with no onset")
       (is (= 23640 (get-in c [:from "BBB"])))
       (is (= 18 (:known-lag c))))))
+
+(deftest wdi-growth-chains-on-past-2025
+  ;; 2 December 2026: the chain stopped at 2025 whatever WDI held
+  (let [db {["AAA" "economy/gdp_per_capita"] {:period [(* 12 2024) (* 12 2025) (* 12 2026) (* 12 2027)]
+                                              :value (mapv #(Math/log %) [100.0 110.0 121.0 133.1])}}
+        lv (ee/per-head-levels {2024 50.0} db "AAA")]
+    (is (< (Math/abs (- 66.55 (double (lv 2027)))) 1e-9))
+    (is (nil? (lv 2028)))))
