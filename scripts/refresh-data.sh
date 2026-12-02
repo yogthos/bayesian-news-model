@@ -29,7 +29,11 @@ case "$1" in
     # new daily files only (fetch-data.sh skips those on disk), then bins and the monthly table
     cp -a data/raw/slow/politics "$B/raw-slow/" 2>/dev/null || true
     test -e "$B/bins-gdelt.tsv" || cp -a data/bins/gdelt.tsv "$B/bins-gdelt.tsv"
-    scripts/fetch-data.sh gdelt 2>&1 | tail -3
+    # xargs exits non-zero when any listed file fails; what matters is that no recent day is missing
+    { scripts/fetch-data.sh gdelt 2>&1 || true; } | tail -3
+    python3 -I -c "import datetime as d, os, sys
+t = d.date.today(); m = [str(t - d.timedelta(k)) for k in range(2, 60) if not os.path.exists('data/raw/gdelt/%s.export.CSV.zip' % (t - d.timedelta(k)).strftime('%Y%m%d'))]
+sys.exit('missing GDELT days: ' + ' '.join(m)) if m else print('GDELT: no day missing in the last 60')"
     scripts/ingest.sh gdelt 3
     jolt -A:tools -M -m bnm.bins gdelt 2>&1 | grep -v WARNING | tail -3
     python3 -I scripts/politics-monthly.py gdelt
