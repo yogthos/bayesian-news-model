@@ -25,6 +25,7 @@ weeks reaches the quarter node a month later, and as a monthly average.
 | feed | what | cadence | licence |
 |---|---|---|---|
 | FRED daily | SP500, NASDAQCOM, DJIA, NIKKEI225, VIXCLS, DGS10, DGS2, T10Y3M, BAA10Y, DTWEXBGS, DCOILBRENTEU | each trading day, about one day's lag | open; SP500 history is 10 years under S&P's terms |
+| FRED: Nasdaq China, China A shares and Hong Kong (93 series) | headline, total and net return, size and sector indices; Golden Dragon; OECD China share prices (monthly) | each trading day, about one day's lag | Nasdaq's copyright on FRED; fetched unattended (data/raw/fetch-2026-12-02/market-daily/fred-china) |
 | Stooq end of day (skipped) | about 40 national equity indices | each trading day | chosen by the user on 2 December, then skipped the same day: its download link now answers scripts with a JavaScript proof-of-work browser check, and a feed that needs a hand download breaks principle 14 |
 
 Each feed gets a docs/FEEDS.md row and a refresh phase. Downloads follow
@@ -36,7 +37,7 @@ their start, FRED's back to 1950s where it has them) are a one-off
 download that needs the user's yes: name, source and size are listed
 first.
 
-So the layer starts on FRED's daily series: the US (S&P 500, Nasdaq, Dow) and Japan (Nikkei 225, from 1949), with VIX, rates, spreads, the dollar and oil. Other markets are added only when a source can be fetched in batch without a person (rule: a feed must refresh unattended). Long US daily history comes from Ken French's daily market returns (from 1926), already fetched.
+So the layer starts on FRED's daily series: the US (S&P 500, Nasdaq, Dow), Japan (Nikkei 225, from 1949), China and Hong Kong (Nasdaq's indices from 2001, A shares from 2018), with VIX, rates, spreads, the dollar and oil. Other markets are added only when a source can be fetched in batch without a person (rule: a feed must refresh unattended). Nasdaq's index family on FRED follows one naming scheme (NASDAQNQ<country><suffix>), so other countries can be probed the same way. Long US daily history comes from Ken French's daily market returns (from 1926), already fetched.
 
 ## Design
 
