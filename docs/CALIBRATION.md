@@ -5488,3 +5488,58 @@ Data fetched on 2 December miss December and January releases (FRED's December m
 **Refresh amendment 3 (2 December 2026, the user's yes, before the download).** GDELT is added to the refresh (docs/FEEDS.md gap 1): new daily files from data.gdeltproject.org (about 49, 300 MB) into data/raw/gdelt, then bnm.ingest (new files only), bnm.bins (the whole weekly file), scripts/politics-monthly.py, and normalize, derive and the hash report again (scripts/refresh-data.sh gdelt; data/bins/gdelt.tsv is backed up first). onsets-4, started before the yes, was stopped before it wrote rows and is rerun on the new series; nothing from it was read. December's two days enter as a share of the month's total, as October's two weeks did in the October fetch.
 
 **Refresh with GDELT: result (2 December 2026; data/runs/logs/refresh-2026-12-{gdelt,normalize-2,derive-2,hashes-2}.txt).** 48 new GDELT days (15 October to 1 December), all present and valid; the first pass stopped when an index entry failed to download (the fetch now checks for missing days instead), and normalize's first rerun lost derive and hashes because the script was edited while running (derive and hashes then ran from a frozen copy; normalize's output was complete). The politics table now ends at 2026-11 (weekly bins are dated by their midpoint, so no partial December). Same 9 inputs changed as before GDELT. One more event: a mechanical protest surge, France, October 2026 (politics/protest at 1.21 per 1000, over three times its 36-month mean), which October's two weeks in the October fetch did not reach. onsets-4 now runs on these series.
+
+## Three literature trials: L1 volatility paradox, L2 boom zones, L3 near misses (registered 2 December 2026, before any number)
+
+The user asked for all three after the review in docs/LIT-NEXT-STEPS.md ("Review, 2 December 2026"). They are development results (principle 13). No claim is made from them, and adopting any is the user's decision. They run after the refresh's runs, one at a time.
+
+**Shared frame.**
+- Rows: the year-scale country rows of t182-rel, the base of record (data/runs/t182-rel/<kind>/forecasts.tsv), with December origins.
+- Label: the base's year-scale window, as `bnm.ledger score --scale year` scores it.
+- Offset: the base's issued log odds.
+- Model: each candidate is a logit with that offset, plus an intercept, plus its input, against the offset plus an intercept alone. Inputs are standardized on training rows only; a missing input reads 0, with a missing indicator.
+- Scoring: bnm.dev-folds. Rolling origin over test years 1990-2022, a gap of at least the label window, episode-grouped. The gain is the mean log score per row, candidate against intercept, with a 90% interval from a year-block bootstrap (2,000 draws, seed 1).
+- Placebo: the input taken from the next country in ISO order in the same year. A pass needs the gain's lower end above 0, the coefficient in its stated sign, and the placebo's gain below the candidate's.
+- Also reported: the alert table at p ≥ 0.2 (catches, misses and the calm-year false-alarm rate), the naive-fold drop, and the last-20% holdout.
+- Inputs are read as published: monthly series at their slow-table known dates; the catalogues as the base reads them.
+
+**L1. The volatility paradox in equity returns** (Danielsson, Valenzuela & Zer 2018, as built there).
+- σ_y: the standard deviation of monthly real log returns from July y-1 to June y, times √12, with at least 10 months.
+  - Nominal: OECD markets/share_prices (data/slow).
+  - Deflator: monthly CPI, BIS WS_LONG_CPI as in the slow table, with FRED CPIAUCSL for the US.
+  - Returns winsorized at the 0.5% and 99.5% points of each country's returns to date (theirs used the full sample).
+- τ_y: an HP filter (λ 5,000) on σ through year y only, refit at every y, after at least 10 years of σ.
+- Inputs: x_low is the mean of min(σ - τ, 0) over the 5 years to y, the June before the origin. x_high is the mean of max(σ - τ, 0) over the 2 years to y.
+- Primary: banking crises, x_low, sign negative (calmer than trend, more risk).
+- Secondary, each reported:
+  - market crashes, x_low (-) and x_high (+), Holm over the two;
+  - currency crises, x_low, as a negative control (the paper finds nothing; a "pass" there argues for chance);
+  - banking with x_low entered beside the credit gap.
+- Coverage: countries with OECD share prices (47); every other row reads missing.
+
+**L2. Credit-and-price boom zones** (Greenwood, Hanson, Shleifer & Sørensen 2020/2022).
+- Business zone: the 3-year change in finance/corporate_credit_gdp (BIS, points) above the 80th percentile, and the 3-year real log change in share prices above the 66.7th.
+- Household zone: finance/household_credit_gdp and finance/real_house_prices (BIS) at the same cutoffs.
+- Cutoffs: pooled over every country-year known at the origin, from at least 20 years of data. No full-sample quantiles.
+- Inputs:
+  - Z_bus and Z_hh, 0/1;
+  - G, the share of countries with data that are in either zone, known at the origin. It is global and every country reads it.
+- Primary: banking crises, Z_bus, sign +.
+- Secondary, Holm over three: Z_hh (+), G (+), Z_bus × Z_hh (+).
+- G's placebo shifts it 10 years in time instead of across countries.
+- For comparison with the paper: crisis rates within 1, 2 and 3 years in each zone cell. These are descriptive only.
+- T3 (October 2026) tested a continuous credit gap × house-growth product and failed. L2 is a different construction, registered as new, and the overlap is disclosed.
+
+**L3. Near misses as training signal** (Romer & Romer 2017; BPEA 2019).
+- Rows: banking crises, restricted to the 30 countries of the BPEA 2019 measure, with origins whose label window ends by 2017:2.
+- Romer's peak distress inside a row's window:
+  - ≥ 7: crisis;
+  - 4-6: a near miss;
+  - 0-3: calm. 1-3 is the measure's "risk flagged" band, too weak to count; this is fixed now.
+- Inputs: a fixed set, the same for both models: finance/credit_gap, finance/dsr_private, the 3-year real house-price change, and L1's x_low.
+- Model A is the binary logit on the base's banking label with the offset. Model B is the same logit fitted on y* = max(label, 0.5 × near-miss), a fractional-label quasi-likelihood logit with the weight fixed at 0.5. Both are scored on the binary label only.
+- Primary: B against A, gain per row in the shared frame. Holm is not needed (one test).
+- Secondary: the same with the near miss defined live, a 20% real drawdown in share prices inside the window with no banking onset. Unlike Romer, which ends in 2017 with no forward feed, that definition is computable going forward (principle 14). A pass on Romer alone cannot enter production without a live proxy.
+- Disclosed: Romer's series was first public in 2017-10 and 2019. A development result reads it as a backcast, as the base does under `--backcast allow`.
+
+Each trial writes data/runs/lit-<L1|L2|L3>/ with its command, commit and result, and gets a TRIALS.md row. Results are recorded here as they fall, losses included.
