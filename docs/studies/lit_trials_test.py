@@ -162,5 +162,53 @@ class Drivers(unittest.TestCase):
         self.assertEqual(lt.l1_inputs(db)[("AAA", 2000)], xs[("AAA", 2000)])
 
 
+class Coef(unittest.TestCase):
+    def test_the_reported_coefficient_is_the_inputs_not_its_missing_flag(self):
+        rng = np.random.default_rng(2)
+        rows = []
+        for y in range(1970, 2001):
+            for i in range(60):
+                x = float(rng.normal())
+                p = 1 / (1 + np.exp(-(-2.0 + 1.0 * x)))
+                rows.append({"c": "C%02d" % i, "year": y, "o": -2.0, "y": float(rng.random() < p),
+                             "x": x if i % 3 else None})
+        res = lt.evaluate(rows, ["x"], test_years=range(1990, 2001))
+        b = lt.summary(res, "+")["coef_mean"]
+        self.assertAlmostEqual(b, 1.0, delta=0.25)
+
+
+class L2(unittest.TestCase):
+    def test_three_year_change_at_the_same_period(self):
+        ser = {(1997, 6): (10.0, "1997-09-30"), (2000, 6): (19.0, "2000-09-30"),
+               (2000, 9): (25.0, "2001-01-15")}  # September 2000 not known by December
+        self.assertAlmostEqual(lt.change3(ser, 2000), 9.0)
+        self.assertIsNone(lt.change3(ser, 1999))
+
+    def test_zones_use_cutoffs_from_years_before(self):
+        # 30 countries x 25 years of growth; country Z is far above in 2000 only
+        credit, price = {}, {}
+        for i in range(30):
+            c = "C%02d" % i
+            for y in range(1975, 2001):
+                credit[(c, y)] = float(i % 10)
+                price[(c, y)] = float((i * 7) % 10)
+        credit[("C05", 2000)] = 100.0
+        price[("C05", 2000)] = 100.0
+        z = lt.zones(credit, price, q_credit=0.8, q_price=2 / 3, min_years=20)
+        self.assertEqual(z[("C05", 2000)], 1)
+        self.assertNotIn(("C05", 1980), z)  # fewer than 20 years known
+        self.assertEqual(z[("C01", 2000)], 0)
+
+    def test_global_share(self):
+        z = {("A", 2000): 1, ("B", 2000): 0, ("C", 2000): 0, ("D", 2000): 1}
+        zz = {("A", 2000): 0, ("B", 2000): 1}
+        g = lt.global_share([z, zz])
+        self.assertAlmostEqual(g[2000], 3 / 4)
+
+    def test_time_shift_placebo(self):
+        g = {1990: 0.1, 2000: 0.5}
+        self.assertEqual(lt.shift(g, 10), {2000: 0.1, 2010: 0.5})
+
+
 if __name__ == "__main__":
     unittest.main()

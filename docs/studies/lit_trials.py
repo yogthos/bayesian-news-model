@@ -200,18 +200,20 @@ def logloss(p, y):
     return -(y * math.log(p) + (1 - y) * math.log(1 - p))
 
 
-def design(rows, inputs, train):
+def design(rows, inputs, train, with_names=False):
     """X for `rows`: intercept, each input standardized on the training
     rows' known values (missing reads 0) with a missing indicator when any
     row lacks it."""
-    cols = [np.ones(len(rows))]
+    cols, names = [np.ones(len(rows))], ["1"]
     for name in inputs:
         tv = [r[name] for r in train if r.get(name) is not None]
         mu, sd = (float(np.mean(tv)), float(np.std(tv)) or 1.0) if tv else (0.0, 1.0)
         cols.append(np.array([(r[name] - mu) / sd if r.get(name) is not None else 0.0 for r in rows]))
+        names.append(name)
         if any(r.get(name) is None for r in train):
             cols.append(np.array([0.0 if r.get(name) is not None else 1.0 for r in rows]))
-    return np.column_stack(cols)
+            names.append(name + "?")
+    return (np.column_stack(cols), names) if with_names else np.column_stack(cols)
 
 
 def evaluate(rows, inputs, base_inputs=(), test_years=range(1990, 2021), gap=4, label="y", alert=0.2):
@@ -227,9 +229,10 @@ def evaluate(rows, inputs, base_inputs=(), test_years=range(1990, 2021), gap=4, 
         otr = np.array([r["o"] for r in tr])
         ote = np.array([r["o"] for r in te])
         Xr, Xr_te = design(tr, list(base_inputs), tr), design(te, list(base_inputs), tr)
-        Xc, Xc_te = design(tr, list(base_inputs) + list(inputs), tr), design(te, list(base_inputs) + list(inputs), tr)
+        Xc, names = design(tr, list(base_inputs) + list(inputs), tr, with_names=True)
+        Xc_te = design(te, list(base_inputs) + list(inputs), tr)
         br, bc = fit_logit(Xr, ytr, otr), fit_logit(Xc, ytr, otr)
-        coefs.append(bc)
+        coefs.append(bc[names.index(inputs[-1])])
         pr = 1 / (1 + np.exp(-(ote + Xr_te @ br)))
         pc = 1 / (1 + np.exp(-(ote + Xc_te @ bc)))
         for r, a, b in zip(te, pr, pc):
@@ -305,8 +308,7 @@ def holm(ps):
 
 def summary(res, sign):
     g = res["gain"]
-    cs = np.array(res["coefs"])
-    b = float(np.mean(cs[:, -1])) if len(cs) else float("nan")
+    b = float(np.mean(res["coefs"])) if res["coefs"] else float("nan")
     return {"gain": g, "coef_mean": b, "sign_ok": (b < 0) if sign == "-" else (b > 0),
             "alerts": res["alerts"]}
 
@@ -336,8 +338,145 @@ def run_l1(run="t182-rel"):
     return out
 
 
+# --- L2: boom zones ---------------------------------------------------------------------
+
+def _latest(series, y):
+    ks = known_by(series, y)
+    if not ks:
+        return None, None
+    k = max(ks)
+    if (k[0] if isinstance(k, tuple) else k) < y - 1:
+        return None, None
+    return k, ks
+
+
+def change3(series, y, log=False):
+    """The change over three years to the latest period known by December
+    of y, at the same period three years before (points; log if `log`)."""
+    k, ks = _latest(series, y)
+    if k is None:
+        return None
+    k0 = (k[0] - 3,) + tuple(k[1:]) if isinstance(k, tuple) else k - 3
+    if k0 not in ks:
+        return None
+    a, b = ks[k], ks[k0]
+    if log:
+        return math.log(a / b) if a > 0 and b > 0 else None
+    return a - b
+
+
+def real_change3(prices, infl, y):
+    """Three-year real log change in a monthly price: nominal log change
+    less the three year-on-year inflation rates ending at that month."""
+    k, ks = _latest(prices, y)
+    if k is None:
+        return None
+    k0 = (k[0] - 3, k[1])
+    if k0 not in ks or ks[k] <= 0 or ks[k0] <= 0:
+        return None
+    iv = known_by(infl, y)
+    rates = [iv.get((k[0] - j, k[1])) for j in range(3)]
+    if any(r is None for r in rates):
+        return None
+    return math.log(ks[k] / ks[k0]) - sum(math.log(1 + r / 100.0) for r in rates)
+
+
+def zones(credit, price, q_credit=0.8, q_price=2 / 3, min_years=20):
+    """{(c, y) 0/1}: both changes above the pooled quantiles of every
+    country's values in the years before y, once those span min_years."""
+    years = sorted({y for _, y in credit} | {y for _, y in price})
+    out = {}
+    for y in years:
+        hc = [v for (c, z), v in credit.items() if z < y and v is not None]
+        hp = [v for (c, z), v in price.items() if z < y and v is not None]
+        span = len({z for (c, z) in credit if z < y})
+        if span < min_years:
+            continue
+        cc, cp = cutoff(hc, q_credit), cutoff(hp, q_price)
+        if cc is None or cp is None:
+            continue
+        for (c, z), v in credit.items():
+            if z == y and v is not None and price.get((c, y)) is not None:
+                out[(c, y)] = 1 if (v > cc and price[(c, y)] > cp) else 0
+    return out
+
+
+def global_share(zone_maps):
+    """{year share of countries with any zone value that are in a zone}."""
+    by = defaultdict(dict)
+    for z in zone_maps:
+        for (c, y), v in z.items():
+            by[y][c] = max(by[y].get(c, 0), v)
+    return {y: sum(cs.values()) / len(cs) for y, cs in by.items() if cs}
+
+
+def shift(g, n):
+    return {y + n: v for y, v in g.items()}
+
+
+def l2_inputs(db, years=range(1960, 2021)):
+    sp, inf = db["markets/share_prices"], db["economy/inflation_monthly"]
+    bus_c, bus_p, hh_c, hh_p = {}, {}, {}, {}
+    for c in set(db["finance/corporate_credit_gdp"]) | set(sp):
+        for y in years:
+            bus_c[(c, y)] = change3(db["finance/corporate_credit_gdp"].get(c, {}), y)
+            bus_p[(c, y)] = real_change3(sp.get(c, {}), inf.get(c, {}), y)
+    for c in set(db["finance/household_credit_gdp"]):
+        for y in years:
+            hh_c[(c, y)] = change3(db["finance/household_credit_gdp"].get(c, {}), y)
+            hh_p[(c, y)] = change3(db["finance/real_house_prices"].get(c, {}), y, log=True)
+    zb = zones({k: v for k, v in bus_c.items() if v is not None}, bus_p)
+    zh = zones({k: v for k, v in hh_c.items() if v is not None}, hh_p)
+    return zb, zh, global_share([zb, zh])
+
+
+def run_l2(run="t182-rel"):
+    db = read_series(["markets/share_prices", "economy/inflation_monthly", "finance/corporate_credit_gdp",
+                      "finance/household_credit_gdp", "finance/real_house_prices"])
+    zb, zh, g = l2_inputs(db)
+    rows = read_rows(run, "banking_crisis")
+    for r in rows:
+        k = (r["c"], r["year"])
+        r["zb"], r["zh"] = zb.get(k), zh.get(k)
+        r["zz"] = (r["zb"] * r["zh"]) if r["zb"] is not None and r["zh"] is not None else None
+        r["g"] = g.get(r["year"])
+    out = {"zone_rows": {"bus": len(zb), "hh": len(zh), "bus_on": sum(zb.values()), "hh_on": sum(zh.values())}}
+
+    def one(key, base=(), place=None):
+        cand = summary(evaluate([dict(r) for r in rows], [key], base), "+")
+        if place == "country":
+            xs = {(r["c"], r["year"]): {key: r[key]} for r in rows if r[key] is not None}
+            plac = summary(evaluate(attach([dict(r) for r in rows], xs, key, key, place=True), [key], base), "+")
+        else:
+            gs = shift(g, 10)
+            pr = [dict(r, g=gs.get(r["year"])) for r in rows]
+            plac = summary(evaluate(pr, [key], base), "+")
+        cand["placebo"] = plac["gain"]
+        cand["pass"] = bool(cand["gain"] and cand["gain"]["lo"] > 0 and cand["sign_ok"]
+                            and plac["gain"]["mean"] < cand["gain"]["mean"])
+        return cand
+
+    out["primary Z_bus"] = one("zb", place="country")
+    sec = {"Z_hh": one("zh", place="country"), "G": one("g", place="time"),
+           "Z_bus x Z_hh": one("zz", base=("zb", "zh"), place="country")}
+    adj = holm([v["gain"]["p"] for v in sec.values()])
+    for (k, v), a in zip(sec.items(), adj):
+        v["holm_p"] = a
+        out[k] = v
+    cells = defaultdict(lambda: [0, 0])
+    for r in rows:
+        if r["zb"] is not None:
+            cells["bus %d" % r["zb"]][0] += r["y"]
+            cells["bus %d" % r["zb"]][1] += 1
+        if r["zh"] is not None:
+            cells["hh %d" % r["zh"]][0] += r["y"]
+            cells["hh %d" % r["zh"]][1] += 1
+    out["onset rate in the base window by zone (descriptive)"] = {k: (a / n if n else None, n) for k, (a, n) in cells.items()}
+    return out
+
+
 if __name__ == "__main__":
     trial = sys.argv[1] if len(sys.argv) > 1 else "L1"
     run = sys.argv[sys.argv.index("--run") + 1] if "--run" in sys.argv else "t182-rel"
-    res = {"L1": run_l1}[trial](run)
+    res = {"L1": run_l1, "L2": run_l2}[trial](run)
     print(json.dumps(res, indent=1, default=float))
