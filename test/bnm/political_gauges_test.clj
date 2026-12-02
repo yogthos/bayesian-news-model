@@ -168,3 +168,19 @@
     (is (< (Math/abs (- (rel 2004) (Math/log 2.0))) 1e-12) "CCC is twice the median in 1990 dollars")
     (is (< (Math/abs (- (rel 2018) (Math/log 2.0))) 1e-12) "and in 2011 dollars")
     (is (< (Math/abs (- (rel 2003) (Math/log 2.0))) 1e-12) "and in the file, before the editions")))
+
+(deftest v-dem-before-v10-under-exclude-is-a-choice
+  ;; code review, 2 December 2026: AVAILABILITY.md reads the current file from
+  ;; its first public release (January 2016, masked by the lattice's
+  ;; first-public); the code read nothing before v10. Registered t187/t188.
+  (let [mi (fn [y mo] (+ (* 12 y) (dec mo)))
+        ed (bnm.known/vintages [{:vintage "v10" :published (mi 2020 3) :rows {"AAA" {2015 0.3 2018 0.4}}}])
+        mad (bnm.known/vintages [{:vintage "2020" :published (mi 2020 11) :rows {"AAA" {2017 5.0}}}])
+        ix (zipmap pg/year-names (range))
+        row (fn [o] (pg/year-row {"vdem_polyarchy" {"AAA" {2017 0.9 2018 0.9}} "mad_gdppc" {"AAA" {2017 9.0}}}
+                                 (fn [_ _ _] nil) "AAA" 2018
+                                 (merge {:vintages {"vdem_polyarchy" ed "mad_gdppc" mad} :origin-year 2019 :backcast :exclude} o)))]
+    (is (nil? (nth (row {}) (ix :polyarchy))) "default: nothing before v10")
+    (is (nil? (nth (row {:vdem-before-v10 :nothing}) (ix :polyarchy))))
+    (is (= 0.9 (nth (row {:vdem-before-v10 :file}) (ix :polyarchy))) "file: the current file")
+    (is (nil? (nth (row {:vdem-before-v10 :file}) (ix :rel-gdppc))) "other sources unchanged")))

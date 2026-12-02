@@ -260,9 +260,11 @@
   published for the country; with `vintages`, their editions."
   ([t] (year-row-opts t nil))
   ([t vintages] (year-row-opts t vintages :allow))
-  ([t vintages backcast]
+  ([t vintages backcast] (year-row-opts t vintages backcast nil))
+  ([t vintages backcast vdem-before-v10]
    (cond-> {:releases @pg/file-releases :origin-year (ended t) :backcast backcast}
-     vintages (assoc :vintages vintages))))
+     vintages (assoc :vintages vintages)
+     vdem-before-v10 (assoc :vdem-before-v10 vdem-before-v10))))
 
 (def leading-sets
   "--leading (bnm-56c.36, docs/LEADING.md \"Priors\"): per kind, the leading
@@ -336,7 +338,7 @@
 
 (defn spec
   [{:keys [kind db cats annual wdi units end known start gauge-std year-delay
-           leading leading-priors lead-std lead-delay vintages backcast]}]
+           leading leading-priors lead-std lead-delay vintages backcast vdem-before-v10]}]
   (let [cat (cats kind)
         scales (scales-for kind (or (pg/long-from kind) (first-year cat)))
         ;; four other political kinds' recent onsets (the :others group)
@@ -357,7 +359,7 @@
         hist (fn [u t] (or (#'lb/history cat u t) [nil nil nil]))
         ;; --backcast exclude (bnm-7yg.8.3.6): sources not yet public read as nothing
         fp (when (= :exclude backcast) (kn/read-first-public))
-        row (memoize (fn [u t] (cond->> (pg/year-row annual wdi u (year-row-year t year-delay) (year-row-opts t vintages backcast))
+        row (memoize (fn [u t] (cond->> (pg/year-row annual wdi u (year-row-year t year-delay) (year-row-opts t vintages backcast vdem-before-v10))
                                  fp (kn/mask-backcast pg/year-names pg/year-sources fp t))))
         year-raw (fn [u t]
                    (when (in-system u t)
@@ -482,7 +484,7 @@
   ([kind end known-run] (build kind end known-run nil nil))
   ([kind end known-run cats start] (build kind end known-run cats start {}))
   ([kind end known-run cats start {:keys [gauge-std year-delay leading leading-priors
-                                         lead-std lead-delay backcast]}]
+                                         lead-std lead-delay backcast vdem-before-v10]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         db (nm/load-series "data/slow/series.tsv" variables
                            (cond-> {} (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
@@ -490,7 +492,7 @@
         annual (merge (pg/read-annual) (lb/read-annual) (pg/read-annual "data/derived/fiscal.csv"))
         units (set (filter #(first (geo/parents %)) (keys (get-in cats [kind :onsets]))))]
     (spec {:kind kind :db db :cats cats :units units :end end :start start :gauge-std gauge-std
-           :year-delay year-delay :backcast backcast
+           :year-delay year-delay :backcast backcast :vdem-before-v10 vdem-before-v10
            :leading leading :leading-priors leading-priors :lead-std lead-std
            :lead-delay lead-delay
            :annual annual
