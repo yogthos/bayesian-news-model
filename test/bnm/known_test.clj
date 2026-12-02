@@ -56,10 +56,25 @@
 
 (deftest the-release-table-reads-coverage-and-holding
   (let [rs (kn/read-releases)]
-    (is (false? (:held (last (rs "nmc")))) "NMC 7.0 is listed, not held")
-    (is (every? :held (butlast (rs "nmc"))))
+    (is (every? :held (rs "nmc")) "NMC 7.0 is held (data/raw/vintages/cow-nmc/7.0)")
     (is (every? (comp nil? :units) (rs "maddison")) "a blank units column: every unit")
-    (is (= 2016 (kn/published rs "nmc" "USA" (m 2027 1))))))
+    (is (= 2022 (kn/published rs "nmc" "USA" (m 2027 1))))))
+
+(deftest an-edition-newer-than-the-file-on-disk-is-kept
+  ;; review 2 December 2026: NMC 7.0 (2026) was dropped as newer than 6.0
+  (let [st (kn/with-current [{:vintage "4.0" :published (m 2010 6) :rows {"A" {2007 1.0}}}
+                             {:vintage "6.0 copy" :published (m 2021 7) :rows {"A" {2016 9.0}}}
+                             {:vintage "7.0" :published (m 2026 6) :rows {"A" {2022 3.0}}}]
+                            (m 2021 7) {"A" {2016 2.0}})]
+    (is (= ["4.0" "on disk" "7.0"] (map :vintage st)) "the same month's edition is the file")
+    (is (= "on disk" (:vintage (kn/as-of st "A" (m 2025 1)))))
+    (is (= "7.0" (:vintage (kn/as-of st "A" (m 2026 6)))))))
+
+(deftest a-file-reads-no-release-after-its-own
+  (let [rs (kn/through-release rels "mad" "1995")]
+    (is (= 1992 (kn/published rs "mad" "USA" (m 2027 1))))
+    (is (= [true true false] (map #(not (false? (:held %))) (rs "mad"))))
+    (is (= (rels "pwt") (rs "pwt")))))
 
 (deftest a-backcast-column-reads-nothing-before-its-source-was-public
   (let [fp {"vdem" (m 2016 1) "wid" (m 2017 1)}

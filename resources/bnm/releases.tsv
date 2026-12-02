@@ -12,7 +12,7 @@ nmc	3.0	2005-05	2001		update concluded May 2005 (NMC v5.0 documentation)
 nmc	4.0	2010-06	2007		update concluded June 2010 (NMC v5.0 documentation)				cow-nmc/4.0	
 nmc	5.0	2017-02	2012		correlatesofwar.org news, 10 February 2017				cow-nmc/5.0	
 nmc	6.0	2021-07	2016		correlatesofwar.org news, 22 July 2021					
-nmc	7.0	2026-06	2022		correlatesofwar.org news, 3 June 2026 (not in data/raw, which holds 6.0)			n	cow-nmc/7.0	
+nmc	7.0	2026-06	2022		correlatesofwar.org news, 3 June 2026; held as an edition (data/raw/vintages/cow-nmc/7.0), the file on disk is 6.0				cow-nmc/7.0	
 pwt	5 (Mark 5)	1991-05	1988		Summers and Heston, QJE May 1991; month approximate					
 pwt	5.6	1995-01	1992		month approximate				pwt/5.6	
 pwt	6.1	2002-10	2000		devec.subwiki.org list of PWT versions				pwt/6.1	

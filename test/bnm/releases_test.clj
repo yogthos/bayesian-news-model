@@ -44,14 +44,14 @@
     (is (= 2010 (rel/read-year rs "maddison" dec2014 2012)) "otherwise as before")
     (is (= (rel/published (rel/read-releases) "pwt" dec2014) (rel/published rs "pwt" dec2014)))))
 
-(deftest a-release-listed-but-not-held-is-not-read
-  ;; bnm-7yg.8.3.6: NMC 7.0 (June 2026, through 2022) is not on disk; its
-  ;; file ends in 2016, so reading 2022 read nothing at live origins
+(deftest nmc-7-is-held-and-read
+  ;; review 2 December 2026: NMC 7.0 (June 2026, through 2022) is held as an
+  ;; edition (data/raw/vintages/cow-nmc/7.0)
   (let [rs (rel/read-releases)
         t (+ (* 12 2027) 0)]
-    (is (= 2016 (rel/published rs "nmc" t)))
-    (is (= 2016 (rel/read-year rs "nmc" t 2025)))
-    (is (nil? (rel/first-release rs "nmc" 2020)))))
+    (is (= 2022 (rel/published rs "nmc" t)))
+    (is (= 2016 (rel/published rs "nmc" (+ 4 (* 12 2026)))) "May 2026: 6.0")
+    (is (= (+ 5 (* 12 2026)) (rel/first-release rs "nmc" 2020)))))
 
 (defn- tsv-rows [f]
   (let [[h & ls] (str/split-lines (slurp f)) ks (str/split h #"\t")]
@@ -74,6 +74,8 @@
                 :let [v (r "vintage")] :when (seq v)
                 :let [m (man v)]]
           (is (some? m) (str v " is in the manifest"))
+          (when (.exists (java.io.File. (str dir "/" v)))
+            (is (not= "n" (str/trim (r "held"))) (str v " is on disk, so held")))
           (when m
             (is (= (r "published") (str/replace (m "published") "~" "")) (str v ": one month for one edition"))
             ;; only the columns the extracts carry can be checked

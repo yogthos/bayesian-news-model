@@ -110,9 +110,10 @@
                (when (pos? n)
                  (if (odd? n) (nth xs (quot n 2)) (/ (+ (nth xs (dec (quot n 2))) (nth xs (quot n 2))) 2.0)))))))
 
-(def ^:private release-table
-  "bnm.known/read-releases, read once."
-  (delay (kn/read-releases)))
+(def file-releases
+  "bnm.known/read-releases as the annual file (NMC 6.0) reads it, read once:
+  NMC 7.0 is held as an edition only (`year-row`'s :vintages)."
+  (delay (kn/through-release (kn/read-releases) "nmc" "6.0")))
 
 (defn year-row
   "The year gauges for a country in data year `y`, in year-names' order (nil
@@ -135,7 +136,7 @@
   year (:rel-gdppc), since editions change base year."
   ([annual wdi iso y] (year-row annual wdi iso y {}))
   ([annual wdi iso y {:keys [releases origin-year vintages backcast]}]
-  (let [releases (or releases @release-table)
+  (let [releases (or releases @file-releases)
         p (dec y)
         origin (+ 11 (* 12 (or origin-year (inc y))))
         ;; a variable with editions held by the origin is read from the newest

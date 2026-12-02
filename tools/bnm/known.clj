@@ -193,16 +193,26 @@
         (vec (sort (concat (for [[m k] (known u) :when (<= (long k) t)] m)
                            (for [[m from gone] (extras u) :when (and (<= (long from) t) (or (nil? gone) (< t (long gone))))] m))))))))
 
+(declare release-month)
+
 (def vintage-dir "data/raw/vintages")
 
 (defn with-current
-  "`store` (a source's older editions, `read-vintages`) with the edition on
-  disk, `rows` ({unit {period value}}) published in month `published`,
-  as its newest; nil when there are no older editions to read."
+  "`store` (a source's editions, `read-vintages`) with the edition on disk,
+  `rows` ({unit {period value}}) published in month `published`, in place
+  of any stored edition of the same month; editions published later are
+  kept (NMC 7.0 after the 6.0 file). nil when there are no other editions."
   [store published rows]
   (when (seq store)
-    (vintages (conj (vec (remove #(>= (long (:published %)) (long published)) store))
+    (vintages (conj (vec (remove #(= (long (:published %)) (long published)) store))
                     {:vintage "on disk" :published published :rows rows}))))
+
+(defn through-release
+  "The release table `rels` as a file of `source`'s release `release`
+  reads it: that source's later releases are not held in the file."
+  [rels source release]
+  (let [t (release-month rels source release)]
+    (update rels source (partial mapv #(cond-> % (> (long (:published %)) (long t)) (assoc :held false))))))
 
 (defn held-by?
   "Whether `store` holds an edition published by month t (for any unit)."

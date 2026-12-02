@@ -169,3 +169,23 @@
       (doseq [k ["mad_gdppc" "mad_pop" "nmc_tpop" "nmc_milper" "vdem_polyarchy" "vdem_caassemb"]]
         (is (seq (pv k)) k))
       (is (= "on disk" (:vintage (last (pv "vdem_polyarchy"))))))))
+
+(deftest nmc-7-is-read-after-june-2026
+  ;; review 2 December 2026: NMC 7.0 (June 2026, through 2022) was on disk
+  ;; but with-current dropped it as newer than the 6.0 file
+  (if-not (and (.exists (java.io.File. "data/raw/vintages/cow-nmc/7.0")) (.exists (java.io.File. "data/derived/political-annual.csv")))
+    (println "skipped: no NMC 7.0 or political-annual.csv")
+    (let [pv (lp/political-vintages (bnm.political-gauges/read-annual))
+          t (+ 0 (* 12 2027))]
+      (doseq [k ["nmc_tpop" "nmc_upop" "nmc_milex" "nmc_milper"]
+              :let [a (bnm.known/as-of (pv k) "USA" t)]]
+        (is (= "7.0" (:vintage a)) k)
+        (is (= 2022 (apply max (keys (:series a)))) k))
+      (is (= "on disk" (:vintage (bnm.known/as-of (pv "nmc_tpop") "USA" (+ 11 (* 12 2025))))) "6.0 before June 2026"))))
+
+(deftest the-file-path-reads-nmc-no-later-than-its-file
+  ;; without editions, NMC is read from the 6.0 file through the release
+  ;; table, which must not promise 7.0's years the file does not hold
+  (let [rs (:releases (lp/year-row-opts (* 12 2027)))]
+    (is (= 2016 (bnm.known/published rs "nmc" "USA" (* 12 2027))))
+    (is (= 2025 (bnm.known/published rs "vdem" "USA" (* 12 2027))) "other sources as listed")))

@@ -261,7 +261,7 @@
   ([t] (year-row-opts t nil))
   ([t vintages] (year-row-opts t vintages :allow))
   ([t vintages backcast]
-   (cond-> {:releases @release-table :origin-year (ended t) :backcast backcast}
+   (cond-> {:releases @pg/file-releases :origin-year (ended t) :backcast backcast}
      vintages (assoc :vintages vintages))))
 
 (def leading-sets
