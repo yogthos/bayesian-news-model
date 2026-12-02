@@ -173,7 +173,7 @@ fetch_openalex() {
 
 # --- catalogues for the onset evaluation -----------------------------------------------------
 fetch_ucdp() {
-  get "https://ucdp.uu.se/downloads/ucdpprio/ucdp-prio-acd-251-csv.zip" "$RAW/ucdp/acd.zip"
+  get "https://ucdp.uu.se/downloads/ucdpprio/ucdp-prio-acd-261-csv.zip" "$RAW/ucdp/acd.zip"
   # Gleditsch-Ward state codes, for UCDP's locations
   get "http://ksgleditsch.com/data/iisystem.dat" "$RAW/ucdp/iisystem.dat"
 }
