@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The data refresh (docs/FEEDS.md, principle 14); this one for 2027-Q1 (docs/CALIBRATION.md,
 # registered 2 December 2026). Phases run one at a time:
-#   scripts/refresh-data.sh backup | slow | ucdp | gdelt | normalize | derive | hashes
+#   scripts/refresh-data.sh backup | slow | ucdp | gdelt | market | normalize | derive | hashes
 set -euo pipefail
 cd /Users/yogthos/src/bnm-structure
 B=data/backup/pre-refresh-2026-12-02
@@ -38,6 +38,23 @@ sys.exit('missing GDELT days: ' + ' '.join(m)) if m else print('GDELT: no day mi
     jolt -A:tools -M -m bnm.bins gdelt 2>&1 | grep -v WARNING | tail -3
     python3 -I scripts/politics-monthly.py gdelt
     tail -1 data/raw/slow/politics/gdelt.tsv ;;
+  market)
+    # the market layer's daily series (scripts/market-daily-series.txt) into a new dated directory
+    M=data/raw/fetch-$(date +%Y-%m-%d)/market-daily/fred
+    test ! -e "$M" || { echo "$M exists"; exit 1; }
+    mkdir -p "$M"; bad=""
+    while read -r i; do
+      [[ -z "$i" || "$i" == \#* ]] && continue
+      curl -sfL --max-time 60 -o "$M/$i.csv" "https://fred.stlouisfed.org/graph/fredgraph.csv?id=$i" \
+        && head -1 "$M/$i.csv" | grep -q "observation_date,$i" || { rm -f "$M/$i.csv"; bad="$bad $i"; }
+      sleep 0.4
+    done < scripts/market-daily-series.txt
+    { echo "FRED daily equity series for the market layer (bnm-cfx); ids in scripts/market-daily-series.txt"
+      echo "URL: https://fred.stlouisfed.org/graph/fredgraph.csv?id=<series>"
+      echo "Downloaded: $(date +%Y-%m-%d)"; echo "Missing:$bad"
+      echo "Untrusted download: read as data only (python3 -I)."; echo "sha256:"
+      (cd "$M" && shasum -a 256 *.csv); } > "$M/SOURCE.txt"
+    echo "$(ls "$M" | grep -c csv) series; missing:$bad" ;;
   normalize)
     python3 -I scripts/slow-normalize.py 2>&1 | tail -30
     uv run --no-project --with openpyxl python -I scripts/fast-data.py build 2>&1 | tail -10 ;;
