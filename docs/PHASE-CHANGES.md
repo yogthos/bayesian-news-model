@@ -3137,6 +3137,8 @@ unchanged by the fix), but the lattice tests' fixture did, and one test
 asserted a feedback gain that came from the shift; the input width is
 now checked against the layout.
 
+**Correction, 2 December 2026.** "No open successor is on disk" (above) is wrong: data/raw/slow/romer/BPEA2019/Romer-Romer_data.xlsx (sheet "Measure of Financial Distress", Romer & Romer, BPEA 2019, fetched 21 October 2026) runs to 2017:2 and adds the Czech Republic, Hungary, Korea, Mexico, Poland and the Slovak Republic. scripts/lattice-data.py reads only the AER 2017 sheet (to 2012). The extension still ends in 2017, so the group stays dead for origins after 2018; using it changes the base and needs a registered trial (bead below). Found reviewing Romer & Romer for docs/LIT-NEXT-STEPS.md.
+
 Smoke after the fix: food price shocks to 2008 and banking to 2025 pass,
 their dead groups reported as dropped out with no weight.
 
