@@ -210,5 +210,45 @@ class L2(unittest.TestCase):
         self.assertEqual(lt.shift(g, 10), {2000: 0.1, 2010: 0.5})
 
 
+class L3(unittest.TestCase):
+    def test_peak_in_the_window_and_near_miss_bands(self):
+        d = {("FRA", "1995:1"): 2, ("FRA", "1996:2"): 5, ("FRA", "1997:1"): 6, ("FRA", "1998:1"): 9}
+        self.assertEqual(lt.window_peak(d, "FRA", 1994), 5)   # years 1995-1996
+        self.assertEqual(lt.window_peak(d, "FRA", 1995), 6)   # 1996-1997
+        self.assertEqual(lt.window_peak(d, "FRA", 1996), 9)   # 1997-1998
+        self.assertIsNone(lt.window_peak(d, "DEU", 1996))
+        self.assertEqual(lt.near_miss(5), 1)
+        self.assertEqual(lt.near_miss(3), 0)
+        self.assertEqual(lt.near_miss(7), 0)
+
+    def test_fractional_target(self):
+        self.assertEqual(lt.soft_label(1.0, 1), 1.0)
+        self.assertEqual(lt.soft_label(0.0, 1), 0.5)
+        self.assertEqual(lt.soft_label(0.0, 0), 0.0)
+
+    def test_live_near_miss_is_a_20pct_real_fall_without_onset(self):
+        p = {(1999, m): 100.0 for m in range(1, 13)}
+        p.update({(2000, m): 100.0 for m in range(1, 13)})
+        p.update({(2001, m): 100.0 for m in range(1, 13)})
+        p[(2001, 5)] = 75.0
+        infl = {k: 0.0 for k in p}
+        self.assertEqual(lt.drawdown_in_window(p, infl, 1999), 1)  # window 2000-2001
+        self.assertEqual(lt.drawdown_in_window(p, infl, 2001), 0)  # no data for 2002-2003
+        p[(2001, 5)] = 85.0
+        self.assertEqual(lt.drawdown_in_window(p, infl, 1999), 0)
+
+    def test_compare_scores_both_on_the_binary_label(self):
+        rng = np.random.default_rng(3)
+        rows = []
+        for y in range(1970, 2001):
+            for i in range(40):
+                x = float(rng.normal())
+                rows.append({"c": "C%02d" % i, "year": y, "o": -2.5, "x": x,
+                             "y": float(rng.random() < 1 / (1 + np.exp(2.5 - x))), "nm": int(rng.random() < 0.1)})
+        res = lt.compare_soft(rows, ["x"], test_years=range(1990, 2001))
+        self.assertIn("mean", res["gain"])
+        self.assertGreater(res["gain"]["rows"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -475,8 +475,129 @@ def run_l2(run="t182-rel"):
     return out
 
 
+# --- L3: near misses -------------------------------------------------------------------
+
+ROMER_ISO = {"Australia": "AUS", "Austria": "AUT", "Belgium": "BEL", "Canada": "CAN", "CzechRepublic": "CZE",
+             "Denmark": "DNK", "Finland": "FIN", "France": "FRA", "Germany": "DEU", "Greece": "GRC",
+             "Hungary": "HUN", "Iceland": "ISL", "Ireland": "IRL", "Italy": "ITA", "Japan": "JPN",
+             "Korea": "KOR", "Luxembourg": "LUX", "Mexico": "MEX", "Netherlands": "NLD", "NewZealand": "NZL",
+             "Norway": "NOR", "Poland": "POL", "Portugal": "PRT", "SlovakRepublic": "SVK", "Spain": "ESP",
+             "Sweden": "SWE", "Switzerland": "CHE", "Turkey": "TUR", "UnitedKingdom": "GBR", "UnitedStates": "USA"}
+
+
+def read_romer(path=None):
+    """{(iso3, 'YYYY:h') distress 0-15} from the BPEA 2019 workbook."""
+    import openpyxl
+    path = path or os.path.join(ROOT, "data", "raw", "slow", "romer", "BPEA2019", "Romer-Romer_data.xlsx")
+    ws = openpyxl.load_workbook(path, read_only=True, data_only=True)["Measure of Financial Distress"]
+    it = ws.iter_rows(values_only=True)
+    head = next(it)
+    out = {}
+    for row in it:
+        if not row[0]:
+            continue
+        for name, v in zip(head[1:], row[1:]):
+            if v is not None and name in ROMER_ISO:
+                out[(ROMER_ISO[name], str(row[0]))] = float(v)
+    return out
+
+
+def window_peak(d, c, t):
+    """The highest distress in the years t+1 and t+2 (the window (t, t+2])."""
+    vs = [d[(c, "%d:%d" % (y, h))] for y in (t + 1, t + 2) for h in (1, 2) if (c, "%d:%d" % (y, h)) in d]
+    return max(vs) if vs else None
+
+
+def near_miss(peak):
+    return 1 if peak is not None and 4 <= peak <= 6 else 0
+
+
+def soft_label(y, nm, w=0.5):
+    return max(y, w * nm)
+
+
+def drawdown_in_window(prices, infl, t, fall=0.2):
+    """1 when real share prices fall `fall` below their high of the 12
+    months before, at some month of the window (t, t+2]; 0 otherwise or
+    without the window's months."""
+    months = sorted(k for k in prices if k in infl and prices[k] > 0)
+    lev, acc = {}, 0.0
+    prev = None
+    for k in months:
+        if prev is not None:
+            acc += math.log(prices[k] / prices[prev]) - math.log(1 + infl[k] / 100.0) / 12.0
+        lev[k] = acc
+        prev = k
+    win = [(y, m) for y in (t + 1, t + 2) for m in range(1, 13)]
+    if any(k not in lev for k in win):
+        return 0
+    for (y, m) in win:
+        hist = []
+        for j in range(1, 13):
+            yy, mm = (y, m - j) if m - j >= 1 else (y - 1, m - j + 12)
+            if (yy, mm) in lev:
+                hist.append(lev[(yy, mm)])
+        if hist and 1 - math.exp(lev[(y, m)] - max(hist)) >= fall:
+            return 1
+    return 0
+
+
+def compare_soft(rows, inputs, test_years=range(1990, 2016), gap=4, w=0.5):
+    """Gain of model B (fitted on max(y, w x near miss)) over model A
+    (fitted on y), both with offset + intercept + inputs, scored on y."""
+    gains = defaultdict(list)
+    for ty in test_years:
+        tr, te = fold(rows, ty, gap)
+        if not te or len(tr) < 50 or sum(r["y"] for r in tr) < 3:
+            continue
+        X, Xte = design(tr, inputs, tr), design(te, inputs, tr)
+        o, ote = np.array([r["o"] for r in tr]), np.array([r["o"] for r in te])
+        ba = fit_logit(X, np.array([r["y"] for r in tr]), o)
+        bb = fit_logit(X, np.array([soft_label(r["y"], r["nm"], w) for r in tr]), o)
+        pa = 1 / (1 + np.exp(-(ote + Xte @ ba)))
+        pb = 1 / (1 + np.exp(-(ote + Xte @ bb)))
+        for r, a, b in zip(te, pa, pb):
+            gains[ty].append(logloss(a, r["y"]) - logloss(b, r["y"]))
+    return {"gain": block_interval(gains) if gains else {"mean": None, "rows": 0}}
+
+
+def run_l3(run="t182-rel"):
+    d = read_romer()
+    db = read_series(["markets/share_prices", "economy/inflation_monthly", "finance/credit_gap",
+                      "finance/dsr_private", "finance/real_house_prices"])
+    xs = l1_inputs(db)
+    sp, inf = db["markets/share_prices"], db["economy/inflation_monthly"]
+    rows = []
+    for r in read_rows(run, "banking_crisis"):
+        c, t = r["c"], r["year"]
+        if c not in ROMER_ISO.values() or t > 2015:
+            continue
+        pk = window_peak(d, c, t)
+        if pk is None:
+            continue
+        r = dict(r, peak=pk, nm=near_miss(pk) if r["y"] == 0 else 0,
+                 gap=last_known(db["finance/credit_gap"].get(c, {}), t),
+                 dsr=last_known(db["finance/dsr_private"].get(c, {}), t),
+                 house=change3(db["finance/real_house_prices"].get(c, {}), t, log=True),
+                 xlow=(xs.get((c, t)) or {}).get("x_low"))
+        prices = {k: v for k, (v, _) in sp.get(c, {}).items()}
+        infl = {k: v for k, (v, _) in inf.get(c, {}).items()}
+        r["nm_live"] = drawdown_in_window(prices, infl, t) if r["y"] == 0 else 0
+        rows.append(r)
+    inputs = ["gap", "dsr", "house", "xlow"]
+    out = {"rows": len(rows), "onsets": int(sum(r["y"] for r in rows)),
+           "near_misses_romer": sum(r["nm"] for r in rows), "near_misses_live": sum(r["nm_live"] for r in rows)}
+    prim = compare_soft(rows, inputs)
+    prim["pass"] = bool(prim["gain"].get("lo") is not None and prim["gain"]["lo"] > 0)
+    out["primary (Romer near misses)"] = prim
+    live = compare_soft([dict(r, nm=r["nm_live"]) for r in rows], inputs)
+    live["pass"] = bool(live["gain"].get("lo") is not None and live["gain"]["lo"] > 0)
+    out["secondary (live drawdown near misses)"] = live
+    return out
+
+
 if __name__ == "__main__":
     trial = sys.argv[1] if len(sys.argv) > 1 else "L1"
     run = sys.argv[sys.argv.index("--run") + 1] if "--run" in sys.argv else "t182-rel"
-    res = {"L1": run_l1, "L2": run_l2}[trial](run)
+    res = {"L1": run_l1, "L2": run_l2, "L3": run_l3}[trial](run)
     print(json.dumps(res, indent=1, default=float))
