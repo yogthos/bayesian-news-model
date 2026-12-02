@@ -973,9 +973,10 @@ To check by hand:
 
 (def base-code
   "The commit whose code the base of record runs on: t182-rel reproduces
-  byte for byte on every kind at 2fffe8b (30 November 2026). Issues run
+  byte for byte on every kind, reading the same 67 inputs, at bd8674e,
+  after the streamlining (30 November 2026; first at 2fffe8b). Issues run
   from a commit whose code, bnm.ledger itself aside, is that commit's."
-  "2fffe8b")
+  "bd8674e")
 
 (def ledger-path "The issuing tool: not the base's model code." "tools/bnm/ledger.clj")
 
