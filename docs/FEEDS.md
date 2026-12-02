@@ -43,7 +43,7 @@ time; publishers change them.
 | Markets (Ken French, CAPE, EBP, long FRED series) | monthly | `fetch-slow.sh market` | data/raw/slow/market | global-monthly | 2026-12-02 |
 | EM-DAT country profiles (HDX) | about monthly | `fetch-slow.sh events` | data/raw/slow/disasters | data/slow/events.tsv | 2026-10 |
 | GDELT events, binned | every 15 minutes | `refresh-data.sh gdelt` (fetch-data.sh, ingest.sh, bnm.bins, politics-monthly.py) | data/raw/slow/politics/gdelt.tsv | data/slow/* (6 politics series) | 2026-12-02 |
-| FRED daily equity indices (market layer, bnm-cfx): DJIA, NIKKEI225, Nasdaq China, China A shares, Hong Kong (93 series) | each trading day | dated directory (data/raw/fetch-<date>/market-daily) | data/raw/fetch-2026-12-02/market-daily | none yet (layer not built) | 2026-12-02 |
+| FRED daily equity indices (market layer, bnm-cfx): DJIA, NIKKEI225, Nasdaq China, China A shares, Hong Kong (93 series), Nasdaq country indices for 40 more countries (80 series) | each trading day | dated directory (data/raw/fetch-<date>/market-daily) | data/raw/fetch-2026-12-02/market-daily | none yet (layer not built) | 2026-12-02 |
 | World Bank Pink Sheet | monthly (first days of the month) | dated directory, see below | data/raw/fast-pinksheet | data/fast/series.tsv, global-monthly | 2026-12-02 (3 Nov edition) |
 | BIS US dollar exchange rates (WS_XRU) | weekly | dated directory | data/raw/fast-fx | data/fast/series.tsv | 2026-12-02 |
 | OECD 10-year yields via FRED (IRLTLT01, GS10) | monthly | dated directory | data/raw/fast-spreads | data/fast/series.tsv | 2026-12-02 |
