@@ -5543,3 +5543,10 @@ The user asked for all three after the review in docs/LIT-NEXT-STEPS.md ("Review
 - Disclosed: Romer's series was first public in 2017-10 and 2019. A development result reads it as a backcast, as the base does under `--backcast allow`.
 
 Each trial writes data/runs/lit-<L1|L2|L3>/ with its command, commit and result, and gets a TRIALS.md row. Results are recorded here as they fall, losses included.
+
+**Amendment to L1 (2 December 2026, building the tool, before any number).**
+- Deflator: the slow table holds BIS consumer prices only as year-on-year inflation, not as a monthly index. A month's real return is therefore the change in log share price less log(1 + π_yoy/100)/12. That spreads the year's inflation evenly over its months, so it barely moves a monthly standard deviation. The registration said a monthly CPI.
+- Warm-up: rows at exactly 0.5 are left out as the base's warm-up prior.
+- Missing data: a 5-year mean of the low part needs at least 3 of its 5 years, and the 2-year high part at least 1.
+
+Tool: docs/studies/lit_trials.py, with tests in docs/studies/lit_trials_test.py. It sits under docs/studies so that no code path the ledger pins changes.
