@@ -279,7 +279,7 @@
     (testing "the all-inputs model shrinks what is not core"
       (let [m (lt/model r :month :country :all)
             ix (:inputs m)
-            v (fn [i] (let [j (.indexOf ix i) kk (:k m)] (aget ^doubles (:c m) (+ (* j kk) j))))]
+            v (fn [i] (let [j (.indexOf ix i) kk (:k m)] (nth (:c m) (+ (* j kk) j))))]
         (is (< (v 2) 0.06) "a non-core input starts tight (one discounted period)")
         (is (> (v 1) 0.5) "the core input does not")))))
 
@@ -1150,7 +1150,7 @@
   (let [mdl (lt/model r :year :country :relations)
         k (:k mdl)
         i (dec k)]
-    (aget ^doubles (:c mdl) (+ (* i k) i))))
+    (nth (:c mdl) (+ (* i k) i))))
 
 (defn- weight-path
   "The mean absolute change, origin to origin, of the relations model's
@@ -1475,7 +1475,7 @@
   (let [mdl (lt/model r :year :country :exposure)
         k (:k mdl)
         i (dec k)]
-    (aget ^doubles (:c mdl) (+ (* i k) i))))
+    (nth (:c mdl) (+ (* i k) i))))
 
 (defn- corr [xs ys]
   (let [n (count xs) mx (/ (reduce + xs) n) my (/ (reduce + ys) n)]
@@ -1656,8 +1656,8 @@
   (let [w (world 5)
         late (fn [sp] (assoc sp :target (let [t0 (:target sp)] (fn [scale place origin] (when (>= origin 240) (t0 scale place origin))))))
         sp (late (assoc (spec w) :end 239))
-        diag (fn [r] (let [^doubles c (:c (lt/model r :month :country :all)) k (long (Math/round (Math/sqrt (alength c))))]
-                       (mapv #(aget c (+ (* % k) %)) (range k))))
+        diag (fn [r] (let [c (:c (lt/model r :month :country :all)) k (long (Math/round (Math/sqrt (count c))))]
+                       (mapv #(nth c (+ (* % k) %)) (range k))))
         before (diag (lt/run sp))
         fixed (diag (lt/run (assoc sp :discount-from :data)))]
     (is (> (second before) 10.0) (str "0.99^-240: " before))
@@ -1799,8 +1799,8 @@
   (let [w (world 5)
         late (fn [sp] (assoc sp :target (let [t0 (:target sp)] (fn [scale place origin] (when (>= origin 240) (t0 scale place origin))))))
         sp (late (assoc (spec w) :end 239 :discount-from :data :gauge-names {:month [:g] :year [:g]}))
-        diag (fn [mdl] (let [^doubles c (:c mdl) k (long (Math/round (Math/sqrt (alength c))))]
-                         (mapv #(aget c (+ (* % k) %)) (range k))))
+        diag (fn [mdl] (let [c (:c mdl) k (long (Math/round (Math/sqrt (count c))))]
+                         (mapv #(nth c (+ (* % k) %)) (range k))))
         r (lt/run (assoc sp :named-prior {:month {:g [0.5 0.0625]}}))]
     (doseq [g [:all :gauges]]
       (let [mdl (lt/model r :month :country g)]

@@ -133,10 +133,10 @@
       (update st :models
               update-vals
               (fn [mdl]
-                (let [^doubles mm (:m mdl)
-                      m' (double-array (:k mdl))]
-                  (dotimes [i (:k mdl)] (aset m' i (+ (double (target i)) (* phi (- (aget mm i) (double (target i)))))))
-                  (assoc mdl :m m')))))))
+                ;; augur's state is EDN: :m a vector of k numbers
+                (let [mm (:m mdl)]
+                  (assoc mdl :m (mapv (fn [i] (let [t (double (target i))] (+ t (* phi (- (double (nth mm i)) t)))))
+                                      (range (:k mdl))))))))))
 
 (defn- x-of [{:keys [centre]} L] [1.0 (- (double L) (double centre))])
 
