@@ -22,14 +22,22 @@
             [clojure.java.io :as io]
             [clojure.string :as str]))
 
+(defn- year-rows
+  "{[place origin] (f fields)} of `kind`'s December year country rows in run
+  `run` (fields: scale place origin p outcome) where (f fields) is not nil."
+  [run kind f]
+  (into {} (for [l (str/split-lines (slurp (str "data/runs/" run "/" kind "/forecasts.tsv")))
+                 :let [[s place o :as fields] (str/split l #"\t" -1)
+                       o (parse-long o)]
+                 :when (and (= "year" s) (= 3 (count place)) (= 11 (mod o 12)))
+                 :let [v (f fields)]
+                 :when (some? v)]
+             [[place o] v])))
+
 (defn outcomes
   "{[place origin] y} of `kind`'s resolved December year country rows in run `run`."
   [run kind]
-  (into {} (for [l (str/split-lines (slurp (str "data/runs/" run "/" kind "/forecasts.tsv")))
-                 :let [[s place o _ y] (str/split l #"\t" -1)
-                       o (parse-long o)]
-                 :when (and (= "year" s) (= 3 (count place)) (#{"true" "false"} y) (= 11 (mod o 12)))]
-             [[place o] (= "true" y)])))
+  (year-rows run kind (fn [[_ _ _ _ y]] (when (#{"true" "false"} y) (= "true" y)))))
 
 (defn- pairs
   "[wins pairs] within one origin's rows [[x y] ...]: each onset row against
@@ -380,11 +388,7 @@
 (defn forecasts
   "{[place origin] p} of `kind`'s December year country forecasts in run `run`."
   [run kind]
-  (into {} (for [l (str/split-lines (slurp (str "data/runs/" run "/" kind "/forecasts.tsv")))
-                 :let [[s place o p] (str/split l #"\t" -1)
-                       o (parse-long o)]
-                 :when (and (= "year" s) (= 3 (count place)) (= 11 (mod o 12)))]
-             [[place o] (parse-double p)])))
+  (year-rows run kind (fn [[_ _ _ p]] (parse-double p))))
 
 (defn quiet-main [run]
   (let [ys (outcomes run "growth_collapse")
