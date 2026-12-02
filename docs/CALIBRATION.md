@@ -5583,3 +5583,12 @@ A code review of PR #4 (bead bnm-c8i) found three faults in the base's code path
   - **Decision rule (V-Dem):** `file` wins if the pooled log gain's 90% interval is above 0. `nothing` wins if it is below 0. Otherwise neither is shown better. In that case, or if `nothing` wins, the code keeps `nothing` and AVAILABILITY.md is corrected. If `file` wins, the default becomes `file` and the document stands.
   - Also reported: the five political kinds that read V-Dem (conflict, war, protest, violence, coup), and the 2016-2020 origins on their own.
   - Caveat, fixed now: under `file`, origins from 2016 read the v16 file's values, which include revisions made after 2016. A gain may partly reflect those revisions rather than the earlier release's information, and the result is read with that in mind.
+
+## The named onset models saturate (bnm-uoc; registered 2 December 2026, before diagnosis or code)
+
+The r10-avail rerun shows about 110 rows per `named` model with p below 1e-6 or above 1 - 1e-6, in both the November and December runs. One example is war_onset w2 for Venezuela, 2019-2020: about 1e-32 in November, 1.0 in December, with no onset. bnm.onsets fits on raw inputs and predicts each test row with beta · x on that row's raw inputs, so an input far outside the training rows' range drives the log odds without bound. The user chose to fix this after the four review runs.
+
+1. **Diagnose first (no run).** For the saturated rows, list the inputs that lie outside the fold's training range and how far outside. If the cause is not out-of-range inputs, stop and report before any fix.
+2. **Fix (test-first), if the cause is confirmed.** Each test row's inputs are clipped to the range of that fold's training rows before predicting. Every model that predicts with a fitted logit (named, named+mix, the at- variants and their placebo) uses the same rule. Tests: a training range, then a test row far outside it, gives p within the range the training rows reach, and a test row inside the range is unchanged.
+3. **Rerun r10-avail** on the fix, kind by kind, then the four review runs again on that known run. Results replace those of the runs made on the unclipped known run, which are reported as well.
+4. **Read.** Saturated rows before and after, and each kind's pooled log score of the named models against the unclipped run over the same rows (90% year-block interval). A loss is reported, but it is no reason to keep forecasts of 1e-32. Adoption is the user's.
