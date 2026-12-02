@@ -86,13 +86,13 @@ replace is in that refresh's backup.
 
 ## The refresh cycle
 
-1. Back up what the refresh replaces (data/backup/pre-refresh-<date>).
+1. Back up what the refresh replaces, the known run included: `REFRESH_ID=<first day> scripts/refresh-data.sh backup` writes data/backup/pre-refresh-<REFRESH_ID>. Every phase of one refresh takes the same REFRESH_ID.
 2. Refetch every moving feed. Check each editioned feed for a new edition and list it for the user.
 3. Rebuild the internal feeds in order: normalize, the fast build, the derived tables, the onset rows, the known run.
-4. Report which ledger inputs changed by hash, and add releases.tsv rows for new editions. `derive` and `hashes` fail if any code path the ledger pins (src, resources, tools, test, deps.edn) changed; every phase runs from a frozen copy of the script.
+4. A phase fails when any download or GDELT ingest worker fails, and names what failed, so a refresh never mixes new and old files silently (`bash scripts/refresh-test.sh` checks this). Report which ledger inputs changed by hash, and add releases.tsv rows for new editions. `derive` and `hashes` fail if any code path the ledger pins (src, resources, tools, test, deps.edn) changed; every phase runs from a frozen copy of the script.
 5. Before each quarterly issue: run the ledger's command to the issue's last month and confirm every kind has rows at the issue's quarter.
 
-Refreshes so far: 2026-12-02 (for 2027-Q1, repeated in late January; multpl.com refused the CAPE page, October copy kept, read by no pipeline script).
+Refreshes so far: 2026-12-02 (for 2027-Q1, repeated in late January; multpl.com refused the CAPE page, October copy kept, read by no pipeline script; the fetch was dropped on 2 December).
 
 ## Gaps (found 2 December 2026)
 
