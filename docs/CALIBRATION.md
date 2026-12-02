@@ -5555,3 +5555,24 @@ Tool: docs/studies/lit_trials.py, with tests in docs/studies/lit_trials_test.py.
 - The logit was unstable: unclipped exp, a 1e-6 ridge and undamped Newton steps.
 - A reviewer ran the drivers on t182-rel. They saw an L2 interaction coefficient of -1.9e7 and an L3 live-drawdown gain of -14.19, both numerical artefacts. Those are the only trial numbers seen, and neither is a result.
 - The fit is now a penalized logit: a N(0, 1) prior on each standardized slope, the intercept free, Newton steps halved until the penalized likelihood rises, and a clipped expit. The same fit serves every arm and its placebo.
+
+## Review fixes: banking onsets as their editions listed them, the exclude masks, and V-Dem before v10 (registered 2 December 2026, before any code or number)
+
+A code review of PR #4 (bead bnm-c8i) found three faults in the base's code paths.
+
+1. **Banking onsets leak past their editions (base).** `known-onsets` reads the onsets the catalogue's editions had listed by the origin (`with-editions`). Four other readers take the final catalogue at a fixed lag instead: the tension resets, the aftermath kernels, the benchmarks' `last-12?` and `ten-years?`, and `long-run-share`. Example: Azerbaijan's 2015 onset is first listed in the 2026 Laeven-Valencia edition, but at a 2017 origin these readers already count it. This applies under the default `--backcast allow`, so t182-rel and every issue made on it read it.
+2. **Half-decade banking skips the exclude mask.** Its JST-derived gauges are read before JST's first public release (October 2016) under `--backcast exclude`. The base, which allows backcasts, is not affected.
+3. **V-Dem before v10 under exclude.** The code reads nothing before v10 (March 2020). docs/AVAILABILITY.md says the current file is read from its first public release (January 2016). The base is not affected: it reads the file throughout.
+
+**Fixes (test-first).**
+- 1: the four readers go through the edition-aware onsets. Tension resets happen when an onset becomes known by its editions. A test with a late-listed onset covers all four.
+- 2: the half-decade vector gets its own names and source map, and is masked like the year vector.
+- 3: a world-run option `--vdem-before-v10 nothing|file`. The default `nothing` keeps the present code. `file` reads the current file from its first public month, as the document says.
+
+**Runs, one at a time, after r10-avail finishes. Every run is on the refreshed inputs to 24311 with the base's flags.**
+- **refresh-check:** already registered above. It runs on the code before these fixes (commit 9471246), from a separate worktree.
+- **t186-leakfix:** the base's command on the fixed code. Scored against refresh-check with bnm.world-score: same inputs, so the difference is fix 1 alone. Reported: pooled and per-kind Brier and log with 90% intervals, and the alert table at p ≥ 0.2. A loss is expected and is no reason to keep the leak. Adoption as base of record is the user's. If it is adopted, base-code moves and the 2027-Q1 issue goes out on t186. r5 stays as issued, with a dated correction note.
+- **t187-x-vnone and t188-x-vfile:** t186-leakfix's command with `--backcast exclude`, and `--vdem-before-v10` set to `nothing` or `file` respectively. Score t188 against t187 with bnm.world-score, origins 2003-2022. Only origins from January 2016 to February 2020 can differ.
+  - **Decision rule (V-Dem):** `file` wins if the pooled log gain's 90% interval is above 0. `nothing` wins if it is below 0. Otherwise neither is shown better. In that case, or if `nothing` wins, the code keeps `nothing` and AVAILABILITY.md is corrected. If `file` wins, the default becomes `file` and the document stands.
+  - Also reported: the five political kinds that read V-Dem (conflict, war, protest, violence, coup), and the 2016-2020 origins on their own.
+  - Caveat, fixed now: under `file`, origins from 2016 read the v16 file's values, which include revisions made after 2016. A gain may partly reflect those revisions rather than the earlier release's information, and the result is read with that in mind.
