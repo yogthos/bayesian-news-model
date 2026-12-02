@@ -468,9 +468,11 @@
   ;; verdicts, the others are reported beside it (sixth note to L1)
   (doseq [[q ids] (group-by lg/issue-quarter (keys lg/issued))]
     (is (= 1 (count (filter #(= :primary (:role (lg/issued %))) ids))) q))
-  ;; r4 on t182-rel carries 2026-Q4's verdicts (twenty-ninth note to L1);
-  ;; r3 on t162 (twenty-sixth) and r2 are reported beside it
-  (is (= :primary (:role (lg/issued "2026-Q4-r4"))))
+  ;; r5 corrects r4's year rows (NMC 7.0) and carries 2026-Q4's verdicts
+  ;; (thirty-second note to L1); r4 (twenty-ninth), r3 (twenty-sixth) and
+  ;; r2 are reported beside it
+  (is (= :primary (:role (lg/issued "2026-Q4-r5"))))
+  (is (= :reported (:role (lg/issued "2026-Q4-r4"))))
   (is (= :reported (:role (lg/issued "2026-Q4-r3"))))
   (is (= :reported (:role (lg/issued "2026-Q4-r2"))))
   (is (= "t182-rel" (:base (lg/read-manifest "2026-Q4-r4"))))
@@ -478,7 +480,11 @@
   (testing "r4 reran r3 at r3's own commit"
     (is (= "d2135a557f296503adc07e99231c5419a49e90b1" (get-in (lg/read-manifest "2026-Q4-r4") [:previous :at-commit])))
     (is (true? (get-in (lg/read-manifest "2026-Q4-r4") [:previous :reproduced]))))
-  (is (= "2026-Q4-r4" (lg/previous-issue lg/issued "2027-Q1"))))
+  (testing "r5 reran r4 at r4's own commit, on t182-rel at 272dcdb"
+    (is (= "5dfb69cdd3b5d0a2731e382450eadb9d19c65e73" (get-in (lg/read-manifest "2026-Q4-r5") [:previous :at-commit])))
+    (is (true? (get-in (lg/read-manifest "2026-Q4-r5") [:previous :reproduced])))
+    (is (= "t182-rel" (:base (lg/read-manifest "2026-Q4-r5")))))
+  (is (= "2026-Q4-r5" (lg/previous-issue lg/issued "2027-Q1"))))
 
 (deftest every-registered-scanner-ranking-is-intact
   (doseq [[q files] lg/scanners

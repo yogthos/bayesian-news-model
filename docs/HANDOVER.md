@@ -4,7 +4,7 @@
 
 **The base of record is t182-rel** (twenty-eighth note to amendment L1, 30 November 2026; docs/CALIBRATION.md, A4, leak-free steps and the decision): t168-sov-boc's command with `--known r10-avail` on the code where every input is read as published (docs/AVAILABILITY.md) and GDP per head is relative to its edition. It reproduces byte for byte at 272dcdb, on augur v0.27.0, with NMC 7.0 read after June 2026 (bnm.ledger/base-code). Growth's quiet-year variants (t184, t185) failed and stopped under their rule; the banking recognition pilot failed its gate.
 
-**The forward ledger's primary 2026-Q4 issue is 2026-Q4-r4, on t182-rel** (twenty-ninth note to amendment L1, 30 November 2026): made 30 November, after rerunning r3 at its own commit (d2135a5) on its own jolt (v0.8.31, under ~/.local/share/bnm/jolt) byte for byte, and reproducing t182-rel on every row through month 24311. r3 (t162) and r2 are reported beside it. Only the installed jolt is used (thirtieth note): after a jolt upgrade, run `bnm.ledger port --issue 2026-Q4-r4` and `port --base true` and register the printed hashes in bnm.ledger/ports and base-ports, or the next issue is refused. Then `bnm.ledger score --issue 2026-Q4-r4 --scale ...` once windows resolve in 2027.
+**The forward ledger's primary 2026-Q4 issue is 2026-Q4-r5, on t182-rel at 272dcdb** (thirty-second note to amendment L1, 2 December 2026): made after rerunning r4 at its own commit (5dfb69c) byte for byte; it corrects r4's year rows, which read NMC only through 2016 (7.0 now read). r4, r3 and r2 are reported beside it. Only the installed jolt is used (thirtieth note): after a jolt upgrade, run `bnm.ledger port --issue 2026-Q4-r5` and `port --base true` and register the printed hashes in bnm.ledger/ports and base-ports, or the next issue is refused. Then `bnm.ledger score --issue 2026-Q4-r5 --scale ...` once windows resolve in 2027.
 
 **Before it, t168-sov-boc and t162.** **The base of record is t162, a judgment override** (twenty-fifth note to amendment L1, 27 November 2026; it failed the registered rule against t161; docs/CALIBRATION.md, "How each base change since t104 passed"): t161's command with sovereign defaults' theory intercept set from the full history's rate under the half-life's slopes (`--theory-half-life-level sovereign_default`). t161's weighted intercept drifted down through the calm 2010s, ranking the 2016-21 defaults backwards; t162 lifts pooled AUC 0.569 -> 0.641 (t160 0.596). It fails the fold rule against t161 (a 2007-09 loss, alert cost within noise) and passes against t160; the user adopted it (docs/CALIBRATION.md t162). The 9+ band still ranks at chance (0.489); lb/history's coding was checked and is not the cause (docs/CALIBRATION.md, own-history coding).
 
@@ -181,14 +181,15 @@ decision: fixing it moves the base and the first issue's reproduction).
 **The forward ledger** (bnm.ledger; registration and amendment L1 in
 docs/PHASE-CHANGES.md)
 - Issued: 2026-Q4 (t48), 2026-Q4-r1 (t50), r2 (t80-base), r3 (t162),
-  all :reported, and 2026-Q4-r4 (t182-rel, 30 November 2026), :primary
-  (twenty-ninth note to L1). registered/ledger/<issue>/, inputs archived
+  2026-Q4-r4 (t182-rel, 30 November 2026), all :reported, and 2026-Q4-r5
+  (t182-rel on 272dcdb, 2 December 2026, NMC 7.0 read), :primary
+  (thirty-second note to L1). registered/ledger/<issue>/, inputs archived
   read-only in data/ledger-inputs/<issue>/; ports to later jolt versions
   in registered/ledger-ports/ (thirtieth note).
 - Next: 2027-Q1, dated 1 February to 31 March 2027:
   `jolt -A:tools -M -m bnm.ledger issue --issue 2027-Q1 --date <date>`.
-  It reruns 2026-Q4-r4 at its own commit on its archive (or its port, if
-  jolt was upgraded: `port --issue 2026-Q4-r4` and `port --base true`
+  It reruns 2026-Q4-r5 at its own commit on its archive (or its port, if
+  jolt was upgraded: `port --issue 2026-Q4-r5` and `port --base true`
   first) and refuses unless it comes back byte for byte; register the
   printed hashes in bnm.ledger/issued in the commit that adds the issue.
 - Nothing is scored before the first windows close; no claim before
