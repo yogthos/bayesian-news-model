@@ -25,7 +25,7 @@ weeks reaches the quarter node a month later, and as a monthly average.
 | feed | what | cadence | licence |
 |---|---|---|---|
 | FRED daily | SP500, NASDAQCOM, DJIA, NIKKEI225, VIXCLS, DGS10, DGS2, T10Y3M, BAA10Y, DTWEXBGS, DCOILBRENTEU | each trading day, about one day's lag | open; SP500 history is 10 years under S&P's terms |
-| Stooq end of day | about 40 national equity indices (the Ken French panel's 22 markets plus the larger emerging and frontier ones) | each trading day, after the close | free with no key, not open-licensed; the user chose it on 2 December |
+| Stooq end of day (skipped) | about 40 national equity indices | each trading day | chosen by the user on 2 December, then skipped the same day: its download link now answers scripts with a JavaScript proof-of-work browser check, and a feed that needs a hand download breaks principle 14 |
 
 Each feed gets a docs/FEEDS.md row and a refresh phase. Downloads follow
 the project's rules: a dated directory with a SOURCE.txt, read with
@@ -35,6 +35,8 @@ The long daily histories needed for training (Stooq's indices back to
 their start, FRED's back to 1950s where it has them) are a one-off
 download that needs the user's yes: name, source and size are listed
 first.
+
+So the layer starts on FRED's daily series: the US (S&P 500, Nasdaq, Dow) and Japan (Nikkei 225, from 1949), with VIX, rates, spreads, the dollar and oil. Other markets are added only when a source can be fetched in batch without a person (rule: a feed must refresh unattended). Long US daily history comes from Ken French's daily market returns (from 1926), already fetched.
 
 ## Design
 
