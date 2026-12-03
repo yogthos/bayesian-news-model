@@ -716,15 +716,12 @@
   :wclim}} for the issue's country rows, from what was known at the
   origin."
   [dir kind cat at]
-  (let [lag (:known-lag cat 0)]
-    (into {} (for [[scale rs] (bm/kind-benchmarks dir cat)
-                   r rs :when (= (:t r) (at scale))
-                   :let [on (get-in cat [:onsets (:place r)] (sorted-set))
-                         fr (get-in cat [:from (:place r)])]]
-               [[kind scale (:place r) (:t r)]
-                {:clim (:clim r) :last12 (:last12 r) :share (:share r) :rate (:rate r) :persist (:persist r)
-                 :pers (wl/persistence on lag (:t r))
-                 :wclim (when fr (wl/climatology on fr lag (:t r)))}]))))
+  (into {} (for [[scale rs] (bm/kind-benchmarks dir cat)
+                 r rs :when (= (:t r) (at scale))
+                 :let [h (wl/origin-history cat (:place r) (:t r))]]
+             [[kind scale (:place r) (:t r)]
+              {:clim (:clim r) :last12 (:last12 r) :share (:share r) :rate (:rate r) :persist (:persist r)
+               :pers (:pers h) :wclim (:clim h)}])))
 
 (defn run-kinds [run-dir]
   (sort (filter #(.exists (io/file (str run-dir "/" % "/forecasts.tsv"))) (keys kinds/tiers))))

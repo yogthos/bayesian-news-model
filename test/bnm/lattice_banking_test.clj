@@ -2,6 +2,7 @@
   (:require [bnm.aftermath :as af]
             [bnm.benchmarks :as bm]
             [bnm.lattice-banking :as lb]
+            [bnm.watchlist :as wl]
             [bnm.known]
             [bnm.stocks :as sk]
             [clojure.test :refer [deftest is testing]]))
@@ -248,6 +249,16 @@
         (let [none (af/known-row {"b" {"ARM" [arm]}} (fn [_ t] (lb/published-through cat t)) "b" ["b"] ["AZE" "ARM"])]
           (is (= (none "AZE" t) (row "AZE" t)) "as if AZE had no onset")
           (is (not= (none "AZE" later) (row "AZE" later)) "and counted once listed"))))
+    (testing "watch-list and ledger history: persistence, climatology, hard rows (second review, 2 December 2026)"
+      (let [cat (assoc-in cat [:from "AZE"] (* 12 1975))
+            early (* 12 1995)
+            cat (-> cat (assoc-in [:onsets "AZE"] (sorted-set early m))
+                    (assoc :as-of-onsets (fn [u tt] (cond-> (if (= u "AZE") [early] []) (>= tt (+ 6 (* 12 2026))) (conj m)))))
+            h (wl/origin-history cat "AZE" t)]
+        (is (= (- (/ (- t early) 12.0)) (:pers h)) "the 1995 onset, not the unlisted 2015 one")
+        (is (= (/ 1.0 (/ (- t (* 12 1975)) 12.0)) (:clim h)) "one onset known, not two")
+        (is (true? (:hard h)) "no onset known in the ten years to 2017")
+        (is (= (- (/ (- later m) 12.0)) (:pers (wl/origin-history cat "AZE" later))) "once listed, 2015 counts")))
     (testing "tension resets when the onset is known by its editions"
       (let [r (lb/resolution-months cat "AZE")]
         (is (= 1 (count r)))
