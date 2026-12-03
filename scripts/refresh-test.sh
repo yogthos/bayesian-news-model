@@ -96,5 +96,8 @@ echo old > "$R6/data/raw/fast-spreads/GS10.csv"
   && no "fast fails on a missing series" || ok "fast fails on a missing series"
 grep -q old "$R6/data/raw/fast-spreads/GS10.csv" && ok "a failed fast phase replaces nothing" || no "a failed fast phase replaces nothing"
 
+# 7. the real yield list holds FRED ids only (3 December: a SOURCE.txt line failed the phase)
+grep -qvE '^[A-Z0-9]+$' "$HERE/fast-spreads-series.txt" && no "the yield list holds ids only" || ok "the yield list holds ids only"
+
 echo "$fails failed"
 exit $((fails > 0))
