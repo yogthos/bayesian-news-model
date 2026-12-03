@@ -5650,3 +5650,15 @@ Deviation: the registered script's per-scale summary failed on rows whose traili
 **2027-Q1 readiness check (registered 3 December 2026, before running; refresh step 5).** The issue itself can go out only from 1 February 2027 (bnm.ledger/check-issue-date), after the late-January refresh. Now: the base's command (t186-clip's, `--known r10-avail-clip`) on banking-redesign at its current commit, to month 24326 (March 2027), into data/runs/q1-ready. It passes if the run completes, reads only bnm.ledger/inputs, and every kind has rows at the issue's quarter (q 8108). Not an issue; nothing is registered under registered/.
 
 **2027-Q1 readiness check: result (3 December 2026; data/runs/logs/q1-ready-run.txt).** Passes. The run completes at b763c23 and reads nothing outside bnm.ledger/inputs. Every kind has quarter-lead and quarter-w2 rows at March 2027 (month 24326), 66 (market crashes) to 205 (coups) places each, and r10-avail-clip has rows at q 8108 for all six known kinds. The issue waits for the late-January refresh and 1 February 2027.
+
+## Data refresh of 3 December 2026 (registered before any download)
+
+The user asked for the Q1 refresh now ("refresh for Q1", after being told it would mostly refetch the 2 December files and that late January still needs one) and approved the downloads ("yes, download"): the moving sources in scripts/fetch-slow.sh (fred, worldbank, bis, oecd, imf, owid, jodi, faostat, nyfed, epu, shocks, climate, openalex, market), GDELT's new days, the market layer's 173 daily series, and the fast layer (Pink Sheet, BIS WS_XRU, 36 FRED yield series, IMF PortWatch); about 490 MB. No pinned edition changes; none is newer than on 2 December.
+
+Script changes first, test-first (scripts/refresh-test.sh, 19 checks): the backup keeps r10-avail-clip, the known run the base now reads, beside r10-avail; a `fast` phase fetches the fast layer into data/raw/fetch-<date>/ with a SOURCE.txt and puts it in place only when every file came (on 2 December it was done by hand). The yield ids are in scripts/fast-spreads-series.txt.
+
+Order, REFRESH_ID=2026-12-03, one run at a time:
+1. backup, slow, gdelt, market, fast, normalize, derive, hashes (against 2026-Q4-r5).
+2. Onset rows onsets-5: bnm.onsets `--name onsets-5 --to 2027`, the six known kinds, `--models history`, as onsets-4.
+3. The known run: data/runs/r10-avail-clip moves to data/runs/r10-avail-clip-2026-12-02 (t186-clip's input, kept), and r10-avail-clip/run.sh's command reruns kind by kind on `--rows onsets-5` from bnm-leakfix (model code ea89bbd).
+4. Readiness: the base's command to month 24326 into data/runs/q1-ready-2, recorded; passes if it completes, reads only bnm.ledger/inputs and every kind has rows at 2027-Q1. Nothing is scored, adopted or issued. The issue waits for 1 February 2027; a late-January refresh is still planned.

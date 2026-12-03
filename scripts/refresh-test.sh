@@ -13,10 +13,10 @@ no() { echo "FAIL $1"; fails=$((fails + 1)); }
 
 fake_root() { # dir: a checkout with the scripts and a minimal data tree
   local r="$1"
-  mkdir -p "$r/scripts" "$r/data/slow" "$r/data/fast" "$r/data/derived" "$r/data/runs/r10-avail" "$r/data/runs/logs"
+  mkdir -p "$r/scripts" "$r/data/slow" "$r/data/fast" "$r/data/derived" "$r/data/runs/r10-avail" "$r/data/runs/r10-avail-clip" "$r/data/runs/logs"
   cp "$HERE"/refresh-data.sh "$HERE"/ingest.sh "$HERE"/lib-fetch.sh "$r/scripts/"
   echo x > "$r/data/slow/series.tsv"; echo x > "$r/data/fast/series.tsv"
-  echo x > "$r/data/runs/r10-avail/preds.tsv"
+  echo x > "$r/data/runs/r10-avail/preds.tsv"; echo x > "$r/data/runs/r10-avail-clip/preds.tsv"
   for f in global-monthly.tsv rer-annual.tsv onset-history.tsv econ-events.csv econ-coverage.csv lattice-annual.csv \
            lattice-quarterly.csv banking-series.tsv political-annual.csv political-long.csv political-states.csv; do
     echo x > "$r/data/derived/$f"
@@ -42,7 +42,8 @@ echo "file://x" > "$FETCH_FAILED"
 R="$T/root"; fake_root "$R"
 (cd "$T" && REFRESH_ID=2026-12-02 bash "$R/scripts/refresh-data.sh" backup >/dev/null 2>&1) \
   && [[ -e "$R/data/backup/pre-refresh-2026-12-02/runs/r10-avail/preds.tsv" ]] \
-  && ok "backup in its own checkout, with the known run" || no "backup in its own checkout, with the known run"
+  && [[ -e "$R/data/backup/pre-refresh-2026-12-02/runs/r10-avail-clip/preds.tsv" ]] \
+  && ok "backup in its own checkout, with the known runs" || no "backup in its own checkout, with the known runs"
 (cd "$T" && REFRESH_ID=2027-01-25 bash "$R/scripts/refresh-data.sh" backup >/dev/null 2>&1) \
   && [[ -d "$R/data/backup/pre-refresh-2027-01-25" ]] && ok "a repeat refresh backs up again" || no "a repeat refresh backs up again"
 (cd "$T" && REFRESH_ID=2027-01-25 bash "$R/scripts/refresh-data.sh" backup >/dev/null 2>&1) \
@@ -76,6 +77,24 @@ grep -q 'oecd' <<<"$out" && ok "slow names the group that aborted" || no "slow n
 printf '#!/usr/bin/env bash\nexit 0\n' > "$R4/scripts/fetch-slow.sh"
 (cd "$T" && REFRESH_ID=s2 bash "$R4/scripts/refresh-data.sh" slow >/dev/null 2>&1) \
   && ok "slow passes when every group passes" || no "slow passes when every group passes"
+
+# 6. the fast phase fetches each fast feed into a dated directory with a SOURCE.txt,
+#    and puts it in place only when every file came
+R5="$T/root5"; fake_root "$R5"; mkdir -p "$T/fast"
+printf 'GS10\nIRLTLT01USM156N\n' > "$R5/scripts/fast-spreads-series.txt"
+for i in GS10 IRLTLT01USM156N; do printf "observation_date,$i\n2026-10-01,4\n" > "$T/fast/$i"; done
+echo xlsx > "$T/fast/pink.xlsx"; echo zip > "$T/fast/xru.zip"
+fenv() { echo "REFRESH_ID=f PINK_URL=file://$T/fast/pink.xlsx XRU_URL=file://$T/fast/xru.zip SPREADS_URL=file://$T/fast/ MARKET_SLEEP=0 PORTWATCH_CMD=true"; }
+(cd "$T" && env $(fenv) bash "$R5/scripts/refresh-data.sh" fast >/dev/null 2>&1) \
+  && ok "fast passes when every file comes" || no "fast passes when every file comes"
+grep -q xlsx "$R5/data/raw/fast-pinksheet/CMO-Historical-Data-Monthly.xlsx" 2>/dev/null && [[ -s "$R5/data/raw/fast-spreads/GS10.csv" ]] \
+  && grep -q sha256 "$R5"/data/raw/fetch-*/fast-fx/SOURCE.txt 2>/dev/null \
+  && ok "fast puts the files in place, with SOURCE.txt" || no "fast puts the files in place, with SOURCE.txt"
+R6="$T/root6"; fake_root "$R6"; printf 'GS10\nIRLTLT01XXM156N\n' > "$R6/scripts/fast-spreads-series.txt"
+echo old > "$R6/data/raw/fast-spreads/GS10.csv"
+(cd "$T" && env $(fenv) bash "$R6/scripts/refresh-data.sh" fast >/dev/null 2>&1) \
+  && no "fast fails on a missing series" || ok "fast fails on a missing series"
+grep -q old "$R6/data/raw/fast-spreads/GS10.csv" && ok "a failed fast phase replaces nothing" || no "a failed fast phase replaces nothing"
 
 echo "$fails failed"
 exit $((fails > 0))
