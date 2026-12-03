@@ -111,6 +111,17 @@ class Logit(unittest.TestCase):
             p = lt.expit(np.array([-1000.0, 0.0, 1000.0]))
         self.assertTrue(0.0 < p[0] < 1e-6 and p[2] > 1 - 1e-6 and p[2] < 1.0)
 
+    def test_the_objective_is_the_log_likelihood_at_extremes(self):
+        # second review: eta clipped to 35 in the objective, not in the gradient
+        X = np.ones((1, 1)); pen = np.array([0.0])
+        self.assertAlmostEqual(lt.penalized_ll(np.array([1000.0]), X, np.array([0.0]), np.zeros(1), pen), -1000.0, places=6)
+        X = np.array([[1.0, 2.0], [1.0, -1.0]]); y = np.array([0.0, 1.0]); o = np.array([400.0, -300.0])
+        pen = np.array([1e-6, 1.0]); b = np.array([0.5, -0.3]); h = 1e-5
+        p = lt.expit(o + X @ b)
+        g = X.T @ (y - p) - pen * b
+        num = [(lt.penalized_ll(b + h * e, X, y, o, pen) - lt.penalized_ll(b - h * e, X, y, o, pen)) / (2 * h) for e in np.eye(2)]
+        np.testing.assert_allclose(num, g, rtol=1e-6, atol=1e-6)
+
     def test_fractional_labels(self):
         X = np.ones((4, 1))
         b = lt.fit_logit(X, np.array([0.5, 0.5, 0.5, 0.5]), np.zeros(4))

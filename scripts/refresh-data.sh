@@ -36,12 +36,17 @@ case "$1" in
     mkdir -p "$B/runs"; cp -a data/runs/r10-avail "$B/runs/"   # the known run the refresh rebuilds
     du -sh "$B" ;;
   slow)
-    # every group runs; the phase fails, listing each failed download, if any did
+    # every group runs; the phase fails, naming each failed download and each
+    # group that exited non-zero for any other reason (a conversion, a tool missing)
     export FETCH_FAILED; FETCH_FAILED=$(mktemp -t fetch-failed)
+    GROUPS_FAILED=$(mktemp -t groups-failed)
     for s in fred worldbank bis oecd imf owid jodi faostat nyfed epu shocks climate openalex market; do
-      FORCE=1 scripts/fetch-slow.sh "$s" || true
+      FORCE=1 scripts/fetch-slow.sh "$s" || echo "$s" >> "$GROUPS_FAILED"
     done 2>&1 | tee "$LOG-fetch-slow.txt"
-    source scripts/lib-fetch.sh; fetch_report ;;
+    source scripts/lib-fetch.sh
+    rc=0; ( fetch_report ) || rc=1
+    if [ -s "$GROUPS_FAILED" ]; then echo "fetch groups that failed: $(tr '\n' ' ' < "$GROUPS_FAILED")" >&2; rc=1; fi
+    exit $rc ;;
   ucdp)
     cp data/raw/vintages/ucdp-acd/261/ucdp-prio-acd-261-csv.zip data/raw/slow/ucdp/acd.zip
     unzip -l data/raw/slow/ucdp/acd.zip ;;

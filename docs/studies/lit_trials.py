@@ -150,6 +150,13 @@ def expit(z):
 RIDGE = 1.0  # a N(0, 1) prior on each standardized slope; the intercept is free
 
 
+def penalized_ll(b, X, y, o, pen):
+    """The penalized logistic log likelihood at b, on the unclipped log odds
+    (np.logaddexp is stable at any eta), so it matches fit_logit's gradient."""
+    eta = o + X @ b
+    return float(np.sum(y * eta - np.logaddexp(0.0, eta)) - 0.5 * np.sum(pen * b * b))
+
+
 def fit_logit(X, y, o, ridge=RIDGE, iters=100):
     """Penalized logit coefficients b of y (0-1, fractional allowed) on X
     with offset o: Newton's method with step-halving on the penalized
@@ -159,8 +166,7 @@ def fit_logit(X, y, o, ridge=RIDGE, iters=100):
     pen[0] = 1e-6
 
     def ll(b):
-        eta = np.clip(o + X @ b, -35.0, 35.0)
-        return float(np.sum(y * eta - np.logaddexp(0.0, eta)) - 0.5 * np.sum(pen * b * b))
+        return penalized_ll(b, X, y, o, pen)
 
     b = np.zeros(k)
     cur = ll(b)

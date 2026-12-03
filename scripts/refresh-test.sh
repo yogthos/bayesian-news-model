@@ -66,5 +66,16 @@ printf 'AAA\nBBB\n' > "$R3/scripts/market-daily-series.txt"
 grep -q 'Missing: BBB' "$R3"/data/raw/fetch-*/market-daily/fred/SOURCE.txt 2>/dev/null \
   && ok "market names the missing series" || no "market names the missing series"
 
+# 5. the slow phase fails when a fetch group aborts without recording a URL
+#    (second review: a conversion failure after the download passed)
+R4="$T/root4"; fake_root "$R4"
+printf '#!/usr/bin/env bash\n[ "$1" = oecd ] && exit 1; exit 0\n' > "$R4/scripts/fetch-slow.sh"; chmod +x "$R4/scripts/fetch-slow.sh"
+out=$(cd "$T" && REFRESH_ID=s bash "$R4/scripts/refresh-data.sh" slow 2>&1)
+[[ $? -ne 0 ]] && ok "slow fails when a group aborts" || no "slow fails when a group aborts"
+grep -q 'oecd' <<<"$out" && ok "slow names the group that aborted" || no "slow names the group that aborted"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$R4/scripts/fetch-slow.sh"
+(cd "$T" && REFRESH_ID=s2 bash "$R4/scripts/refresh-data.sh" slow >/dev/null 2>&1) \
+  && ok "slow passes when every group passes" || no "slow passes when every group passes"
+
 echo "$fails failed"
 exit $((fails > 0))
