@@ -82,7 +82,7 @@ says which sources are reconstructed.
 | FRED series | true publication lags | revised (ALFRED vintages audited, not read) |
 | IRR | release table | revised |
 | UCDP catalogue | October release calendar | membership revised (editions downloaded, not matched: they list a conflict's first year, the catalogue its episodes) |
-| V-Dem | editions v10-v15 and the v16 file (`political-vintages`); before v10 (March 2020) the file, first public January 2016 under exclude | as published from v10 (2020); revised before |
+| V-Dem | editions v10-v15 and the v16 file (`political-vintages`); before v10 (March 2020) nothing under exclude (`--vdem-before-v10 nothing`; reading the file from its first public month, January 2016, was not shown better: docs/CALIBRATION.md, review fixes, 2 December 2026) | as published from v10 (2020); revised before |
 | JST, WID, BVX, MV, GDD, Romer, GMD, EPWT, GDELT, WGI, GPR, EPU, OpenAlex | first public under exclude | revised |
 | Econ catalogues (growth, inflation, currency) | edition floor of the onset's year | dated on revised data |
 

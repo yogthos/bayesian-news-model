@@ -360,6 +360,9 @@ for this file.
 | t183-exposure | 2026-11-29 | t182-rel with GDP per head (and the inputs step 2d A flags) as exposure dimensions | 13 | fail: growth within-origin AUC 0.462 to 0.425, alert cost loss; reverted | user's | Leak-free skill step 2d (bnm-7yg.8.3.7) |
 | t184-quiet | 2026-11-30 | t182-rel with growth's year country node learning only from quiet origins (:quiet-learn) | 13 | condition met narrowly (quiet AUC 0.393 to 0.530 [0.442, 0.613]); fold rule fails, growth level runs low (p/rate 0.45) | user's | Leak-free skill step 2g (bnm-7yg.8.3.7) |
 | t185-quiet-level | 2026-11-30 | t184-quiet with growth's year country level recalibrated on all resolved origins (--recalibrate-intercept), averaging on every origin (augur v0.26.0 :learn false) | 13 | fail: fold rule (2007-09, 2020-22), p/rate 0.63; quiet AUC 0.544, waves 0.299; growth tuning stops | user's | Leak-free skill step 2h, last growth tuning run (bnm-7yg.8.3.7) |
+| t186-leakfix | 2026-12-02 | the base's command on leak-fixes (2eca97d): banking onsets read as their editions listed them by every reader, against refresh-check | 13 | neutral: pooled log +0.00000 [-0.00000 +0.00000]; largest year-node change 5.2e-4 (banking); alerts identical | user's | Review fixes (bnm-c8i) |
+| t187-x-vnone | 2026-12-02 | t186-leakfix with `--backcast exclude --vdem-before-v10 nothing` (bench for t188) | 13 | bench | no | Review fixes, V-Dem before v10 |
+| t188-x-vfile | 2026-12-02 | t187-x-vnone with `--vdem-before-v10 file` (V-Dem's file read from January 2016) | 13 | neither shown better: pooled log +0.00113 [-0.00031 +0.00312]; `nothing` kept, AVAILABILITY.md corrected | no (rule) | Review fixes, V-Dem before v10 |
 
 ### Registered and not run
 
@@ -371,7 +374,7 @@ for this file.
 
 - Corrected bases, already in the notes above: t49-world-norel (11 November, the base at amendment L1), t50-world-norel (11 November), t52-world-norel (12 November; t51b's forecasts, the noise rule failed and inherited), t53-noclim (12 November; pooled -0.0009 [-0.0036, +0.0018] against t52, no fold lost, adopted as a correction), t80-base (14 November; t79-bis's option, neutral).
 - Adoption builds, each checked byte for byte against the scored run(s) it carries: t104-base, t111-base, t116-base (t113 market, t114 inflation, t115 currency), t118-base, t119-base, t120-base, t124-base, t125-base, t131-base (withdrawn), t133-base, t136-base, t137-base, t140-base, t149-base, t150-base (t150 on t149-base; violence surges scored for the record, +0.00011), t157-base (t156 and t157-recal), t158-base.
-- Off-path and reproduction checks (byte for byte their base): t53-noclim-repro, t65-gauges-repro, t65-gauges-repro-atrisk, t65-gauges-repro-gq, t65-repro-pool, t71-repro-fresh, t71-repro-pmean, t71-stack-repro, t79-off, t81-off, t83-off, t84-off, t85-off, t88-off, t92-off, t94-off, t96-off, t97-off; augur v0.23.1 reruns t57-v231 and t62-fixes-v231 (within 1e-5 of t57-frailty and t62-fixes).
+- Off-path and reproduction checks (byte for byte their base): t53-noclim-repro, t65-gauges-repro, t65-gauges-repro-atrisk, t65-gauges-repro-gq, t65-repro-pool, t71-repro-fresh, t71-repro-pmean, t71-stack-repro, t79-off, t81-off, t83-off, t84-off, t85-off, t88-off, t92-off, t94-off, t96-off, t97-off; augur v0.23.1 reruns t57-v231 and t62-fixes-v231 (within 1e-5 of t57-frailty and t62-fixes); refresh-check (2 December, the 2 December refresh on the code before the review fixes, to month 24326: completes, every known-run kind has rows at q 8108; t186-leakfix's bench).
 - Superseded first runs, scored and replaced: t57-frailty-v1 (rare kinds issued too high), t66-food-v1 (standardizer from 1990, lost more), t72-fresh-v1 (dated only the archive's years; its +0.00045 GAIN was a WDI lookahead).
 - On disk under data/runs but not in the documents: t150b-ref, t150b-refown, t53-noclim-online, t66-repro, t66-repro2, t89-repro, t90-repro, t91-repro.
 
@@ -440,9 +443,9 @@ for this file.
 
 ### Counts
 
-- Scored runs in the table above: 141 rows, of which 132 candidates and 9 diagnostic or information runs (t52-fx31, t61-mc-sub, t61-mc-p0, t67-annual103, t83-diag-free, t95-trace, t103-trace, t157-recal-all, t162-recal-fiscal). 30 of the rows were adopted in whole or for some kinds.
+- Scored runs in the table above: 144 rows, of which 135 candidates and 9 diagnostic or information runs (t52-fx31, t61-mc-sub, t61-mc-p0, t67-annual103, t83-diag-free, t95-trace, t103-trace, t157-recal-all, t162-recal-fiscal). 30 of the rows were adopted in whole or for some kinds.
 - Registered and not run: 5 (t76-both, t86-ldelay, t86-nolead, t86-ydelay, t164-food).
-- Not counted: 5 corrected bases, 17 adoption builds, 20 off-path, reproduction and version checks, 3 superseded first runs.
+- Not counted: 5 corrected bases, 17 adoption builds, 21 off-path, reproduction and version checks, 3 superseded first runs.
 - Unnumbered harness run families, 11-12 November: 8.
 - Diagnostics and studies: 45.
 - Adoptions (base-of-record changes by notes to L1, third to twenty-fifth, the fifteenth being a withdrawal): 22, one withdrawn (t131-base), so 21 stand; t80-base among them is a correction adopted neutral. Before them four corrections (t49, t50, t52, t53-noclim) already in the notes above.

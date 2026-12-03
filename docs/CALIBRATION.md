@@ -5584,6 +5584,17 @@ A code review of PR #4 (bead bnm-c8i) found three faults in the base's code path
   - Also reported: the five political kinds that read V-Dem (conflict, war, protest, violence, coup), and the 2016-2020 origins on their own.
   - Caveat, fixed now: under `file`, origins from 2016 read the v16 file's values, which include revisions made after 2016. A gain may partly reflect those revisions rather than the earlier release's information, and the result is read with that in mind.
 
+**Results (2 December 2026).** The four runs finished between 18:15 and 21:19. refresh-check ran on 2d5ea9d, which has the same code paths as 9471246. The other three ran on leak-fixes at 2eca97d. One deviation from the registration: refresh-check ran to month 24326, as its own registration says, not 24311. The scores cover origins 2003-2022, which both end months include.
+
+- **refresh-check.** It completed, and every known-run kind has rows at q 8108 (r10-avail: 8,856 to 8,928 rows per kind).
+- **t186-leakfix against refresh-check (fix 1).** Pooled Brier -0.00000 [-0.00000 +0.00000], log +0.00000 [-0.00000 +0.00000]. Only banking and growth collapse forecasts move. At 2003-2022 origins the largest change is 5.2e-4 at banking's year node (mean 8.8e-6) and 8.7e-3 at its half-decade node. Every kind's score is unchanged to five decimals, except growth collapse: log +0.00001 [-0.00002 +0.00004], alert cost -0.0003 [-0.0015 +0.0000]. The alert table is otherwise identical: 20 episodes, 7 caught, the same 7. The leak was real but did not change the scores. Adopting t186 as base of record is the user's decision.
+- **t188-x-vfile against t187-x-vnone (V-Dem before v10).**
+  - Pooled over 2003-2022: Brier +0.00020 [-0.00013 +0.00063], log +0.00113 [-0.00031 +0.00312]. The interval crosses 0, so neither option is shown better. By the rule, the code keeps `nothing` and docs/AVAILABILITY.md is corrected.
+  - The five political kinds, log: conflict +0.00029 [-0.00314 +0.00375]; war -0.00076 [-0.00465 +0.00270]; protest, violence and coup within ±0.0017, every interval crossing 0. The largest moves are in economic kinds, which read the political gauges: growth collapse log +0.01568 [-0.00139 +0.03806] and food -0.00330 [-0.01312 +0.00524].
+  - Origins 2016-2020 only: pooled Brier +0.00119 [+0.00007 +0.00240] (a gain), log +0.00494 [-0.00011 +0.01050]. Growth collapse log +0.0621 [-0.0070 +0.1297]. This subset is reported only and does not decide.
+  - Second deviation: the registration said only origins from January 2016 to February 2020 could differ. Forecasts in fact differ from 2017 through 2025, in every kind except banking. The likely cause is the online learning carrying the changed reads into later origins (not checked). They also do not differ in 2016.
+  - Caveat, as registered: under `file` the 2016-2019 reads are v16 values, revised after the fact. Any gain is partly those revisions.
+
 ## The named onset models saturate (bnm-uoc; registered 2 December 2026, before diagnosis or code)
 
 The r10-avail rerun shows about 110 rows per `named` model with p below 1e-6 or above 1 - 1e-6, in both the November and December runs. One example is war_onset w2 for Venezuela, 2019-2020: about 1e-32 in November, 1.0 in December, with no onset. bnm.onsets fits on raw inputs and predicts each test row with beta · x on that row's raw inputs, so an input far outside the training rows' range drives the log odds without bound. The user chose to fix this after the four review runs.
