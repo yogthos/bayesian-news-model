@@ -59,14 +59,14 @@
   "Whether `place` had an onset in the last 12 months published at `t`."
   [cat place t]
   (let [[lo hi] (published-12 cat t)]
-    (boolean (seq (subseq (get-in cat [:onsets place] (sorted-set)) > lo <= hi)))))
+    (boolean (seq (subseq (lb/onsets-at cat place t) > lo <= hi)))))
 
 (defn ten-years?
   "Whether `place` had an onset in the ten years to `t` known at `t`:
   (t - 120, t - lag], the persistence baseline's state (the forward
   ledger's amendment L1; the watch list's hard rows are those without)."
   [cat place t]
-  (boolean (seq (subseq (get-in cat [:onsets place] (sorted-set)) > (- t 120) <= (lb/published-through cat t)))))
+  (boolean (seq (subseq (lb/onsets-at cat place t) > (- t 120) <= (lb/published-through cat t)))))
 
 (defn past-counts
   "(fn [key t]) -> [onsets rows] of `rows` ({:t :y}) under `key-fn` whose
@@ -91,9 +91,9 @@
 (defn long-run-share
   "`place`'s share of the onsets of `members` known at `t`; with none
   known, an equal share."
-  [{:keys [onsets] :as cat} members place t]
+  [cat members place t]
   (let [cut (lb/published-through cat t)
-        n-of (fn [c] (count (subseq (get onsets c (sorted-set)) <= cut)))
+        n-of (fn [c] (count (subseq (lb/onsets-at cat c t) <= cut)))
         total (reduce + (map n-of members))]
     (if (pos? total)
       (/ (n-of place) (double total))

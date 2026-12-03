@@ -94,3 +94,10 @@
   (is (= {:vars #{"x"}} (wr/theory-db-opts "data/slow/series.tsv" #{"x"} {})))
   (is (= {:vars #{"x"} :backcast-before {"x" 1}} (wr/theory-db-opts "data/derived/rer-annual.tsv" #{"x"} {:backcast-before {"x" 1}}))))
 
+
+(deftest vdem-before-v10-is-an-exclude-choice
+  (is (nil? (wr/vdem-before-v10-choice {})))
+  (is (= :file (wr/vdem-before-v10-choice {:vdem-before-v10 "file" :backcast "exclude"})))
+  (is (= :nothing (wr/vdem-before-v10-choice {:vdem-before-v10 "nothing" :backcast "exclude"})))
+  (is (thrown? Exception (wr/vdem-before-v10-choice {:vdem-before-v10 "file"})) "not without exclude")
+  (is (thrown? Exception (wr/vdem-before-v10-choice {:vdem-before-v10 "v16" :backcast "exclude"}))))

@@ -7,7 +7,8 @@
   Every input is read as it was published at each origin, per source,
   series, country, period and edition (docs/AVAILABILITY.md); --backcast
   exclude also masks the sources held only as one later file before they
-  were public. The point-in-time switches before it are withdrawn
+  were public, and --vdem-before-v10 nothing|file then chooses V-Dem's
+  reading before v10 (`vdem-before-v10-choice`). The point-in-time switches before it are withdrawn
   (`always-on`).
 
   Each kind is built as on its own (bnm.lattice-banking, bnm.lattice-
@@ -429,6 +430,20 @@
       (throw (ex-info (str "bnm.world-run: --backcast takes allow or exclude, not " v) {})))
     (if (= "exclude" v) :exclude :allow)))
 
+(defn vdem-before-v10-choice
+  "--vdem-before-v10 nothing|file (code review, 2 December 2026; t187/t188):
+  under --backcast exclude, V-Dem before its oldest held edition (v10, March
+  2020) reads nothing (the default) or the current file from its first
+  public release (docs/AVAILABILITY.md). Refused without --backcast exclude,
+  where the file is read throughout."
+  [opts]
+  (when-let [v (:vdem-before-v10 opts)]
+    (when-not (#{"nothing" "file"} v)
+      (throw (ex-info (str "bnm.world-run: --vdem-before-v10 takes nothing or file, not " v) {})))
+    (when-not (= :exclude (backcast-choice opts))
+      (throw (ex-info "bnm.world-run: --vdem-before-v10 needs --backcast exclude" {})))
+    (keyword v)))
+
 (defn series-opts
   "load-series' options for the run's readers of data/slow/series.tsv:
   under --backcast exclude, the later compilations no earlier than public
@@ -665,7 +680,9 @@
            kinds (sort (keys cats))]
        (reduce (fn [acc k]
                  (let [countries (second (first (:levels (acc k))))]
-                   (update acc k af/with-gauges (af/known-row ons lags k kinds countries) gauge-std)))
+                   (update acc k af/with-gauges (af/known-row ons lags k kinds countries
+                                                                         (fn [kk u t] (lb/onsets-at (cats kk) u t)))
+                           gauge-std)))
                specs ks)))))
 
 (defn spec-opts
@@ -682,6 +699,7 @@
    :theory-outside-panel (theory-outside-panel-choice opts)
    :recession-hold (recession-hold-choice opts)
    :backcast (backcast-choice opts)
+   :vdem-before-v10 (vdem-before-v10-choice opts)
    :lead-delay (lead-delay-choice opts)})
 
 (defn pipeline-specs

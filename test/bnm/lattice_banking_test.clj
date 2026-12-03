@@ -1,5 +1,8 @@
 (ns bnm.lattice-banking-test
-  (:require [bnm.lattice-banking :as lb]
+  (:require [bnm.aftermath :as af]
+            [bnm.benchmarks :as bm]
+            [bnm.lattice-banking :as lb]
+            [bnm.watchlist :as wl]
             [bnm.known]
             [bnm.stocks :as sk]
             [clojure.test :refer [deftest is testing]]))
@@ -217,3 +220,63 @@
     (let [cat (lb/with-editions {:onsets {"AZE" (sorted-set (* 12 2015))} :known-lag 18} eds true)]
       (is (not-any? #{(* 12 2015)} (lb/known-onsets cat "AZE" (* 12 2020))) "AZE 2015 first listed in 2026")
       (is (some #{(* 12 2015)} (lb/known-onsets cat "AZE" (* 12 2027)))))))))
+
+(deftest a-late-listed-onset-is-unknown-to-every-reader-until-listed
+  ;; code review of 2 December 2026: Azerbaijan's 2015 onset is first listed in
+  ;; the 2026 edition; the tension resets, the aftermath kernels, the
+  ;; benchmarks and the long-run share read the final catalogue instead
+  (let [m (* 12 2015)
+        arm (* 12 2009)
+        eds [{:source "lv" :published (* 12 2012) :onsets {"ARM" #{2009}}}
+             {:source "lv" :published (+ 6 (* 12 2026)) :onsets {"ARM" #{2009} "AZE" #{2015}}}]
+        final {:onsets {"AZE" (sorted-set m) "ARM" (sorted-set arm)} :known-lag 18}
+        cat (lb/with-editions final eds false)
+        t (+ 11 (* 12 2017))
+        later (+ 11 (* 12 2026))]
+    (testing "the onsets the catalogue showed"
+      (is (empty? (lb/onsets-at cat "AZE" t)))
+      (is (= [m] (seq (lb/onsets-at cat "AZE" later))))
+      (is (= [arm] (seq (lb/onsets-at cat "ARM" t))))
+      (is (= [m] (seq (lb/onsets-at final "AZE" t))) "no editions: the final catalogue, as before"))
+    (testing "benchmarks"
+      (is (false? (bm/last-12? cat "AZE" (+ m 20))))
+      (is (false? (bm/ten-years? cat "AZE" t)))
+      (is (= 0.0 (bm/long-run-share cat ["AZE" "ARM"] "AZE" t)))
+      (is (= 0.5 (bm/long-run-share cat ["AZE" "ARM"] "AZE" later))))
+    (testing "aftermath kernels"
+      (let [row (af/known-row {"b" (:onsets final)} (fn [_ t] (lb/published-through cat t)) "b" ["b"] ["AZE" "ARM"]
+                              (fn [_ u t] (lb/onsets-at cat u t)))]
+        (let [none (af/known-row {"b" {"ARM" [arm]}} (fn [_ t] (lb/published-through cat t)) "b" ["b"] ["AZE" "ARM"])]
+          (is (= (none "AZE" t) (row "AZE" t)) "as if AZE had no onset")
+          (is (not= (none "AZE" later) (row "AZE" later)) "and counted once listed"))))
+    (testing "watch-list and ledger history: persistence, climatology, hard rows (second review, 2 December 2026)"
+      (let [cat (assoc-in cat [:from "AZE"] (* 12 1975))
+            early (* 12 1995)
+            cat (-> cat (assoc-in [:onsets "AZE"] (sorted-set early m))
+                    (assoc :as-of-onsets (fn [u tt] (cond-> (if (= u "AZE") [early] []) (>= tt (+ 6 (* 12 2026))) (conj m)))))
+            h (wl/origin-history cat "AZE" t)]
+        (is (= (- (/ (- t early) 12.0)) (:pers h)) "the 1995 onset, not the unlisted 2015 one")
+        (is (= (/ 1.0 (/ (- t (* 12 1975)) 12.0)) (:clim h)) "one onset known, not two")
+        (is (true? (:hard h)) "no onset known in the ten years to 2017")
+        (is (= (- (/ (- later m) 12.0)) (:pers (wl/origin-history cat "AZE" later))) "once listed, 2015 counts")))
+    (testing "tension resets when the onset is known by its editions"
+      (let [r (lb/resolution-months cat "AZE")]
+        (is (= 1 (count r)))
+        (is (>= (first r) (+ 6 (* 12 2026))))
+        (is (= #{(lb/known-month final m)} (set (lb/resolution-months final "AZE"))) "no editions: as before")))))
+
+(deftest the-half-decade-vector-is-masked-under-exclude
+  ;; code review, 2 December 2026: JST first public October 2016
+  (let [r {:specific-long {:credit 1.0 :mortgages 1.0 :house-prices 1.0 :credit-gap-z 1.0}
+           :invariant {:norm-long 1.0 :resonance 1.0 :since-world-wave 1.0} :process {:world-k10 1.0}}
+        jst (into {} (for [y (range 1990 2021)] [["USA" y] r]))
+        cat {:onsets {"USA" (sorted-set (* 12 2008))} :known-lag 18 :from {"USA" (* 12 1950)}}
+        fp {"jst" (+ 9 (* 12 2016))}
+        t (+ 11 (* 12 2014))
+        masked ((:half-decade (lb/annual-raw jst {} cat {:first-public fp})) "USA" t)
+        open ((:half-decade (lb/annual-raw jst {} cat {})) "USA" t)]
+    (is (= (count lb/half-raw-names) (count open)))
+    (is (= 1.0 (first open)) "allowed: the Macrohistory row is read")
+    (is (every? nil? (map #(nth masked (.indexOf lb/half-raw-names %)) (keys lb/half-raw-sources))) "before JST was public: nothing")
+    (is (= (subvec open 6 9) (subvec masked 6 9)) "the catalogue's history is kept")
+    (is (= 1.0 (first ((:half-decade (lb/annual-raw jst {} cat {:first-public fp})) "USA" (+ 11 (* 12 2017))))) "after: read")))

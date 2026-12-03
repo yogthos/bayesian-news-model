@@ -1,6 +1,5 @@
 (ns bnm.economic-events-test
   (:require [bnm.economic-events :as ee]
-            [bnm.lattice-political :as lp]
             [bnm.named :as nm]
             [bnm.political-gauges :as pg]
             [bnm.releases]

@@ -2,7 +2,6 @@
   (:require [augur.dynamic]
             [augur.hier]
             [augur.math :as m]
-            [bnm.known-gap :as kg]
             [bnm.lattice :as lt]
             [clojure.test :refer [deftest is testing]]))
 

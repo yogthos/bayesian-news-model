@@ -157,9 +157,10 @@
       :published (+ (* 12 (parse-long (subs published 0 4))) (dec (parse-long (subs published 5 7))))
       :rows rows})))
 
-(defn catalogue-as-of
-  "(fn [unit t]) -> the onset months of `unit` known at month t, ascending,
-  from the final catalogue `final` ({unit sorted-set of months}) and its
+(defn- as-of-tables
+  "[known extras] for `catalogue-as-of` and `catalogue-known-months`:
+  known {unit {onset month, month known}}, extras {unit [[month from
+  until]]}. The rules: from the final catalogue `final` ({unit sorted-set of months}) and its
   editions `editions` ([{:published month :onsets {unit #{years}}}], oldest
   first): an onset of the final catalogue once the first edition listing
   its year (within one) is out and `lag` months have passed; one an edition
@@ -188,10 +189,26 @@
                                          from (max (+ m lag) (if (opening? i) 0 (:published (eds i))))
                                          gone (some #(when (and (> % i) (not (some #{%} is))) (:published (eds %))) same)]]
                                [m from gone])]))]
+    [known extras]))
+
+(defn catalogue-as-of
+  "(fn [unit t]) -> the onset months of `unit` known at month t, ascending,
+  as `as-of-tables` dates them (its doc holds the rules)."
+  [final editions lag opts]
+  (let [[known extras] (as-of-tables final editions lag opts)]
     (fn [u t]
       (let [t (long t)]
         (vec (sort (concat (for [[m k] (known u) :when (<= (long k) t)] m)
                            (for [[m from gone] (extras u) :when (and (<= (long from) t) (or (nil? gone) (< t (long gone))))] m))))))))
+
+(defn catalogue-known-months
+  "{unit {onset month, the month it becomes known}} under the same rules as
+  `catalogue-as-of`, for readers that act when an onset becomes known (the
+  tension resets; code review, 2 December 2026). An onset an edition lists
+  and a later one drops is counted from when it is first listed."
+  [final editions lag opts]
+  (let [[known extras] (as-of-tables final editions lag opts)]
+    (merge-with merge known (into {} (for [[u xs] extras] [u (into {} (for [[m from _] xs] [m from]))])))))
 
 (declare release-month)
 

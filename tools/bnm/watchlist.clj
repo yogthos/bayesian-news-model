@@ -49,6 +49,7 @@
             [augur.special :as sp]
             [bnm.benchmarks :as bm]
             [bnm.kinds :as kinds]
+            [bnm.lattice-banking :as lb]
             [bnm.stat :as stat]
             [bnm.paired :as pd]
             [bnm.relation-diag :as rd]
@@ -164,6 +165,18 @@
   [onsets o]
   (empty? (subseq onsets > (- o 120) <= o)))
 
+(defn origin-history
+  "{:hard :pers :clim} of `c` at origin month `o`, from the onsets `cat`
+  showed then (bnm.lattice-banking/onsets-at: under its editions, a crisis
+  listed later is not yet counted); :clim nil without the country's :from.
+  The watch list, the ledger's benchmarks and the shock trial read this
+  (second code review, 2 December 2026)."
+  [cat c o]
+  (let [on (lb/onsets-at cat c o)
+        lag (:known-lag cat 0)
+        fr (get-in cat [:from c])]
+    {:hard (hard? on o) :pers (persistence on lag o) :clim (when fr (climatology on fr lag o))}))
+
 ;; --- ranking, events and leads ---------------------------------------------------
 
 (defn rank-rows
@@ -221,16 +234,14 @@
   [runs kind cat from to]
   (let [srcs (vec runs)
         ps (into {} (for [[s r] srcs] [s (read-run r kind (- from max-lead) to)]))
-        [s0] (first srcs)
-        lag (:known-lag cat 0)]
+        [s0] (first srcs)]
     (vec (for [[[c o] [_ y]] (ps s0)
                :when (every? #(get-in ps [% [c o]]) (map first srcs))
-               :let [on (get-in cat [:onsets c] (sorted-set))
-                     fr (get-in cat [:from c])]
-               :when fr]
-           {:c c :t (quot o 12) :y y :hard (hard? on o)
+               :when (get-in cat [:from c])
+               :let [h (origin-history cat c o)]]
+           {:c c :t (quot o 12) :y y :hard (:hard h)
             :p (-> (into {} (for [[s] srcs] [s (first (get-in ps [s [c o]]))]))
-                   (assoc :pers (persistence on lag o) :clim (climatology on fr lag o)
+                   (assoc :pers (:pers h) :clim (:clim h)
                           :last12 (if (bm/last-12? cat c o) 1.0 0.0)))}))))
 
 (defn- cells

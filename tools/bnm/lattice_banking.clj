@@ -239,8 +239,30 @@
   at its :known-lag; `allow-backcast`, each source's first edition counted
   as known at the lag."
   [cat editions allow-backcast]
-  (assoc cat :as-of-onsets (kn/catalogue-as-of (:onsets cat) editions (get cat :known-lag known-lag)
-                                               {:first-listed-as-known allow-backcast})))
+  (let [args [(:onsets cat) editions (get cat :known-lag known-lag) {:first-listed-as-known allow-backcast}]]
+    (assoc cat
+           :as-of-onsets (apply kn/catalogue-as-of args)
+           :as-of-known (apply kn/catalogue-known-months args))))
+
+(defn onsets-at
+  "`unit`'s onsets of `cat` as the catalogue stood at month t (a sorted
+  set): under :as-of-onsets those its editions had listed by then, lag
+  included; else the final catalogue's, which readers cut at their own
+  `published-through`. Every reader of a catalogue's onsets at an origin
+  goes through here (code review, 2 December 2026)."
+  [cat unit t]
+  (if-let [f (:as-of-onsets cat)]
+    (into (sorted-set) (f unit t))
+    (get-in cat [:onsets unit] (sorted-set))))
+
+(defn resolution-months
+  "The months `unit`'s tensions resolve: each onset's `known-month`, no
+  earlier, under :as-of-known, than its editions first list it."
+  [cat unit]
+  (into (sorted-set)
+        (if-let [k (:as-of-known cat)]
+          (for [[m at] (get k unit)] (max (long (known-month cat m)) (long at)))
+          (map #(known-month cat %) (get-in cat [:onsets unit])))))
 
 (defn- history
   "The own-history inputs at origin t from onsets known by then (known-month):
@@ -788,6 +810,27 @@
      (get-in r [:invariant :norm-long]) (get-in r [:invariant :resonance])
      (first h) (second h) (get h 2) (get-in r [:invariant :since-world-wave]) (get-in r [:process :world-k10])]))
 
+(def half-raw-names
+  "`half-raw`'s dimensions, in order."
+  [:long-credit :long-mortgages :long-house-prices :credit-gap-z :norm-long :resonance
+   :history-since :history10 :history30 :since-world-wave :world-k10])
+
+(def half-raw-sources
+  "Each `half-raw-names` dimension's backcast source: the Macrohistory
+  panel's; the history is the catalogue's (code review, 2 December 2026:
+  the half-decade vector was read unmasked under --backcast exclude)."
+  (zipmap (remove #{:history-since :history10 :history30} half-raw-names) (repeat "jst")))
+
+(defn annual-raw
+  "The year and half-decade nodes' raw gauge readers, (fn [unit t]) each,
+  masked under --backcast exclude (`first-public`) by their sources."
+  [jst ext cat {:keys [dated-credit first-public]}]
+  (let [mask (fn [names sources f] (if first-public
+                                     (fn [u t] (kn/mask-backcast names sources first-public t (f u t)))
+                                     f))]
+    {:year (mask year-raw-names year-raw-sources (fn [u t] (year-raw jst ext cat u t {:dated-credit dated-credit})))
+     :half-decade (mask half-raw-names half-raw-sources (fn [u t] (half-raw jst cat u t {:dated-credit dated-credit})))}))
+
 (def priors
   "What is known, as {scale {group {index-in-group [mean variance]}}}: credit
   booms (Schularick & Taylor 2012), credit with asset booms (Greenwood et al.
@@ -887,10 +930,9 @@
                                (quarter-stretch (get-in quarterly ["oecd_price_rent" u]) q)]))
         raw {:quarter-lead (fn [u t] (into (vec (fin u t)) (valuation u t)))
              :quarter-w2 (fn [u t] (into (vec (fin u t)) (valuation u t)))
-             :year (cond->> (fn [u t] (year-raw jst ext cat u t {:dated-credit dated-credit}))
-                     ;; --backcast exclude (bnm-7yg.8.3.6): sources not yet public read as nothing
-                     first-public (#(fn [u t] (kn/mask-backcast year-raw-names year-raw-sources first-public t (% u t)))))
-             :half-decade (fn [u t] (half-raw jst cat u t {:dated-credit dated-credit}))}
+             ;; --backcast exclude (bnm-7yg.8.3.6): sources not yet public read as nothing
+             :year (:year (annual-raw jst ext cat {:dated-credit dated-credit :first-public first-public}))
+             :half-decade (:half-decade (annual-raw jst ext cat {:dated-credit dated-credit :first-public first-public}))}
         ;; each scale's country gauges at its origins, then standardized by the past
         table (into {} (for [{:keys [name] :as s} scales]
                          [name (into {} (for [t (origins s) u countries] [[u t] ((raw name) u t)]))]))
@@ -971,8 +1013,7 @@
      ;; a country's tensions resolve once per onset, when it is known; an
      ;; aggregate has an onset somewhere most of the time, so never
      :resolutions (fn [place]
-                    (when (sub place)
-                      (into (sorted-set) (map #(known-month cat %) (get-in cat [:onsets place])))))
+                    (when (sub place) (resolution-months cat place)))
      :exposure (let [ex (memoize (fn [u t] (exposure-of db regimes u t)))]
                  (fn [_ place t]
                    (let [vs (map #(ex % t) (members place))]

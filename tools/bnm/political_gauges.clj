@@ -130,12 +130,13 @@
   here), or, with :vintages {var store}, from the newest edition published
   by the origin holding the country (bnm.known/as-of); before the oldest
   held edition through the release table, the file's values a backcast
-  (nothing with :backcast :exclude). Urban growth is
+  (nothing with :backcast :exclude, except V-Dem's under :vdem-before-v10
+  :file). Urban growth is
   NMC's five-year log change as published, else WDI's share's. GDP per
   head is read against the median over countries of the same edition and
   year (:rel-gdppc), since editions change base year."
   ([annual wdi iso y] (year-row annual wdi iso y {}))
-  ([annual wdi iso y {:keys [releases origin-year vintages backcast]}]
+  ([annual wdi iso y {:keys [releases origin-year vintages backcast vdem-before-v10]}]
   (let [releases (or releases @file-releases)
         p (dec y)
         origin (+ 11 (* 12 (or origin-year (inc y))))
@@ -146,7 +147,13 @@
         edition? (fn [k] (when-let [st (get vintages k)] (kn/held-by? st origin)))
         vy (fn [k] (if (edition? k)
                      (or (:series (kn/as-of (get vintages k) iso origin)) {})
-                     (if (and (get vintages k) (= :exclude backcast)) {} (by-year annual k iso))))
+                     ;; :vdem-before-v10 :file (t188): V-Dem's current file before
+                     ;; its oldest held edition, masked from its first public
+                     ;; release by the lattice (docs/AVAILABILITY.md)
+                     (if (and (get vintages k) (= :exclude backcast)
+                              (not (and (= :file vdem-before-v10) (str/starts-with? k "vdem_"))))
+                       {}
+                       (by-year annual k iso))))
         v (fn [k] (get (vy k) y))
         newest (fn [k] (when-let [ys (seq (keys (vy k)))] (min (long p) (long (apply max ys)))))
         pm (if (edition? "mad_gdppc") (newest "mad_gdppc") (kn/read-year releases "maddison" iso origin p))
