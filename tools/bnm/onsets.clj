@@ -492,6 +492,28 @@
     (doseq [[j i] (map-indexed vector idx)] (aset out j (aget full (long i))))
     out))
 
+(defn train-range
+  "[lo hi]: each input's smallest and largest value over the training rows'
+  input arrays `xs` (bnm-uoc)."
+  [xs]
+  (let [xs (vec xs) k (alength ^doubles (first xs))
+        lo (double-array k Double/POSITIVE_INFINITY) hi (double-array k Double/NEGATIVE_INFINITY)]
+    (doseq [^doubles x xs, j (range k)]
+      (aset lo j (min (aget lo j) (aget x j)))
+      (aset hi j (max (aget hi j) (aget x j))))
+    [lo hi]))
+
+(defn clip-to
+  "x with each input clipped to [lo hi] (`train-range`), so a test row far
+  outside the rows a logit was fit on (Venezuela's 2019 food inflation)
+  cannot drive its log odds without bound; nil range leaves x as it is."
+  ^doubles [rng ^doubles x]
+  (if-let [[^doubles lo ^doubles hi] rng]
+    (let [out (double-array (alength x))]
+      (dotimes [j (alength x)] (aset out j (max (aget lo j) (min (aget hi j) (aget x j)))))
+      out)
+    x))
+
 (defn- keep-negative?
   "A fixed 15% of the negatives, chosen by hashing, for speed; weighted back up."
   [unit q]
@@ -605,6 +627,7 @@
                        beta nil
                        fx nil
                        prior prior
+                       rng nil
                        preds []]
                   (if-not yr
                     (with-meta preds {:prior prior})
@@ -623,6 +646,8 @@
                                       :when (and (some? y) (or y (keep-negative? unit q)))]
                                   {:x (xf r) :y y :q q :unit unit :path (when hier? (hier-path unit))
                                    :w (* (Math/pow 0.95 (/ (- q0 q) 4.0)) (if y 1.0 (/ 100.0 15.0)))})
+                          ;; the inputs' range on the rows the coefficients were fit to
+                          rng (if (some :y train) (train-range (map :x train)) rng)
                           [beta fx prior] (cond
                                             (not (some :y train)) [beta fx prior]
                                             hier? (let [f (fit-hier train k {:beta beta :fx fx :prior prior} (assoc hier-opts :raw raw))]
@@ -631,10 +656,10 @@
                                             :else [(lgt/fit train k {:prior prior :start beta :raw raw}) fx prior])
                           scored (for [{:keys [unit q y] :as r} prepared
                                        :when (and beta (= (quot q 4) yr) (>= yr score-from))]
-                                   [q (checked (lgt/predict beta (xf r) (if fx (hier/effect fx (hier-path unit)) 0.0))
+                                   [q (checked (lgt/predict beta (clip-to rng (xf r)) (if fx (hier/effect fx (hier-path unit)) 0.0))
                                              {:year yr :prior prior :unit unit})
                                     y unit])]
-                      (recur more beta fx prior (into preds scored)))))))
+                      (recur more beta fx prior rng (into preds scored)))))))
             ;; multi-task (mt-): the kind's rows and the other kinds' rows
             ;; weighted by lam, an extra column marking the others so the
             ;; kind keeps its own intercept; the coefficients are shared, so
@@ -649,6 +674,7 @@
                                            out))]
                 (loop [[yr & more] (filter #(>= % (+ 10 (first years))) years)
                        beta nil
+                       rng nil
                        preds []]
                   (if-not yr
                     preds
@@ -662,10 +688,11 @@
                                    {:x (x+ full true) :y y :w (* lam (w q y))})
                           train (concat own others)
                           beta (if (some :y own) (lgt/fit train k {:prior 100.0 :start beta :raw raw}) beta)
+                          rng (if (some :y own) (train-range (map :x train)) rng)
                           scored (for [{:keys [unit q y full]} prepared
                                        :when (and beta (= (quot q 4) yr) (>= yr score-from))]
-                                   [q (lgt/predict beta (x+ full false)) y unit])]
-                      (recur more beta (into preds scored)))))))
+                                   [q (lgt/predict beta (clip-to rng (x+ full false))) y unit])]
+                      (recur more beta rng (into preds scored)))))))
             ;; analogs (bnm.analog): fit on the resolved rows each scored
             ;; year, negatives thinned to a third of the usual sample
             run-analog

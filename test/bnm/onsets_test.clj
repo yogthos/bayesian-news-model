@@ -48,6 +48,22 @@
     (is (= 2003 (:year (ex-data e)))))
   (is (thrown? Exception (on/checked ##Inf {}))))
 
+(deftest test-rows-are-clipped-to-the-training-range
+  ;; bnm-uoc: Venezuela's 2019 food inflation (144000 against a training
+  ;; maximum of 551) drove war_onset's named forecast to 0.0
+  (let [train (vec (for [i (range 60)] {:x (double-array [1.0 (double (mod i 20))]) :y (< (mod i 20) 4) :w 1.0}))
+        beta (lgt/fit train 2 {:prior 10.0})
+        rng (on/train-range (map :x train))
+        ps (map #(lgt/predict beta (:x %)) train)
+        far (lgt/predict beta (on/clip-to rng (double-array [1.0 144000.0])))
+        inside (double-array [1.0 7.5])]
+    (is (= [[1.0 0.0] [1.0 19.0]] (mapv vec rng)))
+    (is (< (lgt/predict beta (double-array [1.0 144000.0])) 1e-6) "unclipped, it saturates")
+    (is (<= (reduce min ps) far (reduce max ps)) "a row far outside gets a p the training rows reach")
+    (is (= (vec inside) (vec (on/clip-to rng inside))) "a row inside the range is unchanged"))
+  (let [rng (on/train-range [(double-array [1.0 0.0 0.0]) (double-array [1.0 19.0 10.0])])]
+    (is (= [1.0 19.0 0.0] (vec (on/clip-to rng (double-array [1.0 144000.0 -5000.0])))) "each input clipped on its own")))
+
 (deftest country-means-look-only-backwards
   ;; the Mundlak (within-between) terms: each country's mean of the inputs
   ;; past the constant and the two history columns, from rows before the cut
