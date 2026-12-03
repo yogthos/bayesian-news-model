@@ -62,13 +62,15 @@
             [clojure.pprint]
             [clojure.string :as str]))
 
-(def base "t182-rel")
+(def base "t186-clip")
 (def base-end "The base of record's last origin, December 2025." (+ (* 12 2025) 11))
 (def ledger-dir "registered/ledger/")
 (def inputs-root "Where each issue's inputs are archived, read-only." "data/ledger-inputs/")
 
 (def inputs
-  "Every file the base reads, recorded by running t182-rel's command on
+  "Every file the base reads: t186-clip's, recorded by reproducing it byte
+  for byte at ea89bbd (3 December 2026, the thirty-third note to L1), the
+  list below with r10-avail-clip for r10-avail. First recorded by running t182-rel's command on
   this code through bnm.ledger/recording (30 November 2026, the
   twenty-eighth note to L1): the tables of earlier bases, the editions
   every input is read through (data/raw/vintages: Maddison, NMC, V-Dem,
@@ -106,12 +108,17 @@
    "data/raw/vintages/vdem/v11/tidy.tsv" "data/raw/vintages/vdem/v12/tidy.tsv"
    "data/raw/vintages/vdem/v13/tidy.tsv" "data/raw/vintages/vdem/v14/tidy.tsv"
    "data/raw/vintages/vdem/v15/tidy.tsv" "data/raw/vintages/wdi/first-published.tsv"
-   "data/runs/r10-avail/preds.tsv" "data/slow/coverage.tsv"
+   "data/runs/r10-avail-clip/preds.tsv" "data/slow/coverage.tsv"
    "data/slow/events.tsv" "data/slow/series.tsv"
    "data/slow/variables.tsv"])
 
 (def base-files
-  "The base of record's forecasts, data/runs/t182-rel/<kind>/forecasts.tsv
+  "The base of record's forecasts, data/runs/t186-clip/<kind>/forecasts.tsv
+  (3 December 2026, the thirty-third note to L1: t182-rel's command with
+  banking onsets read as their editions listed them (t186-leakfix) and
+  --known r10-avail-clip, the known run with each test row clipped to its
+  fold's training range (bnm-uoc); adopted by its registered rule; only
+  the six known-run kinds differ from t186-leakfix). t182-rel
   (30 November 2026, the twenty-eighth note to L1: t168-sov-boc's command
   with --known r10-avail on the code where every input is read as
   published, GDP per head relative to its edition; every kind differs).
@@ -177,40 +184,41 @@
   with banking's theory offset, its world funding and reserves, the year
   row's ratios held through recessions and banking's frailty at rho 0;
   banking is t104-rows-rho0's, the other ten t80-base's, t71-stack's."
-  {"banking_crisis" "726969ff5937feaf0a56c773139c4c7afe4aeda787f7ebc9168ee0a84d0a5f70"
-   "conflict_onset" "0d389df26af89dfb0ef15a459e4af9275382457f7f60a0092b52fdb1e3578d65"
-   "coup" "873c8344e5f8a4f609723c849a110a3cf467d076847dbf7dafc4eb376e28246c"
-   "currency_crisis" "8baeec7f0ad7f2a9839891c67f42185e9c7f013ce1172f98f04ef67694c74541"
-   "fiscal_consolidation" "d1dd2a2f43cebbed67474e2ddcd53af375018f50e6b87a73a2e6e97f18687079"
-   "food_price_shock" "a4ff29a5e3cc957256c14fd1166d256edbaaca5cb8992d6d6105e43d03e3b64f"
-   "growth_collapse" "db87f516ca826f004c2639d1c9a6730f775d2dc7fbffc7f6f468219ffcd11e8c"
-   "inflation_crisis" "2ec3f9e5b570621069c28cbdd00049860cfb2f5aad57e4592f6578d6db7a5538"
-   "market_crash" "62d78bf895cb7121294468715b872e53d2f31c709605343508f48f6f6e04ce17"
-   "protest_surge" "6cc48c8d9807b1e0cad5333f5122fe07df32ed4bd8de812ec025dfc4c6f6f3b9"
-   "sovereign_default" "b044fe74d617d65b01c6abfaa59c9948c49d1fd6fc8ca1d361a0fecb06e21d3a"
-   "violence_surge" "3e825896ba184caba7a9acd1c7b08f94a71d1020185b2a1cf291dbaf32a51653"
-   "war_onset" "2387301664040bed2c9c811a230d3320c188e60a029a3a626ec18693c2841c7b"})
+  {"banking_crisis" "56949da92ae0458955454ba9f09ac9eb01b53205506eb8f3eb5bd8854ea300fe"
+   "conflict_onset" "ca024a26512068565faac2426e3a7aa96daea331cdbe45e1274653900545c224"
+   "coup" "4c78e3c6f5f0a7616fff09096cfbf66afc8a68ac830c132ec4200d9e79a27d96"
+   "currency_crisis" "8edc84c30692eb0ef1f0be1f6dcec195253122d807bf94a951fcadcb5c71aa0d"
+   "fiscal_consolidation" "475a8a8c4bc31638983a191c82794c20c05c122d454b9dd23f82febd6e928684"
+   "food_price_shock" "683f9ac94022942596bead04e741cc15e58e653c1829bca2b0f1b879c1f524cb"
+   "growth_collapse" "39d23eb58a0b2b9c479f61cb304fd95316feb699b644bca29dc156105ff73333"
+   "inflation_crisis" "5f7bcc1c8738fa79c87cfba8283ca8ac3552c652a3ed0db22c9bd597e3b7b81d"
+   "market_crash" "59abfd066fc5e4dee37fb8557b491bee689ec0daf637e493018b3d80e26647fe"
+   "protest_surge" "42e3e256109ef307be870af4626fbc3141627805fa839fe2b656fb1678bf2776"
+   "sovereign_default" "e59ab75df3ceec326fdb20d6a6537a2cdfa8bd5c83572b3b896d4d13d1504958"
+   "violence_surge" "0e26d3a6cf3b5115c168b54872ad50c51febce59b95d897b352ea177fea71eb9"
+   "war_onset" "f19a902b0481b0aed13490f896ba422e39884e3570ed1228adbad001ce0f0447"})
 
 (def base-inputs
-  "The SHA-256 of every input t182-rel was built on, recorded by
-  reproducing it byte for byte on this code (30 November 2026): a run on
-  these must reproduce it."
-  {"data/derived/econ-coverage.csv" "863b42e001b45e7eb43569b3f48eb92035d62821f3a3ea9cd543d38c1c2a4c7f"
-   "data/derived/econ-events.csv" "4070fd4d07cfb6134781a40aabb36e00b6b2e07293f8987041e58be5065e2f0f"
+  "The SHA-256 of every input t186-clip was built on (the 2 December
+  refresh and r10-avail-clip), recorded by reproducing it byte for byte at
+  ea89bbd (3 December 2026; data/runs/logs/t186-clip-repro-inputs.edn): a
+  run on these must reproduce it."
+  {"data/derived/econ-coverage.csv" "5cf98fcd97604ceff8b31e1790d4368ae436369340e9c6352a254e1049731b62"
+   "data/derived/econ-events.csv" "6648993a9e645d40a71b9f17a8ab0aa0a7fe3c281c866d51551e841e8a2d68fd"
    "data/derived/fiscal-series.tsv" "a9f63ae68d5a32dc6da723da1de8f1591576a620ba5750379c12f546444f960b"
    "data/derived/fiscal.csv" "cf8a1f4e5769901d3f09e85f4925f1b0e89dddf4f2f1b7aae1aebab8e67d98bc"
-   "data/derived/global-monthly.tsv" "73eea048a95a237ec0bae3b9146cd2c8a502249995b6ada28dc0efa17ec37444"
+   "data/derived/global-monthly.tsv" "60595d83cdaf3b4922944e7c84d5fb6e93b86c4b376e6bba5d2ac1a1dee49788"
    "data/derived/jst-credit-gap.csv" "334bac25217589ad7d1f1d9e03e41e4770655bed0bea24e4d58b54da2906e9c4"
    "data/derived/lattice-annual.csv" "6bf028adc82c45e33d7d7d4d7bcd4581092ef8853b1dbbb3ebfd2dfebab6cf03"
    "data/derived/lattice-quarterly.csv" "6d90af49651238dd955526ea825a65796bcc30cf8f4aaaa8ec1d8630173a4923"
-   "data/derived/onset-history.tsv" "f6aa7491f6d6da849e1d97e227c0d3c621aed64e617352520b38f8d1bdf274b6"
+   "data/derived/onset-history.tsv" "18f040de9669bc3bcba05c9d0cbf3bf2bca7f879af9c2ca9bf584ab9406064e6"
    "data/derived/political-annual.csv" "8bc657fcc49bd69d52382a8237ad1f98f2ccb7237aa992a2551b243fd4108591"
    "data/derived/political-long.csv" "06a537c9f442aea6e1010a9ec7614ab44483b4917c5b283474704cad4f877563"
    "data/derived/political-states.csv" "2685bc4ff0ab40c2f88d38b9cd15f8acf809e589521896f972485fd74d13885f"
    "data/derived/rer-annual.tsv" "55897b6656b92272fdcc1e943782fe9c4a2a468643fb8ec8829aec270b9d8ed0"
    "data/derived/sovereign-boc-coverage.csv" "8cc15c5ae0b80e50dfda944156da87d63f49c8b09a7078a12b41045cbea1a080"
    "data/derived/sovereign-boc.csv" "fcc32d803e8379ee79e67654dcf800271af373b31d3a103096fdb74d57092c3a"
-   "data/fast/series.tsv" "26dd587a4336b833b4bde8c50d75b6e210bb7a8d989c01c423362024b458a970"
+   "data/fast/series.tsv" "14c23deb02c6d453c40533c1fee7b59ec1231471ffaca730ea44a302fe887d25"
    "data/raw/slow/jst/jst.csv" "c4e930b520a9b4488620c766292f1e2b55f3bbd67742097a634e5aa54a9c2020"
    "data/raw/slow/kaopen/kaopen.csv" "5b2d58021c0f3874f51730f0fbadba9eeb62d21beff6985abf809f1aeb5dd4dd"
    "data/raw/slow/lv/lv2026.csv" "e6725c183fa289724747e5876558014a73597099ac052d295a969acb86d11faf"
@@ -257,11 +265,11 @@
    "data/raw/vintages/vdem/v14/tidy.tsv" "a96200f3d9d4c9658c9b518a21877b3d950ecc12d8c3cbae6f5d1e4f920bff59"
    "data/raw/vintages/vdem/v15/tidy.tsv" "af738edff84afccf7d5411f0fe57395802a4d8dc8a30a6307670db66107d1ae0"
    "data/raw/vintages/wdi/first-published.tsv" "c5d8b842fdf0b0d9f4119e6b5188f3f90493fa55d878f56f2214e3aaa6734cdd"
-   "data/runs/r10-avail/preds.tsv" "f467c7eac7157560c6ecc588d6dab1145ba3d22eb29355fd002c8c0b026fb098"
-   "data/slow/coverage.tsv" "c1937d50f6a3ff2d2eb34342e1540ebae2c19cbe6742cce7d4883b861f9e54b3"
-   "data/slow/events.tsv" "4405a6d552a2fe549ae67c0b0ead5a88cbef98c0ecd8b139e437617c4ed493c0"
-   "data/slow/series.tsv" "9eba3cd75dc0e5519cbac7ae4a3f6b04a873aec31f522a4c1ecaccc641bcfeee"
-   "data/slow/variables.tsv" "1e2f1de00b9d9ab0855c79210480e69b7617b1c98ed3934d9aace7dbd3ccce99"})
+   "data/runs/r10-avail-clip/preds.tsv" "ccee2d5cc6110f2e7b4787469370b3709380391ecbf25da2fc6232c9c43d6e28"
+   "data/slow/coverage.tsv" "aeb8f748ff864a947d2ef4a6cee2d0381938ed813f5b05145707df0b3cdafaeb"
+   "data/slow/events.tsv" "6e3ba8f0b00d2b6f68b3e6f8f96093018880e4b2319b534f6ecac2049f9109b1"
+   "data/slow/series.tsv" "17047a6dcd36126711666ef29856a9a51bfc003decdf1e18c30918d9195960ab"
+   "data/slow/variables.tsv" "94875e52a240012793bd3a8b7387d74d1f773ca060c351c26d8b6ad23483c99e"})
 
 (def code-paths
   "What must be committed and clean before an issue: everything on the
@@ -564,14 +572,18 @@
 
 (def known
   "The bnm.onsets run the base's quarters pool with (bnm.world-run --known):
-  r10-avail, the onsets run on the reading where every input is read as
+  r10-avail-clip, r10-avail's command on fdee2f6, which clips each test
+  row's inputs to its fold's training range (bnm-uoc, 3 December 2026).
+  t182-rel and t186-leakfix read r10-avail, the onsets run on the reading where every input is read as
   published (docs/CALIBRATION.md A4, 29 November 2026). t104 to t168 read
   r7-at-fx; the first issue, t48 and t49 r6-at; 2026-Q4-r1 and t50
   r6-at-8ul; t52 r6-at-fx."
-  "r10-avail")
+  "r10-avail-clip")
 
 (defn command
-  "The base's bnm.world-run arguments, t182-rel's (twenty-eighth note to
+  "The base's bnm.world-run arguments, t186-clip's (thirty-third note to
+  L1): t182-rel's with --known r10-avail-clip; the leak fixes are code.
+  t182-rel's (twenty-eighth note to
   L1): t168-sov-boc's with --known r10-avail, on the code where every input
   is read as published. t168's (twenty-seventh note to L1):
   t162's with sovereign defaults' catalogue from the BoC-BoE database
@@ -973,13 +985,15 @@ To check by hand:
 ")
 
 (def base-code
-  "The commit whose code the base of record runs on: t182-rel reproduces
+  "The commit whose code the base of record runs on: t186-clip reproduces
+  byte for byte on every kind at ea89bbd, the leak fixes and the watch
+  list's edition-aware history (3 December 2026). Before it t182-rel reproduced
   byte for byte on every kind, reading the same 67 inputs, at 272dcdb,
   with NMC 7.0 read after June 2026 and the 2026 year limits lifted
   (2 December 2026; at 4e3f0be on augur v0.27.0, at bd8674e after the
   streamlining, first at 2fffe8b). Issues run from a commit whose code,
   bnm.ledger itself aside, is that commit's."
-  "272dcdb")
+  "ea89bbd")
 
 (def ledger-path "The issuing tool: not the base's model code." "tools/bnm/ledger.clj")
 

@@ -128,26 +128,32 @@
     (is (not-any? #{"data/runs/r6-at/preds.tsv" "data/runs/r6-at-8ul/preds.tsv" "data/runs/r6-at-fx/preds.tsv"} lg/inputs)
         "r6-at was fit on the pre-fix catalogues, r6-at-8ul and r6-at-fx on leaky series.tsv")))
 
-(deftest the-base-of-record-is-t182-every-input-as-published
+(deftest the-base-of-record-is-t186-clip
+  ;; thirty-third note to L1, 3 December 2026: t182-rel's command on
+  ;; leak-fixes (banking onsets read as their editions listed them, t186)
+  ;; with --known r10-avail-clip, the known run whose test rows are clipped
+  ;; to their fold's training range (bnm-uoc); adopted by its registered
+  ;; rule, reproduced byte for byte at ea89bbd reading these 67 inputs
+  (is (= "t186-clip" lg/base))
+  (is (= "r10-avail-clip" lg/known))
+  (is (= "ca024a26512068565faac2426e3a7aa96daea331cdbe45e1274653900545c224" (lg/base-files "conflict_onset")) "t186-clip's conflict onsets")
+  (is (= "4c78e3c6f5f0a7616fff09096cfbf66afc8a68ac830c132ec4200d9e79a27d96" (lg/base-files "coup")) "t186-clip's coups")
+  (is (some #{"data/runs/r10-avail-clip/preds.tsv"} lg/inputs))
+  (is (not-any? #{"data/runs/r10-avail/preds.tsv"} lg/inputs) "r10-avail's named models saturated outside the training range")
+  (is (= "ccee2d5cc6110f2e7b4787469370b3709380391ecbf25da2fc6232c9c43d6e28" (lg/base-inputs "data/runs/r10-avail-clip/preds.tsv")))
+  (is (= 67 (count lg/inputs)))
+  (is (= "r10-avail-clip" (second (drop-while #(not= "--known" %) (lg/command "t186-clip" 24311))))))
+
+(deftest the-base-before-was-t182-every-input-as-published
   ;; twenty-eighth note to L1, 30 November 2026: t168-sov-boc's command with
   ;; --known r10-avail on the code where every input is read as published
   ;; (bnm-7yg.8.3.6) and GDP per head is relative to its edition (step 2c);
-  ;; every kind differs from t168-sov-boc. The earlier notes' pins read
-  ;; not= since.
-  (is (= "t182-rel" lg/base))
-  (is (= "r10-avail" lg/known))
-  (is (= "db87f516ca826f004c2639d1c9a6730f775d2dc7fbffc7f6f468219ffcd11e8c" (lg/base-files "growth_collapse")) "t182-rel's growth collapses")
-  (is (= "726969ff5937feaf0a56c773139c4c7afe4aeda787f7ebc9168ee0a84d0a5f70" (lg/base-files "banking_crisis")) "t182-rel's banking crises")
-  (is (some #{"data/runs/r10-avail/preds.tsv"} lg/inputs))
+  ;; every kind differs from t168-sov-boc. Its pins read not= since t186-clip.
+  (is (not= "db87f516ca826f004c2639d1c9a6730f775d2dc7fbffc7f6f468219ffcd11e8c" (lg/base-files "growth_collapse")) "t182-rel's growth collapses")
+  (is (not= "726969ff5937feaf0a56c773139c4c7afe4aeda787f7ebc9168ee0a84d0a5f70" (lg/base-files "banking_crisis")) "t182-rel's banking crises")
   (is (not-any? #{"data/runs/r7-at-fx/preds.tsv"} lg/inputs) "r7-at-fx read the series before the availability layer")
   (is (some #{"data/raw/vintages/wdi/first-published.tsv"} lg/inputs))
-  (is (some #(str/starts-with? % "data/raw/vintages/maddison/") lg/inputs))
-  (is (= 67 (count lg/inputs)))
-  (let [log (io/file "data/runs/logs/t182-rel-run.txt")]
-    (when (.exists log)
-      (testing "the command is t182-rel's, as its run recorded it"
-        (let [line (first (filter #(str/starts-with? % "args: ") (line-seq (io/reader log))))]
-          (is (= (read-string (subs line 6)) (lg/command "t182-rel" 24311))))))))
+  (is (some #(str/starts-with? % "data/raw/vintages/maddison/") lg/inputs)))
 
 (deftest the-base-before-was-t168-with-the-boc-boe-sovereign-target
   ;; twenty-seventh note to L1, 28 November 2026: t162's command with
@@ -362,7 +368,8 @@
   ;; shaped theory (t119); war onsets' theory, which failed, left out
   (is (not= "ec86c1a3afc93bf2aaf44e9c3a1aaa41c06868ab00a5a362970eddbff2c72f13" (lg/base-files "coup")) "t119's coups, replaced by t137's (eighteenth note)")
   (is (not= "25fafb6577491beb364e3809352ea2fb38bec4cc416b71596abba0f77e9c70b1" (lg/base-files "war_onset")) "war onsets unchanged")
-  (is (= "f6aa7491f6d6da849e1d97e227c0d3c621aed64e617352520b38f8d1bdf274b6" (lg/base-inputs "data/derived/onset-history.tsv")))
+  (is (not= "f6aa7491f6d6da849e1d97e227c0d3c621aed64e617352520b38f8d1bdf274b6" (lg/base-inputs "data/derived/onset-history.tsv"))
+      "rebuilt by the 2 December refresh, which t186-clip read")
   (is (some #{"data/derived/onset-history.tsv"} lg/inputs))
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
@@ -706,9 +713,10 @@
   ;; longer reproduced t168-sov-boc, so issues ran from 15daf44; t182-rel
   ;; reproduces byte for byte at 2fffe8b, after the streamlining at
   ;; bd8674e (30 November 2026), on augur v0.27.0 at 4e3f0be and with NMC 7.0
-  ;; read and the 2026 year limits lifted at 272dcdb (2 December)
+  ;; read and the 2026 year limits lifted at 272dcdb (2 December); t186-clip
+  ;; at ea89bbd (3 December)
   (is (nil? (lg/base-code-check "")))
-  (is (thrown-with-msg? Exception #"issue from a worktree at 272dcdb" (lg/base-code-check "tools/bnm/named.clj\n")))
+  (is (thrown-with-msg? Exception #"issue from a worktree at ea89bbd" (lg/base-code-check "tools/bnm/named.clj\n")))
   (testing "the ledger itself is not the base's model code"
     (is (nil? (lg/base-code-check "tools/bnm/ledger.clj\n")))))
 
