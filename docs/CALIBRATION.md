@@ -5611,6 +5611,12 @@ The r10-avail rerun shows about 110 rows per `named` model with p below 1e-6 or 
 3. **Rerun r10-avail** on the fix, kind by kind, then the four review runs again on that known run. Results replace those of the runs made on the unclipped known run, which are reported as well.
 4. **Read.** Saturated rows before and after, and each kind's pooled log score of the named models against the unclipped run over the same rows (90% year-block interval). A loss is reported, but it is no reason to keep forecasts of 1e-32. Adoption is the user's.
 
+**Adoption rule for t186-clip (the user, 2 December 2026: "if the result improve let's adopt, if not let's figure out why"; written before any result).** t186-clip is t186-leakfix's command with `--known r10-avail-clip`. It is scored against t186-leakfix with bnm.world-score, origins 2003-2022. "Improves" means both of these:
+1. the pooled log difference is above 0;
+2. no kind's log interval lies wholly below 0.
+
+Then it is adopted: base-code stays, `bnm.ledger/known` becomes r10-avail-clip, and the base becomes t186-clip after a byte-for-byte check. Otherwise it is not adopted, and the cause is diagnosed before anything else changes: which kinds and rows lose, against which known-run model's changed forecasts. Reported either way: the step 4 reading (saturated rows; each kind's named-model log score, clipped against unclipped) and the alert table at p >= 0.2.
+
 **Diagnosis (2 December 2026).** war_onset and conflict_onset were recomputed in the REPL with the named model only (data/runs/uoc-diag, not a registered run), recording every forecast below 1e-6 or above 1 - 1e-6 with its inputs and its fold's training range.
 - All 155 such forecasts have the same cause: war 64, conflict 91, from Venezuela (150) and Zimbabwe (5), 2018-2021. In each one the first named input, food inflation, is outside the training range, by 2 to 606 times the range's width. For example, Venezuela's 2019 value is 144,000 against a training maximum of 551. That input's term is more than half of the log odds in every case. The cause is confirmed.
 
