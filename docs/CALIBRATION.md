@@ -5701,3 +5701,13 @@ bnm-ris says banking's lattice loses the credit signal its inputs carry. Its not
 - t186-clip, 2003-2022: JST AUC 0.677 [0.600, 0.778], log skill +0.0331 [-0.0149, +0.0897], mean p/rate 0.77; outside JST AUC 0.540 [0.438, 0.665], log skill -0.0034 [-0.0088, +0.0010], mean p/rate 1.63; all 0.630, +0.0015.
 - Over 2003-2020, t156's years: JST AUC 0.666 against 0.697 at t156 and the reference's 0.699. The gap is more than 0.02, so bnm-ris stays open.
 - Before any candidate: the reference's 0.699 was computed on t150-base's rows, and it reads JST's single revised file, so it may not be a point-in-time bar. docs/studies/banking_credit_check.clj is rerun unchanged on t186-clip's rows (registered here, before running) to put the reference and the base on the same rows. The candidate is named after that.
+
+**Reference rerun: result (3 December 2026; banking_credit_check.clj on t186-clip, unchanged).** JST countries 2003-2020, 308 rows, 28 onsets: logit AUC 0.699, log against clim +0.0227; lattice 0.664, +0.0024. On JST's own flags 0.701 against 0.662.
+
+**Reading.** The gap is real on these rows, but it is not the lattice losing what its inputs carry:
+1. The reference reads the credit stretch and three-year growth from JST's one revised file, first public October 2016 (resources/bnm/releases.tsv). From 2003 the base reads credit from the BIS, dated by its releases (`--dated-credit`), and on those rows the BIS-spliced stretch ranks 0.49 against JST's 0.70 (t95 trace, CALIBRATION "Where the banking signal is lost"; not recomputed here).
+2. A logit on the lattice's own inputs ties the lattice at JST (log skill -0.0011 against -0.0013; "reference models on t150-base", 26 November).
+So bnm-ris as written (the lattice loses the signal its inputs carry) is closed: the lattice keeps what its point-in-time inputs carry, and the reference's lead comes from revised credit a forecaster did not have before October 2016. What is left is a limit of the data, and one level error:
+- At JST countries, point-in-time credit ranks worse than revised credit; a better point-in-time credit series is a data task.
+- Outside JST no input known in time ranks banking crises (AUC 0.540), and the forecasts run at 1.63 times the rate (log skill -0.0034 [-0.0088, +0.0010]). An intercept fix for banking alone lost in t157-recal-all (-0.00075), because the error follows the waves; an outside-JST level fix is a tuning candidate for the user to decide, not a bug fix.
+No code change follows from step 2.
