@@ -5762,3 +5762,14 @@ Reading:
 4. Growth collapses do not rank countries (0.459). Their alerts beat the constant rule (0.386 against 0.473) because they catch world waves (2008 caught, 2019 missed), not which countries.
 5. Market crashes do no better than never alerting; sovereign defaults and food price shocks add nothing to the country's own record.
 Nothing in the model changes from this review.
+
+**Correction (bnm-15w; registered 4 December 2026, before any code or number).** A review of the usability result found two evaluation defects and one misreading. All three are confirmed:
+1. *Climatology read unresolved rows.* The year node's window is 24 months (bnm.lattice-banking/scales), and economic catalogues publish 18 months later. A December y-2 row resolves around June y+2, so it was not known at origin y.
+2. *History counted forecast rows, not onsets.* An annual onset is the outcome of two overlapping 24-month rows, so it was counted twice, and outcomes were read before they were published.
+3. *Growth did not catch 2008.* Origins 2007 (p 0.177 against a rate of 0.235) and 2008 (0.095 against 0.202) were missed. The caught growth episode is origin 2018 (0.276 against 0.589, the 2019-20 window): one wave call, made before COVID-19 was known.
+
+The result above and its table are withdrawn. They are recomputed by a versioned tool, tools/bnm/usability.clj (tests in test/bnm/usability_test.clj), on the catalogues the base is scored on (bnm.world-run/run-catalogues of bnm.ledger/command):
+- *Climatology:* bnm.benchmarks' `:rate`, the kind's past rate over rows whose outcome is known by the origin (window end plus the catalogue's known-lag).
+- *History:* the number of distinct onsets in the country's catalogue in the ten years to the origin that are published at it: `lb/onsets-at`, cut at `lb/published-through`.
+
+Rows, AUC (within origin, pooled by onset pairs), lift, p/rate, the 90% intervals (2000 origin-year draws, seed 1) and the grading rule are unchanged. The alert table (bnm.alerts) is not affected.
