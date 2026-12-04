@@ -5922,3 +5922,25 @@ Any difference is reported and explained before any score is read as a result.
 **Scoring.** As t190-pub: docs/studies/t190_score.clj t191-split against t189-fp, with bnm.usability grades and bnm.alerts.
 
 **Disclosed before any number: the choice of kinds is in sample.** Inflation and fiscal consolidation were picked because they gained in t190-pub2, on the same 2003-2022 rows this run is scored on. If expectation 1 holds, the score follows from t190-pub2's figures: those two kinds' gains and zero elsewhere. That means the guide (pooled log above 0, no kind's interval wholly below 0) is met by construction, so this is not an out-of-sample test of the split. What the run settles is the mechanism and a run of record. The first out-of-sample evidence is the next issue's scoring. Adoption is the user's call.
+
+**t191-split: result (4 December 2026, 15:05-16:28 at e4fb047; data/runs/logs/t191-split-run.txt, t191-split-scores.txt, t191-split-alerts.txt).**
+
+*Mechanism check: both expectations hold on all 13 kinds.*
+- The 11 kinds learning the final set have p byte for byte t189-fp's, and scored labels byte for byte t190-pub2's.
+- Inflation crises and fiscal consolidations are byte for byte t190-pub2's.
+
+*Against t189-fp rescored on the run's rows* (log; positive means t191-split is better):
+- **Pooled:** +0.0060 [+0.0033, +0.0092]. Brier +0.0017 [+0.0007, +0.0029].
+- **Inflation crises:** +0.0586 [+0.0267, +0.0990].
+- **Fiscal consolidations:** +0.0192 [+0.0036, +0.0404].
+- **Every other kind:** exactly 0.
+No kind's interval lies wholly below 0, so the guide is met. As disclosed at registration, this follows by construction from the in-sample choice of kinds, and it is not an out-of-sample test.
+
+*Grades.* Inflation crises move from not usable to probabilities: AUC 0.816, log skill +0.0112, p/rate 0.74, lift 4.9 (t189-fp on the same rows: 0.744, -0.0474, 2.47, 0.8). Fiscal consolidations stay not usable: AUC 0.572 against 0.586, log skill +0.0055 against -0.0137, lift 1.2. Every other grade is identical to t189-fp's on the same rows.
+
+*Alerts at p 0.2.*
+- Inflation crises: cost -0.038 [-0.080, -0.006] against t189-fp, a gain. The run issues no alerts, where the base's false alarms cost more than never alerting.
+- Fiscal consolidations: cost +0.013 [-0.029, +0.063], within noise.
+- Pooled: cost -0.002 [-0.006, +0.002].
+
+*Decision.* The user's. If adopted, t191-split's command becomes the base of record, and the next issue's scoring is the first out-of-sample evidence for the split.
