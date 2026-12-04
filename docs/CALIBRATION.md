@@ -5711,3 +5711,5 @@ So bnm-ris as written (the lattice loses the signal its inputs carry) is closed:
 - At JST countries, point-in-time credit ranks worse than revised credit; a better point-in-time credit series is a data task.
 - Outside JST no input known in time ranks banking crises (AUC 0.540), and the forecasts run at 1.63 times the rate (log skill -0.0034 [-0.0088, +0.0010]). An intercept fix for banking alone lost in t157-recal-all (-0.00075), because the error follows the waves; an outside-JST level fix is a tuning candidate for the user to decide, not a bug fix.
 No code change follows from step 2.
+
+**t189-base: result (4 December 2026, 23:48-01:05; data/runs/logs/t189-base-run.txt).** Completes at aff4815. Its 13 forecasts.tsv equal t186-clip's byte for byte: the 3 December refresh and the rebuilt known run change nothing through month 24311, as reading every input as published should (the new values all lie after it). So t189-fp is in effect read against t186-clip itself.
