@@ -6051,3 +6051,33 @@ Banking's AUC moves even under M1 because 8% of its rows lack an exposure and ke
 A variant with the intercept fixed at 0 was not registered, and running it after these numbers would be a new, disclosed trial.
 
 *Signal noted for item 4 (growth regimes).* Openness and income alone (M2) raise growth's within-origin AUC by +0.112 [+0.047, +0.170] per kind and +0.140 [+0.057, +0.220] pooled, while its log score falls through the intercept. This fits the review's finding that growth collapses hit different countries in quiet years and in global waves. It is evidence for item 4's design, not a result for this pilot.
+
+## Market crash selectivity, stage 0 pilot (review item 5; registered 4 December 2026, before any code or number)
+
+The user: "go", on the design posted for review. Market crashes' within-origin AUC on the base is 0.53, below the country's own crash history (0.61), and false alarms run at 51%. The question is whether a ranking-only correction improves selectivity without changing any origin's level. Calm-year level and wave timing are deliberately left alone, since earlier trials found that moving the level trades against the next wave (diagnosis of 22 November; t135, t136).
+
+**Mechanism: a level-preserving re-ranking.** At each December origin t, 2003-2022:
+1. A logistic is fitted (augur.logit/fit, ridge prior 1.0 on standardized slopes, intercept free) on market_crash's year country rows from December origins 1980 whose label is known by t (lb/label-known-at), with the base's issued p (t191-split) as offset, logit clipped to [1e-6, 1 - 1e-6].
+2. It is applied to t's rows. Each origin's log odds then move by one constant c_t, found by bisection, so that the origin's mean p equals the base's mean p exactly. Only the order of countries within an origin can change.
+
+**Inputs, nested:**
+- **R1:** the country's market crash onsets in the ten years to t, as published at t (bnm.usability/history). It is never missing.
+- **R2:** R1 plus four inputs the lattice already reads for the financial kinds' quarters (bnm.named/financial, as published): the 24-month share-price change, 12-month share-price volatility, their product, and the 3-year change in credit to GDP. Each is standardized across the countries observed at t. A missing value reads 0 (the origin's cross-country mean), and coverage is reported.
+
+**Scoring** on the base's rows (bnm.usability/year-rows, December origins 2003-2022), each variant paired with the base:
+- Within-origin AUC change (model minus base, pooled by pairs), with a 90% interval over 2000 draws of origin years (seed 1).
+- Log and Brier (augur.score/paired-loss-2way, 400 reps, seed 1, 90%, units countries, one-year blocks).
+- Alerts at p ≥ 0.2, with a miss costing 4 false alarms: cost, hit rate and false-alarm rate, and the paired cost change over the same draws.
+- p/rate, which by construction equals the base's.
+- R2 against R1: the AUC change and paired log.
+
+**Gate.** R1 and R2 are judged separately. A variant passes when all four hold:
+1. The AUC change's lower bound is above 0.
+2. The log interval is not wholly below 0.
+3. The alert-cost interval is not wholly above 0 (worse).
+4. The false-alarm rate does not rise.
+R2 is preferred only if it passes and its AUC change over R1 has a point estimate above 0. Otherwise R1 is preferred if it passes.
+
+**Routing.** If one passes, stage 1 is a separate registration: an exact port as a residual re-ranking after the run, a trial of its own. No existing gauge group changes. If neither passes, item 5 closes as tested.
+
+**Disclosure.** Market crashes have been tuned on 2003-2022 many times (t113-t136), and the inputs were chosen with that history known. This is a development-sample result, and adoption evidence needs the 2027-Q1 and later issues.
