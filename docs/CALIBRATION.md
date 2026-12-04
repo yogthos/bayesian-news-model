@@ -5965,3 +5965,10 @@ bnm-3qh: on t189-fp, inflation's exposure residual drove false waves in 2005-08 
 3. **The exposure group's weight** at the year country node by origin (weights.tsv), for each run.
 
 **Rule.** A *false wave* is an origin year whose mean p is at least 3 times its realized rate and at least 0.05 above it. bnm-3qh closes as resolved by t191-split if two things hold: t191-split has no false wave in 2003-2022, and its top-decile lift is at least 2. Otherwise it stays open, and the registered comparison (theory-offset only, without exposure, residual shrunk) is the next trial.
+
+**bnm-3qh reassessed: result (4 December 2026; docs/studies/inflation_3qh.clj, data/runs/logs/inflation-3qh-t191.txt).** Both conditions of the rule hold, so bnm-3qh closes as resolved by t191-split.
+- **False waves.** t191-split has none in 2003-2022. Its mean p in 2005-08 is 0.006-0.009, against t189-fp's 0.046, 0.080, 0.167 and 0.211 on the same rows (2006-08 are false waves under the rule).
+- **Top decile.** Hit rate 0.059, lift 4.88, 19 of 39 onsets (t189-fp: lift 0.77, 3 onsets; 249 of its 321 rows were 2005-08). t191-split's top decile is spread across the years, heaviest in 2003 and 2018-22.
+- **Exposure weight** at the year country node is 0.0000 in every year, against 0.99 or more in 2003-08 for t189-fp. The averaging no longer gives the exposure group any weight, so the residual that drove the false waves is out of the forecast.
+
+*Observation, outside the rule.* From 2009 to 2021 t191-split forecasts below the realized rate: mean p 0.003-0.015 against rates of 0.006-0.025, and p/rate 0.74 over all years. That is inside bnm.usability's 0.67-1.5 band, so no grade depends on it. Watch it at the 2027-Q1 scoring.
