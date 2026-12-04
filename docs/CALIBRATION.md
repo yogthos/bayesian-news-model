@@ -5903,3 +5903,22 @@ Training on the final at-risk set is not a leak: a training row is read only onc
 - **Alerts:** still none at p 0.2; 2006 and 2007 missed.
 - **Pooled over all kinds:** log +0.0041 [+0.0015, +0.0074], as for t190-pub. The guide is still not met (conflict, food and war lose).
 The decision on training and scoring is the user's (see the t190-pub reading).
+
+## t191-split: score at risk as published, train each kind on its own set (bnm-09t; registered 4 December 2026, before any code or run)
+
+The user chose the split after t190-pub2. Scoring and training become separate choices:
+- **Scoring:** every kind is scored on rows at risk as published at the origin, labelled as in t190-pub.
+- **Training:** inflation crises and fiscal consolidations train on that same set (as in t190-pub2). Every other kind trains on the final at-risk set, as the base does.
+
+**The change.** Add `--at-risk-train-published <kinds>`, a comma list used with `--at-risk-published true`. A kind not on the list gets the catalogue key :at-risk-train-final, and its lattice target reads the final at-risk test for learning: the pending rows, the frailty gauges' mean, and theory offsets. Its forecasts row still carries the label as published. A row at risk only as published is issued and scored but not learned. The lattice takes two new optional target keys: `:learn false` and `:score <label>`. Without them every path is byte for byte as now. Banking gets the key through spec-opts and lb/build, as with --at-risk-published. Test-first. Without the new flag, t190-pub2's command must behave as before, and the full suite must pass.
+
+**The run.** t191-split: the base's command (bnm.ledger/command, end 24311) plus `--at-risk-published true --at-risk-train-published inflation_crisis,fiscal_consolidation`, run from the worktree at the commit that adds it.
+
+**Expected, as a check of the mechanism** (kinds are trained independently):
+1. The 11 kinds trained on the final set have p byte for byte t189-fp's, and scored labels byte for byte t190-pub2's.
+2. Inflation and fiscal consolidation are byte for byte t190-pub2's.
+Any difference is reported and explained before any score is read as a result.
+
+**Scoring.** As t190-pub: docs/studies/t190_score.clj t191-split against t189-fp, with bnm.usability grades and bnm.alerts.
+
+**Disclosed before any number: the choice of kinds is in sample.** Inflation and fiscal consolidation were picked because they gained in t190-pub2, on the same 2003-2022 rows this run is scored on. If expectation 1 holds, the score follows from t190-pub2's figures: those two kinds' gains and zero elsewhere. That means the guide (pooled log above 0, no kind's interval wholly below 0) is met by construction, so this is not an out-of-sample test of the split. What the run settles is the mechanism and a run of record. The first out-of-sample evidence is the next issue's scoring. Adoption is the user's call.
