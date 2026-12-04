@@ -5713,3 +5713,8 @@ So bnm-ris as written (the lattice loses the signal its inputs carry) is closed:
 No code change follows from step 2.
 
 **t189-base: result (4 December 2026, 23:48-01:05; data/runs/logs/t189-base-run.txt).** Completes at aff4815. Its 13 forecasts.tsv equal t186-clip's byte for byte: the 3 December refresh and the rebuilt known run change nothing through month 24311, so whatever the refresh changed does not reach those rows (not traced value by value). So t189-fp is in effect read against t186-clip itself.
+
+**t189-fp: result (4 December 2026, 01:05-02:11; data/runs/logs/t189-fp-run.txt, t189-scores.txt).** Completes at 2a95be9 (branch recession-fp). Only banking crises differ; the other 12 kinds equal t189-base byte for byte, as expected.
+- Banking against t189-base, 2003-2022: Brier +0.00008 [-0.00009, +0.00022], log +0.00012 [-0.00139, +0.00143]; pooled over kinds +0.00001. Alerts unchanged (none at p >= 0.2; 2006 and 2007 missed, mean p 0.043 and 0.033 against rates 0.169 and 0.146).
+- By place (bankjst.py): JST AUC 0.677 to 0.653, log skill +0.0331 either way; outside JST AUC 0.540 to 0.527, log skill -0.0034 to -0.0033, mean p/rate 1.63 to 1.60.
+- Reading: neutral. Reading the flag as first printed costs nothing in score. As registered, the fix stays on the branch as a point-in-time correction. Moving the base onto it (t189-fp as base, base-code 2a95be9, the two WDI edition tables added to bnm.ledger/inputs, a byte-for-byte check) is the user's decision.
