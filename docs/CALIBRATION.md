@@ -5736,3 +5736,29 @@ The user asked where the model stands for use. No run; data/runs/t189-fp as it i
 Grading, fixed now: a kind is **usable as a ranking** if its within-origin AUC's lower bound is above 0.5 and lift is at least 2; **usable as probabilities** if also its log skill's lower bound is above 0 and mean p/rate is within 0.67-1.5; otherwise **not usable**. Nothing in the model changes from this review.
 
 **Addendum (registered 4 December 2026, after check 1's table and before computing this).** Check 1 shows within-origin AUCs near 0.9 at conflict onsets, war onsets and coups, which own history alone may give. So, on the same rows: a persistence ranking, each country's count of onset rows of the kind at origin years y-11 to y-2 (outcomes resolved by the origin, from the same forecasts.tsv), scored by within-origin AUC; and the model's AUC less persistence's, with a 90% interval from the same origin-year draws. A kind graded above whose difference has its lower bound at or below 0 is reported as **"history does as well"**: usable, but the model adds nothing a country's own record does not give. The grades are not otherwise changed.
+
+**Usability review: result (4 December 2026; data/runs/logs/usability-t189-fp.txt, -pers.txt, -alerts.txt).** Year node, countries, December origins 2003-2022. AUC is within origin; "history" is the persistence ranking of the addendum; alerts at p >= 0.2 against the better constant rule.
+
+| kind | AUC [90%] | over history [90%] | log skill [90%] | p/rate | alert cost / constant | grade |
+|---|---|---|---|---|---|---|
+| conflict onset | 0.919 [0.899, 0.935] | +0.134 [+0.114, +0.152] | +0.100 [+0.083, +0.117] | 0.97 | 0.186 / 0.324 | probabilities |
+| war onset | 0.918 [0.892, 0.940] | +0.178 [+0.151, +0.205] | +0.034 [+0.024, +0.044] | 1.45 | 0.083 / 0.101 | probabilities |
+| coup | 0.875 [0.858, 0.892] | +0.244 [+0.213, +0.276] | +0.062 [+0.056, +0.067] | 0.91 | 0.138 / 0.180 | probabilities |
+| violence surge | 0.828 [0.801, 0.855] | +0.161 [+0.137, +0.189] | +0.074 [+0.067, +0.082] | 1.18 | 0.251 / 0.320 | probabilities |
+| protest surge | 0.828 [0.783, 0.873] | +0.105 [+0.077, +0.130] | +0.025 [+0.018, +0.032] | 1.30 | 0.097 / 0.122 | probabilities |
+| currency crisis | 0.742 [0.697, 0.784] | +0.081 [+0.036, +0.120] | +0.020 [+0.011, +0.029] | 1.32 | 0.139 / 0.149 | probabilities |
+| banking crisis | 0.743 [0.637, 0.806] | +0.264 [+0.148, +0.339] | +0.008 [+0.005, +0.011] | 1.32 | no alerts / 0.128 | probabilities |
+| sovereign default | 0.655 [0.613, 0.705] | +0.029 [-0.039, +0.108] | +0.005 [+0.003, +0.007] | 1.02 | 0.138 / 0.137 | probabilities; history does as well |
+| food price shock | 0.589 [0.555, 0.633] | -0.003 [-0.032, +0.033] | +0.022 [-0.011, +0.055] | 1.50 | 0.605 / 0.617 | ranking; history does as well |
+| fiscal consolidation | 0.627 [0.599, 0.655] | +0.084 [+0.057, +0.113] | +0.025 [+0.019, +0.032] | 0.98 | 0.681 / 0.728 | not usable (lift 1.7) |
+| inflation crisis | 0.751 [0.669, 0.821] | +0.180 [+0.108, +0.245] | -0.048 [-0.081, -0.021] | 2.44 | 0.087 / 0.049 | not usable |
+| market crash | 0.543 [0.480, 0.630] | -0.041 [-0.123, +0.073] | +0.060 [-0.047, +0.184] | 1.38 | 0.774 / 0.712 | not usable |
+| growth collapse | 0.459 [0.379, 0.516] | -0.020 [-0.097, +0.044] | +0.024 [-0.031, +0.093] | 0.82 | 0.386 / 0.473 | not usable |
+
+Reading:
+1. Seven kinds rank countries well and carry calibrated-enough probabilities, each beyond the country's own record: the four political-violence kinds, protest, coups, and (weaker) currency and banking crises.
+2. Banking ranks within a year (0.743) but not across years (pooled 0.621): it does not see the waves; 2006 and 2007 were missed and nothing reaches p 0.2. Step 2 found its ranking is at the JST countries.
+3. Inflation crises rank within a year (0.751, beyond history) but run at 2.44 times the rate, so the probabilities lose to climatology and the alerts cost more than never alerting. This is a level error.
+4. Growth collapses do not rank countries (0.459). Their alerts beat the constant rule (0.386 against 0.473) because they catch world waves (2008 caught, 2019 missed), not which countries.
+5. Market crashes do no better than never alerting; sovereign defaults and food price shocks add nothing to the country's own record.
+Nothing in the model changes from this review.

@@ -2,6 +2,8 @@
 
 ## State as of 2026-11-27 (branch `banking-redesign`)
 
+**Usability (4 December 2026; docs/CALIBRATION.md, usability review):** seven kinds usable as probabilities beyond own history (conflict, war, coup, violence, protest, currency, banking within a year); sovereign defaults and food prices add nothing to history; inflation (level 2.44x), growth collapses (no country ranking), market crashes and fiscal consolidations not usable.
+
 **The base of record is t189-fp** (thirty-fourth note to amendment L1, 4 December 2026; docs/CALIBRATION.md, bug triage): t186-clip's command on the code where banking's recession flag reads GDP growth as first printed by each origin (WDI archive editions). Neutral in score, a point-in-time correction; reproduces byte for byte at 2a95be9 reading 69 inputs, the 3 December refresh among them. The bug triage of 3 December closed PIT 1-4, bnm-0fe and bnm-ris (banking keeps what its point-in-time inputs carry; the reference logit's lead came from JST's revised credit). The late-January refresh and the 2027-Q1 issue are bnm-ewf.
 
 **Before it, t186-clip** (thirty-third note to amendment L1, 3 December 2026; docs/CALIBRATION.md, review fixes and bnm-uoc): t182-rel's command on the code where banking onsets are read as their editions listed them, with `--known r10-avail-clip`, the known run whose test rows are clipped to their fold's training range. It met the user's adoption rule against t186-leakfix (pooled log +0.00013 [-0.00008 +0.00049]) and reproduces byte for byte at ea89bbd. The 2027-Q1 issue goes out on it.
