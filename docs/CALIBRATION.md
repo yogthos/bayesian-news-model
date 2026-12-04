@@ -5873,3 +5873,26 @@ bnm.ledger/score-rows gets it through run-catalogues, so issues on such a comman
 It found two things the correction did not say:
 1. *The climatology changed form as well as cutoff.* bnm.benchmarks' `:rate` is the past rate with no smoothing, where the withdrawn scratchpad used (c + 0.5) / (n + 1). It is the project's existing benchmark, and no grade depends on it.
 2. *Conflict and war climatology is slightly conservative.* `:rate` waits the window plus the 24-month known-lag (48 months), while their release-calendar labels resolve at about 34 months (lb/label-known-at). Recomputed with each row's exact label-known-at, the rows are identical and log skill moves by 0.000018 (conflict) and 0.000066 (war). There is no look-ahead, and no grade changes.
+
+**t190-pub: result (4 December 2026, 11:16-12:01 at 5d4d140; data/runs/logs/t190-pub-run.txt, t190-scores.txt, t190-alerts.txt).**
+
+*Disclosed implementation error.* Banking's forecasts are byte for byte t189-fp's, so the flag did not reach banking. Banking builds its own catalogue in bnm.lattice-banking/build, outside run-catalogues. The registration covers every catalogue. The fix passes the flag through bnm.world-run/spec-opts to the build, with a test. The run is repeated at the fix as t190-pub2. Its 12 other kinds must equal t190-pub's byte for byte, and only banking is new. The figures below are for the 12 kinds the flag did reach.
+
+*Against t189-fp rescored on t190-pub's rows* (log; positive means t190-pub is better):
+- **Pooled:** +0.0041 [+0.0015, +0.0073]. Brier +0.0011 [+0.0001, +0.0023].
+- **Gains:** inflation crises +0.0586 [+0.0267, +0.0990] and fiscal consolidations +0.0192 [+0.0036, +0.0404].
+- **Losses:** conflict onsets -0.0115 [-0.0176, -0.0060], food price shocks -0.0078 [-0.0173, -0.0000] and war onsets -0.0017 [-0.0032, -0.0003].
+- The rest are within noise.
+
+*Grades on t190-pub's rows.* Inflation crises move from not usable to probabilities: AUC 0.816, log skill +0.0112, p/rate 0.74, lift 4.9 (t189-fp on the same rows: 0.744, -0.0474, 2.47, 0.8). Every other grade is unchanged.
+
+*Guide.* Pooled log is above 0, but three kinds' intervals are wholly below 0, so the guide is not met.
+
+*Reading.* At-risk-as-published changes two things at once:
+1. **Scoring.** Every issued row is scored.
+2. **Training.** Rows in a crisis not yet published enter training as at risk.
+On the scored rows t189-fp's forecasts, trained on the final at-risk set, do better at conflict, war and food. For those kinds the training change costs skill.
+
+The inflation gain is in the training. Rows during runs not yet published now teach the exposure model that high inflation is not always a new onset. This bears on bnm-3qh, whose false 2006-08 wave came from the exposure residual.
+
+Training on the final at-risk set is not a leak: a training row is read only once its outcome and its at-risk inputs are published. So the two choices can be made separately. Every kind can be scored on rows at risk as published, and each kind can be trained on whichever set it does better on. That is the user's decision, after t190-pub2.
