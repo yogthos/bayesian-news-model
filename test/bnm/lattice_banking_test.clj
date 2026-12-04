@@ -280,3 +280,32 @@
     (is (every? nil? (map #(nth masked (.indexOf lb/half-raw-names %)) (keys lb/half-raw-sources))) "before JST was public: nothing")
     (is (= (subvec open 6 9) (subvec masked 6 9)) "the catalogue's history is kept")
     (is (= 1.0 (first ((:half-decade (lb/annual-raw jst {} cat {:first-public fp})) "USA" (+ 11 (* 12 2017))))) "after: read")))
+
+(deftest bnm-09t-at-risk-as-published-at-the-origin
+  ;; onset January 2000 (24000), busy its year, known 18 months on
+  (let [base {:onsets {"AAA" (sorted-set 24000)}
+              :busy {"AAA" (into (sorted-set) (range 24000 24012))}
+              :from {"AAA" 0} :through {"AAA" 30000} :known-lag 18 :grid [12 0] :refractory 60}
+        pub (assoc base :at-risk-published true)
+        year (fn [cat t] (#'lb/onset-in? cat "AAA" t t (+ t 24)))]
+    (testing "a crisis not yet published leaves the row at risk, labelled by the window"
+      (is (nil? (year base 24011)) "final data: busy in 2000")
+      (is (false? (year pub 24011)) "at December 2000 nothing of 2000 is published; no onset in 2001-02"))
+    (testing "the refractory gap starts once the onset is published"
+      (is (nil? (year base 24023)))
+      (is (nil? (year pub 24023)) "known at 24018: 2002-03 are within five years")))
+  (testing "busy months after the origin are not read"
+    (let [base {:onsets {"AAA" (sorted-set)} :busy {"AAA" (sorted-set 24013)}
+                :from {"AAA" 0} :through {"AAA" 30000} :known-lag 3}
+          lead (fn [cat t] (#'lb/onset-in? cat "AAA" t (+ t 3) (+ t 12)))]
+      (is (nil? (lead base 24011)) "final data: busy in the window's run-up")
+      (is (false? (lead (assoc base :at-risk-published true) 24011)))))
+  (testing "a barred month is read once its year is over and published"
+    (let [base {:onsets {"AAA" (sorted-set)} :busy {"AAA" (sorted-set)} :from {"AAA" 0} :through {"AAA" 30000}
+                :known-lag 18 :grid [12 0] :barred {"AAA" #{24036 24048}}}
+          year (fn [cat t] (#'lb/onset-in? cat "AAA" t t (+ t 24)))
+          pub (assoc base :at-risk-published true)]
+      (is (nil? (year base 24035)) "final data: January 2003 and 2004 barred")
+      (is (false? (year pub 24035)) "at December 2002 neither 2002 nor 2003 is published")
+      (is (= #{24036} (get-in (#'lb/published-at-risk (assoc pub :known-lag 0) "AAA" 24035) [:barred "AAA"]))
+          "with no lag, 2002's bar is read at its December; 2003's year is not over"))))

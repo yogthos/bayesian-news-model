@@ -268,6 +268,19 @@
   [opts]
   (flag-choice opts :dated-credit))
 
+(defn at-risk-published-choice
+  "--at-risk-published true (bnm-09t, t190-pub): a row is at risk when the
+  data published at its origin leave an onset possible in its window
+  (bnm.lattice-banking/onset-in?), labelled by the catalogue's onsets in
+  it. Off by default: at risk on the final data."
+  [opts]
+  (flag-choice opts :at-risk-published))
+
+(defn with-at-risk-published
+  "`cats` with :at-risk-published on each when `on?`."
+  [cats on?]
+  (if on? (update-vals cats #(assoc % :at-risk-published true)) cats))
+
 (defn theory-offset-choice
   "--theory-offset true (bnm-ris): banking's year node reads a theory
   forecast as its offset (bnm.lattice-banking/theory-inputs, bnm.theory).
@@ -506,7 +519,8 @@
       ;; release calendars, the WDI editions, banking's editions
       true (#(with-release-calendar % (filter % (keys release-calendars))))
       true with-edition-floors
-      true (with-banking-editions (= :allow (backcast-choice opts))))))
+      true (with-banking-editions (= :allow (backcast-choice opts)))
+      true (with-at-risk-published (at-risk-published-choice opts)))))
 
 (defn- theory-dating
   "The theory tables' dating options from the run's `opts`."

@@ -7,7 +7,7 @@
 (defn- refusal [f opts] (try (f opts) nil (catch clojure.lang.ExceptionInfo e [(ex-message e) (ex-data e)])))
 
 (deftest flags
-  (doseq [[f k] [[wr/dated-credit-choice :dated-credit]]]
+  (doseq [[f k] [[wr/dated-credit-choice :dated-credit] [wr/at-risk-published-choice :at-risk-published]]]
     (is (false? (f {})))
     (is (false? (f {k "false"})))
     (is (false? (f {k false})) "a false value is absent")
@@ -156,3 +156,8 @@
     (is (map? (get-in cs ["growth_collapse" :known-floor])))
     (is (nil? (get-in cs ["coup" :known-floor])))
     (is (not (contains? cs "currency_crisis")) "absent kinds stay absent")))
+
+(deftest at-risk-published-marks-every-catalogue
+  (let [cats {"a" {:onsets {}} "b" {:onsets {} :grid [12 0]}}]
+    (is (= cats (wr/with-at-risk-published cats false)) "off: the catalogues as they were")
+    (is (every? :at-risk-published (vals (wr/with-at-risk-published cats true))))))

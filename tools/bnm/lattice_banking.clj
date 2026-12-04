@@ -129,18 +129,35 @@
         bar (get barred unit #{})]
     (boolean (some #(not (contains? bar %)) (range first-m (inc hi) g)))))
 
+(declare published-through known-onsets)
+
+(defn- published-at-risk
+  "`cat` as its at-risk test can read it at origin t for `unit` (bnm-09t,
+  --at-risk-published): busy months to `published-through`, onsets as
+  `known-onsets` gives them, and barred months (a bar at January of y+1
+  reads year y) whose year is over by `published-through`."
+  [cat unit t]
+  (let [pt (published-through cat t)]
+    (cond-> (-> cat
+                (assoc-in [:busy unit] (into (sorted-set) (subseq (get-in cat [:busy unit] (sorted-set)) <= pt)))
+                (assoc-in [:onsets unit] (into (sorted-set) (known-onsets cat unit t))))
+      (:barred cat) (assoc-in [:barred unit] (set (filter #(<= (dec (long %)) pt) (get-in cat [:barred unit] #{})))))))
+
 (defn- onset-in?
   "Whether `unit` has an onset in months (lo, hi] as seen from origin t, or
   nil when its catalogue does not cover them or it is not at risk: a crisis
   under way in the year up to the origin, or before the window opens, is
   not a new one (bnm.onset/at-risk?); under a catalogue's rule (:grid,
   bnm-96j), nor is a window the rule cannot date an onset in
-  (`possible-onset?`)."
-  [{:keys [onsets busy from through grid] :as cat} unit t lo hi]
-  (when (and (from unit) (<= (from unit) (inc lo)) (<= hi (through unit))
-             (empty? (subseq (get busy unit (sorted-set)) >= (- t 11) <= lo))
-             (or (nil? grid) (possible-onset? cat unit lo hi)))
-    (boolean (seq (subseq (onsets unit) > lo <= hi)))))
+  (`possible-onset?`). Under :at-risk-published (bnm-09t) the at-risk test
+  reads only what is published at t (`published-at-risk`); the label is the
+  catalogue's onsets either way."
+  [{:keys [onsets from through grid] :as cat} unit t lo hi]
+  (let [risk (if (:at-risk-published cat) (published-at-risk cat unit t) cat)]
+    (when (and (from unit) (<= (from unit) (inc lo)) (<= hi (through unit))
+               (empty? (subseq (get-in risk [:busy unit] (sorted-set)) >= (- t 11) <= lo))
+               (or (nil? grid) (possible-onset? risk unit lo hi)))
+      (boolean (seq (subseq (onsets unit) > lo <= hi))))))
 
 (defn known-month
   "The month onset month `m` of `cat` is known: its :known-lag after it, or,
