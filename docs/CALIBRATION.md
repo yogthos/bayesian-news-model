@@ -5944,3 +5944,13 @@ No kind's interval lies wholly below 0, so the guide is met. As disclosed at reg
 - Pooled: cost -0.002 [-0.006, +0.002].
 
 *Decision.* The user's. If adopted, t191-split's command becomes the base of record, and the next issue's scoring is the first out-of-sample evidence for the split.
+
+**Base move to t191-split (registered 4 December 2026, before the check).** The user: "adopt". Steps, as for t189-fp:
+1. **Byte-for-byte check**, recorded as an issue runs it. Run the base's command (bnm.ledger/command, end 24311) plus `--at-risk-published true --at-risk-train-published inflation_crisis,fiscal_consolidation` at e4fb047 (worktree bnm-pub) into data/runs/t191-split-repro, under `bnm.ledger/recording`. Its 13 forecasts.tsv must equal t191-split's, and the files it opens go to data/runs/logs/t191-split-repro-inputs.edn. Expected: the same 69 inputs with the same hashes as t189-fp's `base-inputs`, since the flags read no new file.
+2. **If they are equal,** update bnm.ledger, ledger tests first:
+   - `base` "t191-split" and `base-code` "e4fb047";
+   - `base-files` t191-split's 13 sha256s;
+   - `command` with the two flags;
+   - `base-inputs` and `inputs` as recorded.
+   Then the full suite, and the docs: HANDOVER, PHASE-CHANGES with the thirty-fifth note to L1, and the bd memory. Any other difference stops the move and is reported.
+3. **If any kind differs,** the base stays t189-fp and the difference is diagnosed.
