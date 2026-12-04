@@ -5800,3 +5800,22 @@ Reading, replacing the withdrawn one:
 5. Growth collapses do not rank countries (0.459). Their one caught episode is origin 2018 (the 2019-20 window); 2007 and 2008 were missed (bnm.alerts).
 6. Market crashes rank below history and cost more than never alerting.
 Nothing in the model changes from this review.
+
+## Audit: at-risk rows read from data published after the origin (bnm-09t; registered 4 December 2026, before any number)
+
+From the review of t189-fp. A year row is scored only if an onset was possible in its window (bnm.lattice-banking/onset-in?). That rule reads three things from the final data:
+- the busy months in the year to the origin;
+- under `--at-risk catalogue`, the refractory gap since the last onset;
+- inflation's barred months, from final inflation.
+Some of these come after what was published at the origin.
+
+Code reading first: does any of it reach the forecasts themselves? A training row at origin t is read only once its outcome is known (window end plus lag, at or before t), and by then its at-risk inputs are published. If that holds, the issue is only which rows are scored. That applies equally to the backtest and the forward ledger (bnm.ledger/score-rows).
+
+Counted on t189-fp, December origins 2003-2022, country year rows, every kind with a rule or busy months:
+1. Rows not scored as at risk, and of those, how many would be scored if each input were cut at `lb/published-through` at the origin. These are the rows a forecaster could not have known to drop.
+2. For those rows: the onsets (expected 0, since the final rule makes an onset impossible) and the model's mean p.
+3. Each affected kind rescored with those rows added as non-onsets, through bnm.usability's figures: AUC, log skill, p/rate, grade.
+
+Decision rule:
+- If no kind's grade changes and every AUC and log skill moves by less than 0.01, bnm-09t closes as a scoring convention, noted in docs/AVAILABILITY.md.
+- Otherwise the fix (at-risk read as published at the origin, in onset-in? and bnm.ledger/score-rows) is registered as a target change, for the user to decide.
