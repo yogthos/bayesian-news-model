@@ -122,6 +122,7 @@
             [bnm.located-shocks-test]
             [bnm.watchlist-test]
             [bnm.benchmarks-test]
+            [bnm.usability-test]
             [bnm.dev-folds-test]
             [bnm.ledger-test]
             [bnm.engine-test]
@@ -287,6 +288,7 @@
     bnm.alerts-test
     bnm.fast-score-test
     bnm.benchmarks-test
+    bnm.usability-test
     bnm.dev-folds-test
     bnm.ledger-test
     bnm.episodes-test

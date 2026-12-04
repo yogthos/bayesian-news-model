@@ -5773,3 +5773,30 @@ The result above and its table are withdrawn. They are recomputed by a versioned
 - *History:* the number of distinct onsets in the country's catalogue in the ten years to the origin that are published at it: `lb/onsets-at`, cut at `lb/published-through`.
 
 Rows, AUC (within origin, pooled by onset pairs), lift, p/rate, the 90% intervals (2000 origin-year draws, seed 1) and the grading rule are unchanged. The alert table (bnm.alerts) is not affected.
+
+**Correction: result (4 December 2026; bnm.usability at this commit, data/runs/logs/usability-t189-fp-v2.txt).** Same rows as before except where climatology is not yet known: food price shocks start at 2007 (2,300 rows, against 2,912).
+
+| kind | AUC [90%] | history | over history [90%] | log skill [90%] | p/rate | lift | grade |
+|---|---|---|---|---|---|---|---|
+| conflict onset | 0.919 [0.901, 0.935] | 0.782 | +0.137 [+0.117, +0.155] | +0.101 [+0.084, +0.119] | 0.97 | 5.9 | probabilities |
+| war onset | 0.918 [0.894, 0.941] | 0.727 | +0.192 [+0.160, +0.222] | +0.035 [+0.025, +0.045] | 1.45 | 6.5 | probabilities |
+| coup | 0.875 [0.859, 0.891] | 0.627 | +0.248 [+0.220, +0.277] | +0.053 [+0.048, +0.059] | 0.91 | 5.6 | probabilities |
+| violence surge | 0.828 [0.802, 0.855] | 0.664 | +0.164 [+0.139, +0.192] | +0.076 [+0.068, +0.083] | 1.18 | 4.0 | probabilities |
+| protest surge | 0.828 [0.785, 0.872] | 0.718 | +0.111 [+0.081, +0.139] | +0.025 [+0.018, +0.032] | 1.30 | 5.0 | probabilities |
+| currency crisis | 0.742 [0.697, 0.783] | 0.650 | +0.092 [+0.052, +0.127] | +0.021 [+0.012, +0.030] | 1.32 | 3.6 | probabilities |
+| banking crisis | 0.743 [0.644, 0.805] | 0.465 | +0.278 [+0.155, +0.354] | +0.006 [+0.003, +0.009] | 1.32 | 2.3 | probabilities |
+| sovereign default | 0.655 [0.613, 0.703] | 0.623 | +0.032 [-0.031, +0.109] | +0.005 [+0.003, +0.007] | 1.02 | 2.4 | probabilities; history does as well |
+| food price shock | 0.626 [0.589, 0.679] | 0.614 | +0.012 [-0.017, +0.050] | +0.019 [-0.003, +0.040] | 1.16 | 1.99 | not usable |
+| fiscal consolidation | 0.627 [0.599, 0.656] | 0.539 | +0.088 [+0.060, +0.118] | +0.035 [+0.020, +0.050] | 0.98 | 1.7 | not usable |
+| inflation crisis | 0.751 [0.669, 0.821] | 0.574 | +0.177 [+0.103, +0.242] | -0.047 [-0.080, -0.020] | 2.44 | 0.8 | not usable |
+| market crash | 0.543 [0.480, 0.627] | 0.612 | -0.069 [-0.171, +0.067] | +0.059 [-0.050, +0.177] | 1.38 | 3.5 | not usable |
+| growth collapse | 0.459 [0.381, 0.517] | 0.470 | -0.010 [-0.100, +0.068] | +0.034 [-0.024, +0.116] | 0.82 | 2.9 | not usable |
+
+Reading, replacing the withdrawn one:
+1. Seven kinds are usable as probabilities and rank beyond the country's own record: conflict, war, coups, violence, protest, currency and banking crises. The grades are unchanged.
+2. Food price shocks move from "ranking; history does as well" to "not usable": on the rows with climatology known, lift is 1.99, against a bar of 2.
+3. Banking ranks within a year (0.743) but not across years (pooled 0.621). 2006 and 2007 were missed, and nothing reaches p 0.2.
+4. Inflation ranks within a year but runs at 2.44 times the rate.
+5. Growth collapses do not rank countries (0.459). Their one caught episode is origin 2018 (the 2019-20 window); 2007 and 2008 were missed (bnm.alerts).
+6. Market crashes rank below history and cost more than never alerting.
+Nothing in the model changes from this review.
