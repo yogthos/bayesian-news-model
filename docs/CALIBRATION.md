@@ -5864,3 +5864,12 @@ bnm.ledger/score-rows gets it through run-catalogues, so issues on such a comman
 3. bnm.alerts on t190-pub.
 
 **Decision.** A target change has no automatic adoption; it is the user's call, as with the sovereign target (28 November). Reported against the guide used for t186-clip: pooled log above 0, and no kind's interval wholly below 0.
+
+**Usability correction: independent check (4 December 2026).** A second review rebuilt 4bb49c6 in an isolated copy. Its results:
+- The corrected table reproduces byte for byte, and the suite passes (1,632 tests).
+- Food's lift is 1.99377, below the bar.
+- bnm-15w is closed correctly.
+
+It found two things the correction did not say:
+1. *The climatology changed form as well as cutoff.* bnm.benchmarks' `:rate` is the past rate with no smoothing, where the withdrawn scratchpad used (c + 0.5) / (n + 1). It is the project's existing benchmark, and no grade depends on it.
+2. *Conflict and war climatology is slightly conservative.* `:rate` waits the window plus the 24-month known-lag (48 months), while their release-calendar labels resolve at about 34 months (lb/label-known-at). Recomputed with each row's exact label-known-at, the rows are identical and log skill moves by 0.000018 (conflict) and 0.000066 (war). There is no look-ahead, and no grade changes.
