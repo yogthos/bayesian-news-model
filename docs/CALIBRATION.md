@@ -5956,3 +5956,12 @@ No kind's interval lies wholly below 0, so the guide is met. As disclosed at reg
 3. **If any kind differs,** the base stays t189-fp and the difference is diagnosed.
 
 **Base move to t191-split: result (4 December 2026).** t191-split-repro (16:42-17:29 at e4fb047, recorded) equals t191-split byte for byte on all 13 kinds. The files it opened are the same 69 with the same hashes as t189-fp's `base-inputs`. The ledger moved as registered: `base` t191-split, `base-code` e4fb047, `base-files` t191-split's, and `command` with the two flags. Full suite: 1,640 tests, one failure. An older ledger test still pinned t186-clip's coup file as the base's; it is updated, and bnm.ledger-test passes (60 tests).
+
+## bnm-3qh reassessed on t191-split (registered 4 December 2026, before any number)
+
+bnm-3qh: on t189-fp, inflation's exposure residual drove false waves in 2005-08 (raw lattice mean p 0.25-0.32 against theory 0.015-0.021). The rows were p/rate 2.44 and top-decile lift 0.8. t191-split changed inflation's training (rows during runs not yet published now count as at risk). This check is scoring only, with no run, on t191-split's inflation year-country rows at December origins 2003-2022, beside t189-fp's p on the same rows:
+1. **Per origin year:** rows, onsets, realized rate, and the mean p of each run.
+2. **Top decile of p, pooled:** rows by origin year, and the hit rate against the overall rate (lift).
+3. **The exposure group's weight** at the year country node by origin (weights.tsv), for each run.
+
+**Rule.** A *false wave* is an origin year whose mean p is at least 3 times its realized rate and at least 0.05 above it. bnm-3qh closes as resolved by t191-split if two things hold: t191-split has no false wave in 2003-2022, and its top-decile lift is at least 2. Otherwise it stays open, and the registered comparison (theory-offset only, without exposure, residual shrunk) is the next trial.
