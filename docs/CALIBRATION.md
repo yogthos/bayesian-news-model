@@ -5954,3 +5954,5 @@ No kind's interval lies wholly below 0, so the guide is met. As disclosed at reg
    - `base-inputs` and `inputs` as recorded.
    Then the full suite, and the docs: HANDOVER, PHASE-CHANGES with the thirty-fifth note to L1, and the bd memory. Any other difference stops the move and is reported.
 3. **If any kind differs,** the base stays t189-fp and the difference is diagnosed.
+
+**Base move to t191-split: result (4 December 2026).** t191-split-repro (16:42-17:29 at e4fb047, recorded) equals t191-split byte for byte on all 13 kinds. The files it opened are the same 69 with the same hashes as t189-fp's `base-inputs`. The ledger moved as registered: `base` t191-split, `base-code` e4fb047, `base-files` t191-split's, and `command` with the two flags. Full suite: 1,640 tests, one failure. An older ledger test still pinned t186-clip's coup file as the base's; it is updated, and bnm.ledger-test passes (60 tests).

@@ -62,13 +62,15 @@
             [clojure.pprint]
             [clojure.string :as str]))
 
-(def base "t189-fp")
+(def base "t191-split")
 (def base-end "The base of record's last origin, December 2025." (+ (* 12 2025) 11))
 (def ledger-dir "registered/ledger/")
 (def inputs-root "Where each issue's inputs are archived, read-only." "data/ledger-inputs/")
 
 (def inputs
-  "Every file the base reads: t189-fp's, recorded by reproducing it byte
+  "Every file the base reads: t191-split's, the same 69 with the same
+  hashes as t189-fp's, recorded at e4fb047 (4 December 2026, the
+  thirty-fifth note to L1). t189-fp's, recorded by reproducing it byte
   for byte at 2a95be9 (4 December 2026, the thirty-fourth note to L1): t186-clip's
   67 and the two WDI archive tables banking's recession flag reads first
   prints from. t186-clip's were recorded at ea89bbd (3 December 2026, the
@@ -116,7 +118,11 @@
    "data/slow/variables.tsv"])
 
 (def base-files
-  "The base of record's forecasts, data/runs/t189-fp/<kind>/forecasts.tsv
+  "The base of record's forecasts, data/runs/t191-split/<kind>/forecasts.tsv
+  (4 December 2026, the thirty-fifth note to L1: t189-fp's command with
+  every kind scored at risk as published at the origin, inflation crises
+  and fiscal consolidations also learning on it; the other 11 kinds' p are
+  t189-fp's, their scored labels changed). t189-fp's,
   (4 December 2026, the thirty-fourth note to L1: t186-clip's command on the
   code where banking's recession flag reads growth as first printed by the
   origin (audit 15); only banking crises differ from t186-clip). t186-clip
@@ -190,22 +196,23 @@
   with banking's theory offset, its world funding and reserves, the year
   row's ratios held through recessions and banking's frailty at rho 0;
   banking is t104-rows-rho0's, the other ten t80-base's, t71-stack's."
-  {"banking_crisis" "ecb3b2021167560e10d093469ed18124b1b277a0fedfe7908085f99add847ec6"
-   "conflict_onset" "ca024a26512068565faac2426e3a7aa96daea331cdbe45e1274653900545c224"
-   "coup" "4c78e3c6f5f0a7616fff09096cfbf66afc8a68ac830c132ec4200d9e79a27d96"
-   "currency_crisis" "8edc84c30692eb0ef1f0be1f6dcec195253122d807bf94a951fcadcb5c71aa0d"
-   "fiscal_consolidation" "475a8a8c4bc31638983a191c82794c20c05c122d454b9dd23f82febd6e928684"
-   "food_price_shock" "683f9ac94022942596bead04e741cc15e58e653c1829bca2b0f1b879c1f524cb"
-   "growth_collapse" "39d23eb58a0b2b9c479f61cb304fd95316feb699b644bca29dc156105ff73333"
-   "inflation_crisis" "5f7bcc1c8738fa79c87cfba8283ca8ac3552c652a3ed0db22c9bd597e3b7b81d"
-   "market_crash" "59abfd066fc5e4dee37fb8557b491bee689ec0daf637e493018b3d80e26647fe"
-   "protest_surge" "42e3e256109ef307be870af4626fbc3141627805fa839fe2b656fb1678bf2776"
-   "sovereign_default" "e59ab75df3ceec326fdb20d6a6537a2cdfa8bd5c83572b3b896d4d13d1504958"
-   "violence_surge" "0e26d3a6cf3b5115c168b54872ad50c51febce59b95d897b352ea177fea71eb9"
-   "war_onset" "f19a902b0481b0aed13490f896ba422e39884e3570ed1228adbad001ce0f0447"})
+  {"banking_crisis" "42c3adf4b29d6150ba7cceae73b7a41cf0a52098f3c688391dc515b76a3d1b78"
+   "conflict_onset" "59e5945e95f3433817a22bd45bcf7be512e92a9168625da81c8c0da7c3de79cb"
+   "coup" "b9ea9c32e848d821be4463e3a582c7cea6e01266d8a9674a9e06355cb536f1cf"
+   "currency_crisis" "e58b7c7f531630b26650a2c53296779880003cb06bb0c8f9da315d0562502358"
+   "fiscal_consolidation" "bc632a939ba3fecffea90a3d69314374ea417050a5893cfee33bee3678f95ce3"
+   "food_price_shock" "15ede16b910348317e33247e1a4f7a0340c253989fd43dcc3f434ca165e6cf77"
+   "growth_collapse" "c71c9398ed37d16d3cefa6cd832a10b199133bbc4ca0a40ed542fd3fa0aa38ce"
+   "inflation_crisis" "0bb529c5ad717d06327e575001f4019054f008e4a16a66dc0cb0b37b88ff3860"
+   "market_crash" "25fe8d12fd4afd5b886fd00f41bea6099371ae916e0974b0b893405e6e40f897"
+   "protest_surge" "812937e08554a46fd486260a3d177796a83c474f4cf211b386da020396acdb62"
+   "sovereign_default" "2696199250cf0f71066c4912429f05c43db462c2f54a92e0ad35bd876cc59d9d"
+   "violence_surge" "fbbd5f6e0ccd4bb372701e4082e61ea10966f75957266a099cf3e9c46b9a6e50"
+   "war_onset" "194ff8a7d17483e0f1b1b67fd8ea8aa40357399c69129debb088ef051078fece"})
 
 (def base-inputs
-  "The SHA-256 of every input t189-fp was built on (the 3 December
+  "The SHA-256 of every input t191-split was built on, t189-fp's unchanged
+  (recorded at e4fb047, data/runs/logs/t191-split-repro-inputs.edn). The SHA-256 of every input t189-fp was built on (the 3 December
   refresh and r10-avail-clip as rebuilt on onsets-5), recorded by reproducing
   it byte for byte at 2a95be9 (4 December 2026;
   data/runs/logs/t189-fp-repro-inputs.edn): a run on these must reproduce it.
@@ -590,7 +597,10 @@
   "r10-avail-clip")
 
 (defn command
-  "The base's bnm.world-run arguments, t189-fp's (thirty-fourth note to
+  "The base's bnm.world-run arguments, t191-split's (thirty-fifth note to
+  L1): t189-fp's with --at-risk-published true and
+  --at-risk-train-published inflation_crisis,fiscal_consolidation (bnm-09t).
+  t189-fp's (thirty-fourth note to
   L1): t186-clip's; the recession flag on first prints is code. t186-clip's
   (thirty-third note to L1): t182-rel's with --known r10-avail-clip; the
   leak fixes are code.
@@ -694,7 +704,8 @@
    "--kind-set" "{\"banking_crisis\" {:frailty {:rhos [0.0]} :up-net-of-downscale true} \"currency_crisis\" {:forget-half-life 10} \"violence_surge\" {:forget-half-life 10 :up-net-of-downscale true} \"conflict_onset\" {:forget-half-life 5 :up-net-of-downscale true} \"coup\" {:up-net-of-downscale true} \"war_onset\" {:up-net-of-downscale true}}"
    "--recalibrate-intercept" "inflation_crisis"
    "--theory-half-life" "sovereign_default:10" "--theory-half-life-level" "sovereign_default"
-   "--sovereign-catalogue" "boc"])
+   "--sovereign-catalogue" "boc"
+   "--at-risk-published" "true" "--at-risk-train-published" "inflation_crisis,fiscal_consolidation"])
 
 (defn command-line
   "The shell command a manifest records for bnm.world-run `args`; an
@@ -996,7 +1007,9 @@ To check by hand:
 ")
 
 (def base-code
-  "The commit whose code the base of record runs on: t189-fp reproduces
+  "The commit whose code the base of record runs on: t191-split reproduces
+  byte for byte on every kind at e4fb047, scored at risk as published and
+  learning per kind (4 December 2026, the same 69 inputs). Before it t189-fp reproduced
   byte for byte on every kind at 2a95be9, banking's recession flag on first
   prints (4 December 2026, reading 69 inputs). Before it t186-clip reproduced
   byte for byte on every kind at ea89bbd, the leak fixes and the watch
@@ -1006,7 +1019,7 @@ To check by hand:
   (2 December 2026; at 4e3f0be on augur v0.27.0, at bd8674e after the
   streamlining, first at 2fffe8b). Issues run from a commit whose code,
   bnm.ledger itself aside, is that commit's."
-  "2a95be9")
+  "e4fb047")
 
 (def ledger-path "The issuing tool: not the base's model code." "tools/bnm/ledger.clj")
 

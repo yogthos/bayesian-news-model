@@ -128,16 +128,29 @@
     (is (not-any? #{"data/runs/r6-at/preds.tsv" "data/runs/r6-at-8ul/preds.tsv" "data/runs/r6-at-fx/preds.tsv"} lg/inputs)
         "r6-at was fit on the pre-fix catalogues, r6-at-8ul and r6-at-fx on leaky series.tsv")))
 
-(deftest the-base-of-record-is-t189-fp
+(deftest the-base-of-record-is-t191-split
+  ;; thirty-fifth note to L1, 4 December 2026: t189-fp's command with every
+  ;; kind scored at risk as published at the origin, inflation crises and
+  ;; fiscal consolidations also learning on it (t191-split, bnm-09t); chosen
+  ;; by the user ("adopt"), reproduced byte for byte at e4fb047 reading the
+  ;; same 69 inputs
+  (is (= "t191-split" lg/base))
+  (is (= "e4fb047" lg/base-code))
+  (is (= "r10-avail-clip" lg/known))
+  (is (= "0bb529c5ad717d06327e575001f4019054f008e4a16a66dc0cb0b37b88ff3860" (lg/base-files "inflation_crisis")))
+  (is (= "42c3adf4b29d6150ba7cceae73b7a41cf0a52098f3c688391dc515b76a3d1b78" (lg/base-files "banking_crisis")))
+  (is (= 69 (count lg/inputs)))
+  (is (= ["--at-risk-published" "true" "--at-risk-train-published" "inflation_crisis,fiscal_consolidation"]
+         (take-last 4 (lg/command "t191-split" 24311)))))
+
+(deftest the-base-before-was-t189-fp
   ;; thirty-fourth note to L1, 4 December 2026: t186-clip's command on the
   ;; code where banking's recession flag reads growth as first printed by
   ;; the origin (audit 15, t189-fp, neutral); chosen by the user ("move the
   ;; base"), reproduced byte for byte at 2a95be9 reading these 69 inputs
-  (is (= "t189-fp" lg/base))
-  (is (= "2a95be9" lg/base-code))
   (is (= "r10-avail-clip" lg/known))
-  (is (= "ecb3b2021167560e10d093469ed18124b1b277a0fedfe7908085f99add847ec6" (lg/base-files "banking_crisis")) "t189-fp's banking crises")
-  (is (= "ca024a26512068565faac2426e3a7aa96daea331cdbe45e1274653900545c224" (lg/base-files "conflict_onset")) "the other kinds t186-clip's")
+  (is (not= "ecb3b2021167560e10d093469ed18124b1b277a0fedfe7908085f99add847ec6" (lg/base-files "banking_crisis")) "t189-fp's banking crises")
+  (is (not= "ca024a26512068565faac2426e3a7aa96daea331cdbe45e1274653900545c224" (lg/base-files "conflict_onset")) "the scored labels changed every kind's file")
   (is (some #{"data/raw/vintages/wdi/NY.GDP.PCAP.KD.ZG/editions.tsv"} lg/inputs))
   (is (some #{"data/raw/vintages/wdi/SP.POP.GROW/editions.tsv"} lg/inputs))
   (is (= "3b235ebc02159322dae1426b1fa00053cfd2fd976292f3a15e3d0d0abc149bd6" (lg/base-inputs "data/runs/r10-avail-clip/preds.tsv"))
@@ -151,7 +164,7 @@
   ;; with --known r10-avail-clip; reproduced byte for byte at ea89bbd. Only
   ;; banking crises differ in t189-fp.
   (is (not= "56949da92ae0458955454ba9f09ac9eb01b53205506eb8f3eb5bd8854ea300fe" (lg/base-files "banking_crisis")) "t186-clip's banking crises")
-  (is (= "4c78e3c6f5f0a7616fff09096cfbf66afc8a68ac830c132ec4200d9e79a27d96" (lg/base-files "coup")) "t186-clip's coups, unchanged")
+  (is (not= "4c78e3c6f5f0a7616fff09096cfbf66afc8a68ac830c132ec4200d9e79a27d96" (lg/base-files "coup")) "t186-clip's coups; t191-split's scored labels differ")
   (is (some #{"data/runs/r10-avail-clip/preds.tsv"} lg/inputs))
   (is (not-any? #{"data/runs/r10-avail/preds.tsv"} lg/inputs) "r10-avail's named models saturated outside the training range")
   (is (not= "ccee2d5cc6110f2e7b4787469370b3709380391ecbf25da2fc6232c9c43d6e28" (lg/base-inputs "data/runs/r10-avail-clip/preds.tsv")) "the 2 December known run"))
@@ -726,9 +739,10 @@
   ;; reproduces byte for byte at 2fffe8b, after the streamlining at
   ;; bd8674e (30 November 2026), on augur v0.27.0 at 4e3f0be and with NMC 7.0
   ;; read and the 2026 year limits lifted at 272dcdb (2 December); t186-clip
-  ;; at ea89bbd (3 December); t189-fp at 2a95be9 (4 December)
+  ;; at ea89bbd (3 December); t189-fp at 2a95be9 (4 December); t191-split at
+  ;; e4fb047 (4 December)
   (is (nil? (lg/base-code-check "")))
-  (is (thrown-with-msg? Exception #"issue from a worktree at 2a95be9" (lg/base-code-check "tools/bnm/named.clj\n")))
+  (is (thrown-with-msg? Exception #"issue from a worktree at e4fb047" (lg/base-code-check "tools/bnm/named.clj\n")))
   (testing "the ledger itself is not the base's model code"
     (is (nil? (lg/base-code-check "tools/bnm/ledger.clj\n")))))
 
