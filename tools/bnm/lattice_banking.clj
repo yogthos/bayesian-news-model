@@ -1100,10 +1100,11 @@
   `known-run`'s named forecasts as what is known. opts :gauge-std
   :stable, the gauges' standardizer without its flat-history cap (bnm-9fg);
   :dated-credit, the credit-family inputs from the BIS from the December
-  2003 origin (bnm-9vm option A, `dated-from`); :backcast :exclude (--backcast exclude). Every input
+  2003 origin (bnm-9vm option A, `dated-from`); :backcast :exclude (--backcast exclude);
+  :at-risk-published (bnm-09t, `onset-in?`). Every input
   as published at each origin (docs/AVAILABILITY.md)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [gauge-std dated-credit theory-offset theory-world theory-outside-panel recession-hold backcast]}]
+  ([end known-run {:keys [gauge-std dated-credit theory-offset theory-world theory-outside-panel recession-hold backcast at-risk-published]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         ;; --backcast exclude: series.tsv's later compilations no earlier than public
         sopts (fn [extra] (cond-> extra (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
@@ -1118,7 +1119,10 @@
                        [[(:iso r) (:year r)] r]))
         cat (-> (catalogue jst-rows)
                 ;; known onsets as the catalogue's editions listed them (bnm-7yg.8.3.6)
-                (with-editions (banking-editions jst-rows) (not= :exclude backcast)))
+                (with-editions (banking-editions jst-rows) (not= :exclude backcast))
+                ;; --at-risk-published (bnm-09t): banking's catalogue is built here,
+                ;; not in bnm.world-run/run-catalogues
+                (cond-> at-risk-published (assoc :at-risk-published true)))
         units (set (filter #(first (geo/parents %)) (keys (:onsets cat))))
         ;; the quarter nodes' origins: the last month of each quarter
         months (range (+ start 2) (inc end) 3)

@@ -161,3 +161,9 @@
   (let [cats {"a" {:onsets {}} "b" {:onsets {} :grid [12 0]}}]
     (is (= cats (wr/with-at-risk-published cats false)) "off: the catalogues as they were")
     (is (every? :at-risk-published (vals (wr/with-at-risk-published cats true))))))
+
+(deftest at-risk-published-reaches-the-banking-build
+  ;; banking builds its own catalogue (bnm.lattice-banking/build), outside
+  ;; run-catalogues: t190-pub's banking ignored the flag
+  (is (true? (:at-risk-published (wr/spec-opts {:at-risk-published "true"}))))
+  (is (false? (:at-risk-published (wr/spec-opts {})))))

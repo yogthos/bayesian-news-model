@@ -714,7 +714,8 @@
    :recession-hold (recession-hold-choice opts)
    :backcast (backcast-choice opts)
    :vdem-before-v10 (vdem-before-v10-choice opts)
-   :lead-delay (lead-delay-choice opts)})
+   :lead-delay (lead-delay-choice opts)
+   :at-risk-published (at-risk-published-choice opts)})
 
 (defn pipeline-specs
   "The run's specs for kinds `ks` through `end`: build-specs and every
