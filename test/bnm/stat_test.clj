@@ -42,7 +42,7 @@
     (is (= 0.4322839481882354 (s/pearson (map first ps) (map second ps))))
     (is (= 0.4322839481882354 (s/pearson-or-nil (map first ps) (map second ps)))))
   (is (= 0.9933992677987828 (s/pearson [1 2 3] [2 4 7])))
-  (is (throws? #(s/pearson [1 1 1] [1 2 3])) "unguarded: a flat integer series divides by zero")
+  (is (NaN? (s/pearson [1 1 1] [1 2 3])) "unguarded: a flat series gives 0/0.0, NaN (jolt v0.8.33, as Clojure; v0.8.32 threw)")
   (is (nil? (s/pearson-or-nil [1 1 1] [1 2 3])) "nil when flat")
   (is (nil? (s/pearson-or-nil [1 2] [2 4])) "nil with two points")
   (is (nil? (s/pearson-or-nil [] []))))
