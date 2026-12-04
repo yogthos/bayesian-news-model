@@ -5,7 +5,8 @@
   boom that precedes crises, so at an origin whose row is a year of
   falling real GDP the theory reads the row of the origin before, up to
   `recession-hold-max` years back."
-  (:require [bnm.lattice-banking :as lb]
+  (:require [bnm.known :as kn]
+            [bnm.lattice-banking :as lb]
             [bnm.world-run :as wr]
             [clojure.test :refer [deftest is testing]]))
 
@@ -71,3 +72,44 @@
   (is (true? (lb/theory-held? true)))
   (let [r (lb/recession-of {"A" {2020 -7.4}})]
     (is (true? ((lb/recession-at r #(quot % 12) :debt) "A" (+ 11 (* 12 2021)))) "the debt columns read the year before")))
+
+;; Audit 15 (bug triage, 3 December 2026): the flag reads growth as first
+;; printed, from the newest WDI archive edition out by the origin that holds
+;; the year; total growth = (1 + per head)(1 + population) - 1
+(defn- store [& eds] (kn/vintages (for [[pub rows] eds] {:vintage (str pub) :published pub :rows rows})))
+
+(deftest a-recession-is-read-from-the-first-print-out-at-the-origin
+  (let [dec2001 (+ 11 (* 12 2001)) dec2003 (+ 11 (* 12 2003))
+        gpc (store [(+ 3 (* 12 2002)) {"A" {2001 -0.5}}] [(+ 3 (* 12 2003)) {"A" {2001 1.5}} ])
+        pop (store [(+ 3 (* 12 2002)) {"A" {2001 1.0}}] [(+ 3 (* 12 2003)) {"A" {2001 1.0}}])
+        r (lb/recession-of-prints gpc pop)]
+    (is (false? (r "A" 2001 dec2001)) "no edition out yet: unknown, not a recession")
+    (is (false? (r "A" 2001 (+ 11 (* 12 2002)))) "-0.5% per head, +1% people: total +0.495%")
+    (is (false? (r "A" 2001 dec2003)))
+    (is (false? (r "B" 2001 dec2003)) "unit not held")))
+
+(deftest a-first-print-recession-is-flagged-until-revised
+  (let [gpc (store [(+ 3 (* 12 2002)) {"A" {2001 -2.0}}] [(+ 3 (* 12 2004)) {"A" {2001 0.5}}])
+        pop (store [(+ 3 (* 12 2002)) {"A" {2001 1.0}}])
+        r (lb/recession-of-prints gpc pop)]
+    (is (true? (r "A" 2001 (+ 11 (* 12 2002)))) "-2% per head, +1% people: total -1.02%")
+    (is (true? (r "A" 2001 (+ 11 (* 12 2003)))))
+    (is (false? (r "A" 2001 (+ 11 (* 12 2004)))) "revised to growth in the 2004 edition")))
+
+(deftest the-newest-edition-holding-the-year-is-read
+  (let [gpc (store [(+ 3 (* 12 2002)) {"A" {2001 -3.0}}] [(+ 3 (* 12 2003)) {"A" {2000 1.0}}])
+        pop (store [(+ 3 (* 12 2002)) {"A" {2001 0.0}}])
+        r (lb/recession-of-prints gpc pop)]
+    (is (true? (r "A" 2001 (+ 11 (* 12 2003)))) "the 2003 edition does not hold 2001: the 2002 one's print")))
+
+(deftest the-origin-reaches-the-flag
+  (let [gpc (store [(+ 3 (* 12 2021)) {"A" {2020 -7.4}}])
+        pop (store [(+ 3 (* 12 2021)) {"A" {2020 0.0}}])
+        r (lb/recession-of-prints gpc pop)
+        ry (fn [t] (quot t 12))]
+    (is (false? ((lb/recession-at r ry true) "A" (+ 11 (* 12 2020)))) "2020's print not out at December 2020")
+    (is (true? ((lb/recession-at r ry :rows) "A" (+ 11 (* 12 2021)))) "out by December 2021: the rows read 2020")))
+
+(deftest the-revised-rule-still-takes-an-origin
+  (let [r (lb/recession-of {"A" {2020 -7.4}})]
+    (is (true? (r "A" 2020 0)))))

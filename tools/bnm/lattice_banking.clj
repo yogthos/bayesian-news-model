@@ -389,17 +389,35 @@
   2)
 
 (defn recession-of
-  "(fn [iso year]) -> whether real GDP fell that year (`growth`, {iso {year
-  percent}}); unknown is not."
+  "(fn [iso year origin]) -> whether real GDP fell that year (`growth`, {iso
+  {year percent}}, one revised vintage, so the origin is not read); unknown
+  is not."
   [growth]
-  (fn [u y] (boolean (some-> (get-in growth [u y]) neg?))))
+  (fn [u y & _] (boolean (some-> (get-in growth [u y]) neg?))))
+
+(defn- print-at
+  "`unit`'s `year` in the newest edition of vintage store `st` published by
+  month `t` that holds that year; nil when none."
+  [st u y t]
+  (some (fn [{:keys [published rows]}] (when (<= (long published) (long t)) (get-in rows [u y])))
+        (rseq (vec st))))
+
+(defn recession-of-prints
+  "(fn [iso year origin]) -> whether real GDP fell that year as first printed
+  by the origin (audit 15, bug triage of 3 December 2026): total growth
+  (1 + per head)(1 + population) - 1 from the WDI archive editions `gpc`
+  (NY.GDP.PCAP.KD.ZG) and `pop` (SP.POP.GROW) out by then; unknown is not."
+  [gpc pop]
+  (fn [u y t]
+    (let [g (print-at gpc u y t) p (print-at pop u y t)]
+      (boolean (and g p (neg? (- (* (+ 1.0 (/ g 100.0)) (+ 1.0 (/ p 100.0))) 1.0)))))))
 
 (defn recession-at
   "(fn [unit origin]) -> whether the origin's rows read a recession year:
-  `r` (`recession-of`) at the row year (`row-year-of` (fn [origin])), and
+  `r` (`recession-of-prints`, (fn [unit year origin])) at the row year (`row-year-of` (fn [origin])), and
   under `mode` :rows the year before too, which the extended columns read."
   [r row-year-of mode]
-  (fn [u t] (let [y (row-year-of t)] (boolean (or (r u y) (and (#{:rows :debt} mode) (r u (dec y))))))))
+  (fn [u t] (let [y (row-year-of t)] (boolean (or (r u y t) (and (#{:rows :debt} mode) (r u (dec y) t)))))))
 
 (defn held-origin
   "--recession-hold (bnm-5lr): the origin whose row the theory reads at t:
@@ -938,7 +956,7 @@
                          [name (into {} (for [t (origins s) u countries] [[u t] ((raw name) u t)]))]))
         ;; --recession-hold (bnm-5lr): an origin's row year a recession
         recession? (when recession-growth
-                     (recession-at (recession-of recession-growth) #(row-year % dated-credit) recession-mode))
+                     (recession-at recession-growth #(row-year % dated-credit) recession-mode))
         ;; --recession-hold rows (bnm-5lr): the year row's ratios held for every group
         table (if-let [cols (when recession? (held-columns-for recession-mode))]
                 (update table :year hold-columns recession? cols)
@@ -1108,8 +1126,10 @@
            :panel (set (map :iso jst-rows))
            ;; --recession-hold (bnm-5lr): real growth, as published
            :recession-mode recession-hold
+           ;; the flag on growth as first printed by the origin (audit 15)
            :recession-growth (when recession-hold
-                               (into {} (for [u units :let [g (some-> (gdb [u "economy/gdp_growth"]) q4-annual)] :when g] [u g])))}))))
+                               (recession-of-prints (kn/read-edition-table "data/raw/vintages/wdi/NY.GDP.PCAP.KD.ZG/editions.tsv")
+                                                    (kn/read-edition-table "data/raw/vintages/wdi/SP.POP.GROW/editions.tsv")))}))))
 
 (defn -main [& args]
   (let [{:keys [out end without coupling known without-at downscale pool uncertainty]} (into {} (for [[k v] (partition 2 args)] [(keyword (subs k 2)) v]))

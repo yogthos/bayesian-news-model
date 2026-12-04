@@ -62,15 +62,17 @@
             [clojure.pprint]
             [clojure.string :as str]))
 
-(def base "t186-clip")
+(def base "t189-fp")
 (def base-end "The base of record's last origin, December 2025." (+ (* 12 2025) 11))
 (def ledger-dir "registered/ledger/")
 (def inputs-root "Where each issue's inputs are archived, read-only." "data/ledger-inputs/")
 
 (def inputs
-  "Every file the base reads: t186-clip's, recorded by reproducing it byte
-  for byte at ea89bbd (3 December 2026, the thirty-third note to L1), the
-  list below with r10-avail-clip for r10-avail. First recorded by running t182-rel's command on
+  "Every file the base reads: t189-fp's, recorded by reproducing it byte
+  for byte at 2a95be9 (4 December 2026, the thirty-fourth note to L1): t186-clip's
+  67 and the two WDI archive tables banking's recession flag reads first
+  prints from. t186-clip's were recorded at ea89bbd (3 December 2026, the
+  thirty-third note), the list below with r10-avail-clip for r10-avail. First recorded by running t182-rel's command on
   this code through bnm.ledger/recording (30 November 2026, the
   twenty-eighth note to L1): the tables of earlier bases, the editions
   every input is read through (data/raw/vintages: Maddison, NMC, V-Dem,
@@ -108,12 +110,16 @@
    "data/raw/vintages/vdem/v11/tidy.tsv" "data/raw/vintages/vdem/v12/tidy.tsv"
    "data/raw/vintages/vdem/v13/tidy.tsv" "data/raw/vintages/vdem/v14/tidy.tsv"
    "data/raw/vintages/vdem/v15/tidy.tsv" "data/raw/vintages/wdi/first-published.tsv"
+   "data/raw/vintages/wdi/NY.GDP.PCAP.KD.ZG/editions.tsv" "data/raw/vintages/wdi/SP.POP.GROW/editions.tsv"
    "data/runs/r10-avail-clip/preds.tsv" "data/slow/coverage.tsv"
    "data/slow/events.tsv" "data/slow/series.tsv"
    "data/slow/variables.tsv"])
 
 (def base-files
-  "The base of record's forecasts, data/runs/t186-clip/<kind>/forecasts.tsv
+  "The base of record's forecasts, data/runs/t189-fp/<kind>/forecasts.tsv
+  (4 December 2026, the thirty-fourth note to L1: t186-clip's command on the
+  code where banking's recession flag reads growth as first printed by the
+  origin (audit 15); only banking crises differ from t186-clip). t186-clip
   (3 December 2026, the thirty-third note to L1: t182-rel's command with
   banking onsets read as their editions listed them (t186-leakfix) and
   --known r10-avail-clip, the known run with each test row clipped to its
@@ -184,7 +190,7 @@
   with banking's theory offset, its world funding and reserves, the year
   row's ratios held through recessions and banking's frailty at rho 0;
   banking is t104-rows-rho0's, the other ten t80-base's, t71-stack's."
-  {"banking_crisis" "56949da92ae0458955454ba9f09ac9eb01b53205506eb8f3eb5bd8854ea300fe"
+  {"banking_crisis" "ecb3b2021167560e10d093469ed18124b1b277a0fedfe7908085f99add847ec6"
    "conflict_onset" "ca024a26512068565faac2426e3a7aa96daea331cdbe45e1274653900545c224"
    "coup" "4c78e3c6f5f0a7616fff09096cfbf66afc8a68ac830c132ec4200d9e79a27d96"
    "currency_crisis" "8edc84c30692eb0ef1f0be1f6dcec195253122d807bf94a951fcadcb5c71aa0d"
@@ -199,15 +205,16 @@
    "war_onset" "f19a902b0481b0aed13490f896ba422e39884e3570ed1228adbad001ce0f0447"})
 
 (def base-inputs
-  "The SHA-256 of every input t186-clip was built on (the 2 December
-  refresh and r10-avail-clip), recorded by reproducing it byte for byte at
-  ea89bbd (3 December 2026; data/runs/logs/t186-clip-repro-inputs.edn): a
-  run on these must reproduce it."
+  "The SHA-256 of every input t189-fp was built on (the 3 December
+  refresh and r10-avail-clip as rebuilt on onsets-5), recorded by reproducing
+  it byte for byte at 2a95be9 (4 December 2026;
+  data/runs/logs/t189-fp-repro-inputs.edn): a run on these must reproduce it.
+  t186-clip's (the 2 December refresh) were recorded at ea89bbd."
   {"data/derived/econ-coverage.csv" "5cf98fcd97604ceff8b31e1790d4368ae436369340e9c6352a254e1049731b62"
    "data/derived/econ-events.csv" "6648993a9e645d40a71b9f17a8ab0aa0a7fe3c281c866d51551e841e8a2d68fd"
    "data/derived/fiscal-series.tsv" "a9f63ae68d5a32dc6da723da1de8f1591576a620ba5750379c12f546444f960b"
    "data/derived/fiscal.csv" "cf8a1f4e5769901d3f09e85f4925f1b0e89dddf4f2f1b7aae1aebab8e67d98bc"
-   "data/derived/global-monthly.tsv" "60595d83cdaf3b4922944e7c84d5fb6e93b86c4b376e6bba5d2ac1a1dee49788"
+   "data/derived/global-monthly.tsv" "8df185aa6d19e5172594248b0f45b692507b5517d0005209c0841b00220063ba"
    "data/derived/jst-credit-gap.csv" "334bac25217589ad7d1f1d9e03e41e4770655bed0bea24e4d58b54da2906e9c4"
    "data/derived/lattice-annual.csv" "6bf028adc82c45e33d7d7d4d7bcd4581092ef8853b1dbbb3ebfd2dfebab6cf03"
    "data/derived/lattice-quarterly.csv" "6d90af49651238dd955526ea825a65796bcc30cf8f4aaaa8ec1d8630173a4923"
@@ -218,7 +225,7 @@
    "data/derived/rer-annual.tsv" "55897b6656b92272fdcc1e943782fe9c4a2a468643fb8ec8829aec270b9d8ed0"
    "data/derived/sovereign-boc-coverage.csv" "8cc15c5ae0b80e50dfda944156da87d63f49c8b09a7078a12b41045cbea1a080"
    "data/derived/sovereign-boc.csv" "fcc32d803e8379ee79e67654dcf800271af373b31d3a103096fdb74d57092c3a"
-   "data/fast/series.tsv" "14c23deb02c6d453c40533c1fee7b59ec1231471ffaca730ea44a302fe887d25"
+   "data/fast/series.tsv" "b031673bc59dfd5d43f6e299bedb5bcee4106615e2a3307f10e202641f71ab44"
    "data/raw/slow/jst/jst.csv" "c4e930b520a9b4488620c766292f1e2b55f3bbd67742097a634e5aa54a9c2020"
    "data/raw/slow/kaopen/kaopen.csv" "5b2d58021c0f3874f51730f0fbadba9eeb62d21beff6985abf809f1aeb5dd4dd"
    "data/raw/slow/lv/lv2026.csv" "e6725c183fa289724747e5876558014a73597099ac052d295a969acb86d11faf"
@@ -264,11 +271,13 @@
    "data/raw/vintages/vdem/v13/tidy.tsv" "574e7d0511785fb6a16aecd3fb3337dd6e60857f6dcf95944c9eb5b6a40ca511"
    "data/raw/vintages/vdem/v14/tidy.tsv" "a96200f3d9d4c9658c9b518a21877b3d950ecc12d8c3cbae6f5d1e4f920bff59"
    "data/raw/vintages/vdem/v15/tidy.tsv" "af738edff84afccf7d5411f0fe57395802a4d8dc8a30a6307670db66107d1ae0"
+   "data/raw/vintages/wdi/NY.GDP.PCAP.KD.ZG/editions.tsv" "c099a1df163fb222872189363fd8361ce66e1d88a60a984f833ea9d9c06ac958"
+   "data/raw/vintages/wdi/SP.POP.GROW/editions.tsv" "545b6601911ded1fca915d445df33dd8e3f8bbcddc652aefe9b5b8de48b19382"
    "data/raw/vintages/wdi/first-published.tsv" "c5d8b842fdf0b0d9f4119e6b5188f3f90493fa55d878f56f2214e3aaa6734cdd"
-   "data/runs/r10-avail-clip/preds.tsv" "ccee2d5cc6110f2e7b4787469370b3709380391ecbf25da2fc6232c9c43d6e28"
+   "data/runs/r10-avail-clip/preds.tsv" "3b235ebc02159322dae1426b1fa00053cfd2fd976292f3a15e3d0d0abc149bd6"
    "data/slow/coverage.tsv" "aeb8f748ff864a947d2ef4a6cee2d0381938ed813f5b05145707df0b3cdafaeb"
    "data/slow/events.tsv" "6e3ba8f0b00d2b6f68b3e6f8f96093018880e4b2319b534f6ecac2049f9109b1"
-   "data/slow/series.tsv" "17047a6dcd36126711666ef29856a9a51bfc003decdf1e18c30918d9195960ab"
+   "data/slow/series.tsv" "332dd49a6985c5cf0193b961c59cb67ea157aac66a1864a49792f28970071026"
    "data/slow/variables.tsv" "94875e52a240012793bd3a8b7387d74d1f773ca060c351c26d8b6ad23483c99e"})
 
 (def code-paths
@@ -581,8 +590,10 @@
   "r10-avail-clip")
 
 (defn command
-  "The base's bnm.world-run arguments, t186-clip's (thirty-third note to
-  L1): t182-rel's with --known r10-avail-clip; the leak fixes are code.
+  "The base's bnm.world-run arguments, t189-fp's (thirty-fourth note to
+  L1): t186-clip's; the recession flag on first prints is code. t186-clip's
+  (thirty-third note to L1): t182-rel's with --known r10-avail-clip; the
+  leak fixes are code.
   t182-rel's (twenty-eighth note to
   L1): t168-sov-boc's with --known r10-avail, on the code where every input
   is read as published. t168's (twenty-seventh note to L1):
@@ -985,7 +996,9 @@ To check by hand:
 ")
 
 (def base-code
-  "The commit whose code the base of record runs on: t186-clip reproduces
+  "The commit whose code the base of record runs on: t189-fp reproduces
+  byte for byte on every kind at 2a95be9, banking's recession flag on first
+  prints (4 December 2026, reading 69 inputs). Before it t186-clip reproduced
   byte for byte on every kind at ea89bbd, the leak fixes and the watch
   list's edition-aware history (3 December 2026). Before it t182-rel reproduced
   byte for byte on every kind, reading the same 67 inputs, at 272dcdb,
@@ -993,7 +1006,7 @@ To check by hand:
   (2 December 2026; at 4e3f0be on augur v0.27.0, at bd8674e after the
   streamlining, first at 2fffe8b). Issues run from a commit whose code,
   bnm.ledger itself aside, is that commit's."
-  "ea89bbd")
+  "2a95be9")
 
 (def ledger-path "The issuing tool: not the base's model code." "tools/bnm/ledger.clj")
 
