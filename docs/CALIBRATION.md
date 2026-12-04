@@ -5843,3 +5843,24 @@ Decision rule:
 1. Fiscal consolidations are the real case. Their 36-month refractory gap reads onsets published 18 months later, so 424 rows a forecaster would have been issued (mean p 0.42) are never scored. On them the model's log skill against climatology turns from +0.035 to -0.019. Its grade does not change, since it was already not usable on lift.
 2. Under the registered labelling, war onsets fall from probabilities to ranking (p/rate 1.53). Under the amendment's labelling no grade changes. Food prices rise to AUC 0.650 but still fail on lift.
 3. The rule's second branch applies either way, because fiscal's log skill moves by 0.054. So a fix is not adopted here. It is a target change for the user: score every row issued as at risk on what was published at the origin, labelled with the onsets in its window, in onset-in? and bnm.ledger/score-rows. That changes training rows too (the target), so it would be a registered run against the base.
+
+## t190-pub: at risk as published at the origin (bnm-09t, option A; registered 4 December 2026, before any code or run)
+
+The user chose option A. The target changes. A row is at risk when the data published at its origin leave an onset possible in the window, and its label is whether the catalogue has an onset in the window.
+
+**The change.** In bnm.lattice-banking/onset-in?, behind `--at-risk-published true` (a catalogue key set by bnm.world-run/run-catalogues), the at-risk test reads:
+- busy months up to `lb/published-through` at the origin (the year to the origin, and for the quarter nodes no months after it);
+- the refractory gap from `lb/known-onsets` at the origin;
+- inflation's barred months only for years ending by `published-through`.
+Coverage and the label are unchanged.
+
+bnm.ledger/score-rows gets it through run-catalogues, so issues on such a command are scored the same way. The named models' known run (r10-avail-clip, bnm.onsets' own rows) is out of scope and unchanged. Test-first; with the flag off, every path stays byte for byte the same (the full suite, and a base-code diff limited to the flag).
+
+**The run.** t190-pub: the base's command (bnm.ledger/command, end 24311) plus `--at-risk-published true`, at the commit that adds it.
+
+**Scoring** on t190-pub's rows: country year rows, December origins 2003-2022, its own labels. t189-fp's forecasts are rescored on the same rows, since its p is issued for every row, scored or not:
+1. Paired log and Brier per kind and pooled with the kinds equally weighted: t190-pub against t189-fp rescored (90% intervals, origin years with countries, as bnm.paired).
+2. bnm.usability's table and grades for t190-pub on its own rows, beside t189-fp's on the same rows.
+3. bnm.alerts on t190-pub.
+
+**Decision.** A target change has no automatic adoption; it is the user's call, as with the sovereign target (28 November). Reported against the guide used for t186-clip: pooled log above 0, and no kind's interval wholly below 0.
