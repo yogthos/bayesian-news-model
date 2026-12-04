@@ -5896,3 +5896,10 @@ On the scored rows t189-fp's forecasts, trained on the final at-risk set, do bet
 The inflation gain is in the training. Rows during runs not yet published now teach the exposure model that high inflation is not always a new onset. This bears on bnm-3qh, whose false 2006-08 wave came from the exposure residual.
 
 Training on the final at-risk set is not a leak: a training row is read only once its outcome and its at-risk inputs are published. So the two choices can be made separately. Every kind can be scored on rows at risk as published, and each kind can be trained on whichever set it does better on. That is the user's decision, after t190-pub2.
+
+**t190-pub2: result (4 December 2026, 12:23-13:12 at 984d447; data/runs/logs/t190-pub2-scores.txt, t190-pub2-alerts.txt).** As required, 12 kinds are byte for byte t190-pub's, and only banking differs.
+- **Banking against t189-fp rescored on its rows** (2,600 rows, 42 more than before, no new onsets): log -0.0001 [-0.0011, +0.0010], Brier -0.00003, within noise.
+- **Banking's grade:** AUC 0.707 against the base's 0.736 on the same rows, log skill +0.0055, p/rate 1.35, lift 2.6. Still probabilities.
+- **Alerts:** still none at p 0.2; 2006 and 2007 missed.
+- **Pooled over all kinds:** log +0.0041 [+0.0015, +0.0074], as for t190-pub. The guide is still not met (conflict, food and war lose).
+The decision on training and scoring is the user's (see the t190-pub reading).
