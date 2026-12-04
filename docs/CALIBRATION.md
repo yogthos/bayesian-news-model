@@ -6037,3 +6037,17 @@ If both fits pass, the one with the higher pooled log is selected. Stage 1 enabl
 - *Only M1, M2 or M3 would pass, or nothing passes:* there is no evidence for exposure-loaded shared stress, and the shared-state layer is not built.
 
 **Disclosure.** S, the exposures, the variants and the gate were chosen with 2003-2022 in view, the same years that are scored. A pass is a reason to build stage 1, and stage 1 (t192) would be another development-sample evaluation, not independent confirmation. Adoption evidence needs a forward issue or a locked block.
+
+**Shared-state stage 0: result (4 December 2026; docs/studies/shared_state_pilot.clj, data/runs/logs/shared-state-pilot.txt).** The gate fails for both fits of M4, so under the routing the shared-state layer is not built.
+- *M4 per kind:* pooled log -0.0960 [-0.1633, -0.0368]. Every kind's log interval lies wholly below 0. AUC falls for banking (-0.123) and market crashes (-0.119), wholly below 0. Market crashes' false alarms rise from 0.510 to 0.677.
+- *M4 pooled:* pooled log -0.0739 [-0.1292, -0.0263]. Growth and market crashes lie wholly below 0. AUC rises only for growth (+0.017, within noise), and market crashes' false alarms rise to 0.631.
+- *Against the controls:* M4 is worse than M2 (per kind -0.054, pooled -0.037, both wholly below 0) and no better than M3.
+- *Controls:* every variant M1-M3 loses on pooled log as well.
+
+*Disclosed reading, outside the gate.* The losses are as large for M1 (S only) as for M4, so most of the damage is not from the state. Each model has a free intercept, refitted at each origin. The state is defined only from December 1996, so the 2003-05 fits rest on 1996-2000 labels, and the intercept moves with whatever calibration error the base had on those few years. Growth's p/rate falls to 0.30-0.37 in every variant (base: inside the band). In effect this is the rolling intercept recalibration that bnm-3qh warned against, and the registered design included it.
+
+Banking's AUC moves even under M1 because 8% of its rows lack an exposure and keep the base's p, while the rest shift together. So M1 is level-only only where coverage is complete.
+
+A variant with the intercept fixed at 0 was not registered, and running it after these numbers would be a new, disclosed trial.
+
+*Signal noted for item 4 (growth regimes).* Openness and income alone (M2) raise growth's within-origin AUC by +0.112 [+0.047, +0.170] per kind and +0.140 [+0.057, +0.220] pooled, while its log score falls through the intercept. This fits the review's finding that growth collapses hit different countries in quiet years and in global waves. It is evidence for item 4's design, not a result for this pilot.
