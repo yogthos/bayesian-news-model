@@ -2131,3 +2131,30 @@
                                   (* wj (get (:w r) g 0.0) (augur.dynamic/predict m (:x r) oj))))]]
       (is (< (Math/abs (- p mix)) 1e-9) (str (:place r) " " (:t r))))
     (is (some #(> (count (:osz %)) 1) rs) "the frailty integrates over several offsets")))
+
+(deftest t191-a-row-scored-but-not-learned
+  ;; t191-split (bnm-09t): a target may carry :learn false (issued with its
+  ;; label, which is scored, but not learned) and :score (the label scored
+  ;; when it differs from the one learned)
+  (let [g (m/rng 23)
+        ys (into {} (for [c countries t (range 200)] [[c t] (< (m/next-double! g) 0.3)]))
+        hidden? (fn [place t] (and (#{"a1" "b2"} place) (odd? t)))
+        row (fn [place t] {:y (ys [place (inc t)]) :known-at (inc t)})
+        run (fn [target] (:forecasts (lt/run {:scales [{:name :month :per 1 :horizon 1 :discount 0.99}]
+                                               :levels [[:country countries]]
+                                               :parent {} :start 0 :end 150 :forget 0.99
+                                               :target target
+                                               :gauges (fn [_ _ _] [])
+                                               :gauge-width {:month 0}})))
+        all (run (fn [_ place t] (row place t)))
+        plain (run (fn [_ place t] (when-not (hidden? place t) (row place t))))
+        unlearned (run (fn [_ place t] (cond-> (row place t) (hidden? place t) (assoc :learn false))))
+        rescored (run (fn [_ place t] (cond-> (row place t) (hidden? place t) (assoc :score (not (ys [place (inc t)]))))))]
+    (is (not= (map :p all) (map :p plain)) "the hidden rows matter when learned")
+    (is (= (map :p plain) (map :p unlearned)) "a row with :learn false teaches nothing")
+    (is (= (map :y all) (map :y unlearned)) "and carries its label")
+    (is (= (map :p all) (map :p rescored)) ":score changes no forecast")
+    (is (every? (fn [{:keys [place origin y]}]
+                  (= y (cond-> (ys [place (inc origin)]) (hidden? place origin) not)))
+                rescored)
+        "the label scored")))

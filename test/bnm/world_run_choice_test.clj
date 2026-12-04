@@ -167,3 +167,23 @@
   ;; run-catalogues: t190-pub's banking ignored the flag
   (is (true? (:at-risk-published (wr/spec-opts {:at-risk-published "true"}))))
   (is (false? (:at-risk-published (wr/spec-opts {})))))
+
+(deftest t191-at-risk-train-published
+  (is (nil? (wr/at-risk-train-published-choice {})) "absent: every kind trains as it is scored")
+  (is (= #{"inflation_crisis" "fiscal_consolidation"}
+         (wr/at-risk-train-published-choice {:at-risk-published "true" :at-risk-train-published "inflation_crisis,fiscal_consolidation"})))
+  (is (= ["bnm.world-run: --at-risk-train-published needs --at-risk-published true" {}]
+         (refusal wr/at-risk-train-published-choice {:at-risk-train-published "inflation_crisis"})))
+  (is (= ["bnm.world-run: --at-risk-train-published: no kind inflation" {}]
+         (refusal wr/at-risk-train-published-choice {:at-risk-published "true" :at-risk-train-published "inflation"})))
+  (testing "kinds off the list learn the final at-risk set"
+    (let [cats {"a" {:onsets {}} "b" {:onsets {}}}
+          marked (wr/with-at-risk-published cats true #{"a"})]
+      (is (every? :at-risk-published (vals marked)))
+      (is (nil? (:at-risk-train-final (marked "a"))))
+      (is (true? (:at-risk-train-final (marked "b"))))
+      (is (= (wr/with-at-risk-published cats true) (wr/with-at-risk-published cats true nil)))))
+  (testing "banking, built apart, gets it too"
+    (is (true? (:at-risk-train-final (wr/spec-opts {:at-risk-published "true" :at-risk-train-published "inflation_crisis"}))))
+    (is (false? (:at-risk-train-final (wr/spec-opts {:at-risk-published "true" :at-risk-train-published "banking_crisis"}))))
+    (is (false? (:at-risk-train-final (wr/spec-opts {:at-risk-published "true"}))))))

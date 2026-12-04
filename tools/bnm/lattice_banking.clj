@@ -129,7 +129,7 @@
         bar (get barred unit #{})]
     (boolean (some #(not (contains? bar %)) (range first-m (inc hi) g)))))
 
-(declare published-through known-onsets)
+(declare published-through known-onsets label-known-at)
 
 (defn- published-at-risk
   "`cat` as its at-risk test can read it at origin t for `unit` (bnm-09t,
@@ -158,6 +158,32 @@
                (empty? (subseq (get-in risk [:busy unit] (sorted-set)) >= (- t 11) <= lo))
                (or (nil? grid) (possible-onset? risk unit lo hi)))
       (boolean (seq (subseq (onsets unit) > lo <= hi))))))
+
+(defn onset-target
+  "The lattice's :target from `cat` over `units` (a place's members) for
+  months (lo, hi] from origin t: whether any covered and at-risk unit
+  (`onset-in?`) has an onset, known at `label-known-at` hi; nil when none is
+  covered and at risk. Under :at-risk-train-final with :at-risk-published
+  (t191-split, bnm-09t) the label learned reads the final at-risk test and
+  the one scored (:score) the published one; a row at risk only as
+  published is not learned (:learn false)."
+  [cat units t lo hi]
+  (let [ys (keep #(onset-in? cat % t lo hi) units)]
+    (when (seq ys)
+      (let [y (boolean (some true? ys))
+            row {:y y :known-at (label-known-at cat hi)}]
+        (if (and (:at-risk-train-final cat) (:at-risk-published cat))
+          (let [ls (keep #(onset-in? (dissoc cat :at-risk-published) % t lo hi) units)]
+            (if (seq ls)
+              (assoc row :y (boolean (some true? ls)) :score y)
+              (assoc row :learn false)))
+          row)))))
+
+(defn learning-catalogue
+  "`cat` as its kind learns from it: at risk on the final data under
+  :at-risk-train-final (t191-split), else `cat`."
+  [cat]
+  (if (:at-risk-train-final cat) (dissoc cat :at-risk-published) cat))
 
 (defn known-month
   "The month onset month `m` of `cat` is known: its :known-lag after it, or,
@@ -988,7 +1014,8 @@
         year-scale (first (filter #(= :year (:name %)) scales))
         year-target (fn [u t] (let [{:keys [offset horizon]} year-scale
                                      lo (+ t offset) hi (+ t offset horizon)]
-                                 (when-some [y (onset-in? cat u t lo hi)] {:y y :known-at (label-known-at cat hi)})))
+                                 ;; t191-split: the offsets fit what the kind learns
+                                 (when-some [y (onset-in? (learning-catalogue cat) u t lo hi)] {:y y :known-at (label-known-at cat hi)})))
         ;; the theory's inputs (fn [place origin]), kept in the spec for diagnosis
         theory-inputs-of (when theory-offset
                            (theory-row (fn [u t] (when-let [v (get-in table [:year [u (if (and recession? (theory-held? recession-mode)) (held-origin recession? u t) t)]])] ((std :year) t v)))
@@ -1031,9 +1058,8 @@
      :forget 0.995
      :target (fn [scale place t]
                (let [{:keys [offset horizon]} (first (filter #(= scale (:name %)) scales))
-                     lo (+ t offset) hi (+ t offset horizon)
-                     ys (keep #(onset-in? cat % t lo hi) (members place))]
-                 (when (seq ys) {:y (boolean (some true? ys)) :known-at (label-known-at cat hi)})))
+                     lo (+ t offset) hi (+ t offset horizon)]
+                 (onset-target cat (members place) t lo hi)))
      :gauges gauges
      :gauge-width widths
      :gauge-groups {:quarter-lead quarter-groups :quarter-w2 quarter-groups
@@ -1104,7 +1130,7 @@
   :at-risk-published (bnm-09t, `onset-in?`). Every input
   as published at each origin (docs/AVAILABILITY.md)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [gauge-std dated-credit theory-offset theory-world theory-outside-panel recession-hold backcast at-risk-published]}]
+  ([end known-run {:keys [gauge-std dated-credit theory-offset theory-world theory-outside-panel recession-hold backcast at-risk-published at-risk-train-final]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         ;; --backcast exclude: series.tsv's later compilations no earlier than public
         sopts (fn [extra] (cond-> extra (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
@@ -1122,7 +1148,9 @@
                 (with-editions (banking-editions jst-rows) (not= :exclude backcast))
                 ;; --at-risk-published (bnm-09t): banking's catalogue is built here,
                 ;; not in bnm.world-run/run-catalogues
-                (cond-> at-risk-published (assoc :at-risk-published true)))
+                (cond-> at-risk-published (assoc :at-risk-published true))
+                ;; t191-split: learns at risk on the final data
+                (cond-> (and at-risk-published at-risk-train-final) (assoc :at-risk-train-final true)))
         units (set (filter #(first (geo/parents %)) (keys (:onsets cat))))
         ;; the quarter nodes' origins: the last month of each quarter
         months (range (+ start 2) (inc end) 3)

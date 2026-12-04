@@ -14,7 +14,7 @@
                       [[u t] (double-array (cons 1.0 (map #(double (or % 0.0)) (inputs u t))))]))
         bo (if base (fn [u t] (some-> (base u t) double)) (constantly 0.0))]
     {:xs xs :bo bo :k (alength ^doubles (val (first xs)))
-     :rows (vec (for [u places t origins :let [tg (target u t) o (bo u t)] :when (and tg o)]
+     :rows (vec (for [u places t origins :let [tg (target u t) o (bo u t)] :when (and tg o (not (false? (:learn tg))))]
                   {:x (xs [u t]) :y (boolean (:y tg)) :w 1.0 :o o :known-at (:known-at tg) :t t}))}))
 
 (defn fits

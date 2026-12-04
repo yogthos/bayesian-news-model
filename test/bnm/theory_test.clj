@@ -123,3 +123,13 @@
     (is (> (aget ^doubles bl 0) (aget ^doubles bw 0)) "above the weighted intercept, which followed the late fall")
     (is (thrown-with-msg? Exception #":level :history" (th/fits (-> args (dissoc :half-life) (assoc :level :history)))) "needs a half-life")
     (is (thrown-with-msg? Exception #":level :history" (th/fits (assoc args :level :history :base (constantly 0.0)))) "not with a base")))
+
+(deftest t191-a-row-not-learned-is-not-fit
+  ;; t191-split (bnm-09t): a target with :learn false is scored, not learned
+  (let [w (world 3)
+        hidden? (fn [u t] (and (= u "a") (odd? (quot t 12))))
+        args {:places places :origins origins :inputs (inputs w) :prior 1.0}
+        dropped (th/offsets (assoc args :target (fn [u t] (when-not (hidden? u t) ((target w) u t)))))
+        marked (th/offsets (assoc args :target (fn [u t] (cond-> ((target w) u t) (hidden? u t) (assoc :learn false)))))]
+    (is (= dropped marked))
+    (is (not= dropped (th/offsets (assoc args :target (target w)))) "the hidden rows matter when learned")))

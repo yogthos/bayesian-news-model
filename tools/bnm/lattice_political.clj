@@ -324,9 +324,8 @@
   [scales cat members]
   (fn [scale place t]
     (let [{:keys [offset horizon]} (first (filter #(= scale (:name %)) scales))
-          lo (+ t offset) hi (+ t offset horizon)
-          ys (keep #(#'lb/onset-in? cat % t lo hi) (members place))]
-      (when (seq ys) {:y (boolean (some true? ys)) :known-at (lb/label-known-at cat hi)}))))
+          lo (+ t offset) hi (+ t offset horizon)]
+      (lb/onset-target cat (members place) t lo hi))))
 
 (defn delayed-lead
   "--lead-delay n (bnm-pjg.6): the leading gauges `f` as they were read n

@@ -309,3 +309,33 @@
       (is (false? (year pub 24035)) "at December 2002 neither 2002 nor 2003 is published")
       (is (= #{24036} (get-in (#'lb/published-at-risk (assoc pub :known-lag 0) "AAA" 24035) [:barred "AAA"]))
           "with no lag, 2002's bar is read at its December; 2003's year is not over"))))
+
+(deftest t191-split-learns-the-final-at-risk-set
+  ;; t191-split: under :at-risk-train-final a kind is scored at risk as
+  ;; published and learns at risk on the final data; onset January 2000,
+  ;; busy its year, known 18 months on
+  (let [base {:onsets {"AAA" (sorted-set 24000)}
+              :busy {"AAA" (into (sorted-set) (range 24000 24012))}
+              :from {"AAA" 0} :through {"AAA" 30000} :known-lag 18 :grid [12 0] :refractory 60}
+        pub (assoc base :at-risk-published true)
+        split (assoc pub :at-risk-train-final true)
+        tg (fn [cat t] (lb/onset-target cat ["AAA"] t t (+ t 24)))
+        k (fn [t] (lb/label-known-at base (+ t 24)))]
+    (testing "as before without the key"
+      (is (nil? (tg base 24011)))
+      (is (= {:y false :known-at (k 24011)} (tg pub 24011)))
+      (is (= (tg base 24011) (tg (assoc base :at-risk-train-final true) 24011)) "nothing without :at-risk-published"))
+    (testing "at risk only as published: scored, not learned"
+      (is (= {:y false :known-at (k 24011) :learn false} (tg split 24011))))
+    (testing "at risk on both: learned on the final label, scored on the published one"
+      (is (= {:y false :known-at (k 24071)} (tg pub 24071)))
+      (is (= {:y false :known-at (k 24071) :score false} (tg split 24071))))
+    (testing "an aggregate learns only its members at risk on the final data"
+      (let [two (-> split
+                    (assoc-in [:onsets "AAA"] (sorted-set 24000 24030))
+                    (assoc-in [:onsets "BBB"] (sorted-set))
+                    (assoc-in [:busy "BBB"] (sorted-set))
+                    (assoc-in [:from "BBB"] 0) (assoc-in [:through "BBB"] 30000))]
+        (is (= {:y false :known-at (k 24011) :score true}
+               (lb/onset-target two ["AAA" "BBB"] 24011 24011 24035))
+            "AAA, at risk only as published, has the onset; BBB, at risk on both, has none")))))

@@ -1480,6 +1480,19 @@
         (cond-> {:m m :v v :rho (:rho pick) :sd (:sd pick) :zc zc}
           rate? (assoc :centre :rate :vz vz :rm rm :rv rv))))))
 
+(defn- learned-target?
+  "Whether a :target result is learned: present, and without :learn false
+  (t191-split, bnm-09t: a row at risk only as published is issued and
+  scored, not learned)."
+  [target]
+  (boolean (and target (not (false? (:learn target))))))
+
+(defn- scored-label
+  "The label a :target result is scored on: its :score when it carries one
+  (the label as published, t191-split), else its :y."
+  [target]
+  (if (contains? target :score) (:score target) (:y target)))
+
 (declare start step finish)
 
 (defn run
@@ -1827,7 +1840,7 @@
                        ;; shock's mean, and leave every model's inputs, so the averaging
                        ;; chooses among the models that rank
                        gt (when gp
-                            (let [in (filter #((:target spec) scale (:place %) t) seen)
+                            (let [in (filter #(learned-target? ((:target spec) scale (:place %) t)) seen)
                                   in (if (seq in) in seen)]
                               (mapv (fn [i] (/ (reduce + 0.0 (map #(double (nth (:x %) i)) in)) (count in))) (:ix gp))))
                        seen (if gp
@@ -1941,7 +1954,7 @@
                               (assoc-in [:pending k] (into (vec waiting)
                                                            ;; the error fed back is the state's (the reference's p
                                                            ;; under :state-from); :lp each model's predictive at issue
-                                                           (for [{:keys [place x o os p target ref issued clim frailty ez rg]} made :when target
+                                                           (for [{:keys [place x o os p target ref issued clim frailty ez rg]} made :when (learned-target? target)
                                                                  :let [ist (d/issue-state model)]]
                                                              (cond-> {:place place :origin t :x x :o o :p (if ref (:p ref) p) :y (:y target) :known-at (:known-at target)}
                                                                issued (assoc :lp issued)
@@ -1969,7 +1982,7 @@
                                                                (:vz frailty) (assoc :zcen (:c frailty)))))))]
                    [st
                     (into forecasts (for [{:keys [place p target]} made]
-                                              {:scale scale :place place :origin t :p p :y (:y target)}))
+                                              {:scale scale :place place :origin t :p p :y (scored-label target)}))
                     (update weights k (fnil conj []) [t (d/weights live)])
                     (if (:trace spec)
                       (into trace (for [{:keys [place reads x p o issued]} made]

@@ -276,10 +276,31 @@
   [opts]
   (flag-choice opts :at-risk-published))
 
+(defn at-risk-train-published-choice
+  "--at-risk-train-published k1,k2 (t191-split, bnm-09t), with
+  --at-risk-published true: the kinds that also learn at risk as
+  published; every other kind learns at risk on the final data
+  (:at-risk-train-final, bnm.lattice-banking/onset-target) and is still
+  scored as published. nil when absent: every kind learns as it is scored."
+  [{:keys [at-risk-train-published] :as opts}]
+  (when at-risk-train-published
+    (when-not (at-risk-published-choice opts)
+      (throw (ex-info "bnm.world-run: --at-risk-train-published needs --at-risk-published true" {})))
+    (let [ks (set (remove #{""} (str/split at-risk-train-published #",")))]
+      (doseq [k (sort ks) :when (not (contains? kinds/tiers k))]
+        (throw (ex-info (str "bnm.world-run: --at-risk-train-published: no kind " k) {})))
+      ks)))
+
 (defn with-at-risk-published
-  "`cats` with :at-risk-published on each when `on?`."
-  [cats on?]
-  (if on? (update-vals cats #(assoc % :at-risk-published true)) cats))
+  "`cats` with :at-risk-published on each when `on?`; with `train` (a set
+  of kinds, --at-risk-train-published), :at-risk-train-final on the others."
+  ([cats on?] (with-at-risk-published cats on? nil))
+  ([cats on? train]
+   (if on?
+     (into {} (for [[k c] cats]
+                [k (cond-> (assoc c :at-risk-published true)
+                     (and train (not (contains? train k))) (assoc :at-risk-train-final true))]))
+     cats)))
 
 (defn theory-offset-choice
   "--theory-offset true (bnm-ris): banking's year node reads a theory
@@ -520,7 +541,7 @@
       true (#(with-release-calendar % (filter % (keys release-calendars))))
       true with-edition-floors
       true (with-banking-editions (= :allow (backcast-choice opts)))
-      true (with-at-risk-published (at-risk-published-choice opts)))))
+      true (with-at-risk-published (at-risk-published-choice opts) (at-risk-train-published-choice opts)))))
 
 (defn- theory-dating
   "The theory tables' dating options from the run's `opts`."
@@ -715,7 +736,9 @@
    :backcast (backcast-choice opts)
    :vdem-before-v10 (vdem-before-v10-choice opts)
    :lead-delay (lead-delay-choice opts)
-   :at-risk-published (at-risk-published-choice opts)})
+   :at-risk-published (at-risk-published-choice opts)
+   ;; t191-split: banking builds its own catalogue
+   :at-risk-train-final (boolean (some-> (at-risk-train-published-choice opts) (contains? "banking_crisis") not))})
 
 (defn pipeline-specs
   "The run's specs for kinds `ks` through `end`: build-specs and every
