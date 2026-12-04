@@ -27,27 +27,27 @@ time; publishers change them.
 
 | feed | publisher cadence | fetch | lands in | reaches (ledger inputs) | last fetched |
 |---|---|---|---|---|---|
-| FRED series (prices, rates, activity, logistics) | monthly, some daily | `fetch-slow.sh fred` | data/raw/slow/fred | data/slow/*, global-monthly | 2026-12-02 |
-| World Bank WDI (annual panels) | several updates a year (largest July and December) | `fetch-slow.sh worldbank` | data/raw/slow/worldbank | data/slow/*, rer-annual, econ-events, econ-coverage | 2026-12-02 |
-| BIS bulk (credit gap, total credit, DSR, property, policy rates, CPI, EER, XRU) | quarterly (Mar, Jun, Sep, Dec); rates and FX more often | `fetch-slow.sh bis` | data/raw/slow/bis | data/slow/*, global-monthly | 2026-12-02 |
-| OECD CLI and financial indicators | monthly | `fetch-slow.sh oecd` | data/raw/slow/oecd | data/slow/* | 2026-12-02 |
-| IMF commodity terms of trade (DBnomics) | monthly | `fetch-slow.sh imf` | data/raw/slow/imf | data/slow/* | 2026-12-02 |
-| Our World in Data energy and CO2 | a few times a year | `fetch-slow.sh owid` | data/raw/slow/owid | data/slow/* | 2026-12-02 |
-| JODI oil and gas | monthly | `fetch-slow.sh jodi` | data/raw/slow/jodi | data/slow/* | 2026-12-02 |
-| FAOSTAT consumer prices; crops and livestock | prices monthly; crops yearly | `fetch-slow.sh faostat` | data/raw/slow/faostat | data/slow/* | 2026-12-02 |
-| NY Fed GSCPI | monthly | `fetch-slow.sh nyfed`, `shocks` | data/raw/slow/nyfed, gscpi | data/slow/* | 2026-12-02 |
-| Caldara-Iacoviello GPR; WTI spot | monthly | `fetch-slow.sh shocks` | data/raw/slow/gpr, market | data/slow/*, global-monthly | 2026-12-02 |
-| Baker-Bloom-Davis EPU | monthly | `fetch-slow.sh epu` | data/raw/slow/epu | data/slow/* | 2026-12-02 |
-| GISTEMP, ONI | monthly | `fetch-slow.sh climate` | data/raw/slow/climate | data/slow/* | 2026-12-02 |
-| OpenAlex works by field | continuous | `fetch-slow.sh openalex` | data/raw/slow/openalex | data/slow/* | 2026-12-02 |
-| Markets (Ken French, CAPE, EBP, long FRED series) | monthly | `fetch-slow.sh market` | data/raw/slow/market | global-monthly | 2026-12-02 |
+| FRED series (prices, rates, activity, logistics) | monthly, some daily | `fetch-slow.sh fred` | data/raw/slow/fred | data/slow/*, global-monthly | 2026-12-03 |
+| World Bank WDI (annual panels) | several updates a year (largest July and December) | `fetch-slow.sh worldbank` | data/raw/slow/worldbank | data/slow/*, rer-annual, econ-events, econ-coverage | 2026-12-03 |
+| BIS bulk (credit gap, total credit, DSR, property, policy rates, CPI, EER, XRU) | quarterly (Mar, Jun, Sep, Dec); rates and FX more often | `fetch-slow.sh bis` | data/raw/slow/bis | data/slow/*, global-monthly | 2026-12-03 |
+| OECD CLI and financial indicators | monthly | `fetch-slow.sh oecd` | data/raw/slow/oecd | data/slow/* | 2026-12-03 |
+| IMF commodity terms of trade (DBnomics) | monthly | `fetch-slow.sh imf` | data/raw/slow/imf | data/slow/* | 2026-12-03 |
+| Our World in Data energy and CO2 | a few times a year | `fetch-slow.sh owid` | data/raw/slow/owid | data/slow/* | 2026-12-03 |
+| JODI oil and gas | monthly | `fetch-slow.sh jodi` | data/raw/slow/jodi | data/slow/* | 2026-12-03 |
+| FAOSTAT consumer prices; crops and livestock | prices monthly; crops yearly | `fetch-slow.sh faostat` | data/raw/slow/faostat | data/slow/* | 2026-12-03 |
+| NY Fed GSCPI | monthly | `fetch-slow.sh nyfed`, `shocks` | data/raw/slow/nyfed, gscpi | data/slow/* | 2026-12-03 |
+| Caldara-Iacoviello GPR; WTI spot | monthly | `fetch-slow.sh shocks` | data/raw/slow/gpr, market | data/slow/*, global-monthly | 2026-12-03 |
+| Baker-Bloom-Davis EPU | monthly | `fetch-slow.sh epu` | data/raw/slow/epu | data/slow/* | 2026-12-03 |
+| GISTEMP, ONI | monthly | `fetch-slow.sh climate` | data/raw/slow/climate | data/slow/* | 2026-12-03 |
+| OpenAlex works by field | continuous | `fetch-slow.sh openalex` | data/raw/slow/openalex | data/slow/* | 2026-12-03 |
+| Markets (Ken French, CAPE, EBP, long FRED series) | monthly | `fetch-slow.sh market` | data/raw/slow/market | global-monthly | 2026-12-03 |
 | EM-DAT country profiles (HDX) | about monthly | `fetch-slow.sh events` | data/raw/slow/disasters | data/slow/events.tsv | 2026-10 |
-| GDELT events, binned | every 15 minutes | `refresh-data.sh gdelt` (fetch-data.sh, ingest.sh, bnm.bins, politics-monthly.py) | data/raw/slow/politics/gdelt.tsv | data/slow/* (6 politics series) | 2026-12-02 |
-| FRED daily equity indices (market layer, bnm-cfx): DJIA, NIKKEI225, Nasdaq China, China A shares, Hong Kong (93 series), Nasdaq country indices for 40 more countries (80 series) | each trading day | `refresh-data.sh market` (ids in scripts/market-daily-series.txt) | data/raw/fetch-<date>/market-daily | none yet (layer not built) | 2026-12-02 |
+| GDELT events, binned | every 15 minutes | `refresh-data.sh gdelt` (fetch-data.sh, ingest.sh, bnm.bins, politics-monthly.py) | data/raw/slow/politics/gdelt.tsv | data/slow/* (6 politics series) | 2026-12-03 |
+| FRED daily equity indices (market layer, bnm-cfx): DJIA, NIKKEI225, Nasdaq China, China A shares, Hong Kong (93 series), Nasdaq country indices for 40 more countries (80 series) | each trading day | `refresh-data.sh market` (ids in scripts/market-daily-series.txt) | data/raw/fetch-<date>/market-daily | none yet (layer not built) | 2026-12-03 |
 | World Bank Pink Sheet | monthly (first days of the month) | dated directory, see below | data/raw/fast-pinksheet | data/fast/series.tsv, global-monthly | 2026-12-02 (3 Nov edition) |
-| BIS US dollar exchange rates (WS_XRU) | weekly | dated directory | data/raw/fast-fx | data/fast/series.tsv | 2026-12-02 |
-| OECD 10-year yields via FRED (IRLTLT01, GS10) | monthly | dated directory | data/raw/fast-spreads | data/fast/series.tsv | 2026-12-02 |
-| IMF PortWatch | weekly | `fast-data.py portwatch` | data/raw/fast-portwatch | data/fast/series.tsv | 2026-12-02 |
+| BIS US dollar exchange rates (WS_XRU) | weekly | dated directory | data/raw/fast-fx | data/fast/series.tsv | 2026-12-03 |
+| OECD 10-year yields via FRED (IRLTLT01, GS10) | monthly | dated directory | data/raw/fast-spreads | data/fast/series.tsv | 2026-12-03 |
+| IMF PortWatch | weekly | `fast-data.py portwatch` | data/raw/fast-portwatch | data/fast/series.tsv | 2026-12-03 |
 
 The fast layer's files are fetched into data/raw/fetch-<date>/<feed>/ with
 a SOURCE.txt, checked, then copied into data/raw/<feed>; the copy they
