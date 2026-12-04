@@ -5819,3 +5819,27 @@ Counted on t189-fp, December origins 2003-2022, country year rows, every kind wi
 Decision rule:
 - If no kind's grade changes and every AUC and log skill moves by less than 0.01, bnm-09t closes as a scoring convention, noted in docs/AVAILABILITY.md.
 - Otherwise the fix (at-risk read as published at the origin, in onset-in? and bnm.ledger/score-rows) is registered as a target change, for the user to decide.
+
+**Audit: result (4 December 2026; docs/studies/at_risk_audit.clj, data/runs/logs/at-risk-audit-t189-fp.txt).**
+
+*Code reading.* No leak into the forecasts. A training row's label is read at bnm.lattice-banking/label-known-at: the window's end plus its lag, or its release. Everything the row's at-risk test reads (busy months and onsets up to the origin, barred months inside the window) is published by then. So the at-risk test decides only which rows are scored. The forward ledger scores at resolution, when the same inputs are published, so the backtest matches what the ledger will do.
+
+*Counts*, December origins 2003-2022. Affected rows are those the final test drops and the published reading keeps:
+
+| kind | affected rows | onsets among them | mean p | AUC / log skill as scored now | with them as non-onsets (registered) | labelled with their onsets (amendment) |
+|---|---|---|---|---|---|---|
+| fiscal consolidation | 424 | 0 | 0.420 | 0.627 / +0.0345 | 0.586 / -0.0190 | same |
+| food price shock | 307 | 104 | 0.225 | 0.626 / +0.0190 | 0.589 / +0.0018 | 0.650 / +0.0281 |
+| conflict onset | 180 | 62 | 0.268 | 0.919 / +0.1011 | 0.900 / +0.0815 | 0.912 / +0.1111 |
+| growth collapse | 174 | 0 | 0.105 | 0.459 / +0.0344 | 0.460 / +0.0294 | same |
+| currency crisis | 66 | 0 | 0.137 | 0.742 / +0.0207 | 0.736 / +0.0184 | same |
+| sovereign default | 58 | 2 | 0.043 | 0.655 / +0.0049 | 0.652 / +0.0047 | 0.649 / +0.0046 |
+| war onset | 48 | 6 | 0.127 | 0.918 / +0.0346 | 0.914 / +0.0327, p/rate 1.53: ranking | 0.914 / +0.0345, p/rate 1.43 |
+| banking, violence, inflation, market, coup, protest | 42, 42, 34, 33, 19, 8 | 0, 8, 0, 12, 5, 0 | | | every move under 0.01 but market's log skill (-0.015) | |
+
+*Disclosed amendment.* The registration expected no onsets among the affected rows. There are 199. These are rows dropped by the busy-month test where a new onset came while another crisis was under way. Labelling them as non-onsets, as registered, counts those onsets against the model. So a second rescore was added after the counts, labelling each row with the onsets in its window. Both are reported.
+
+*Reading.*
+1. Fiscal consolidations are the real case. Their 36-month refractory gap reads onsets published 18 months later, so 424 rows a forecaster would have been issued (mean p 0.42) are never scored. On them the model's log skill against climatology turns from +0.035 to -0.019. Its grade does not change, since it was already not usable on lift.
+2. Under the registered labelling, war onsets fall from probabilities to ranking (p/rate 1.53). Under the amendment's labelling no grade changes. Food prices rise to AUC 0.650 but still fail on lift.
+3. The rule's second branch applies either way, because fiscal's log skill moves by 0.054. So a fix is not adopted here. It is a target change for the user: score every row issued as at risk on what was published at the origin, labelled with the onsets in its window, in onset-in? and bnm.ledger/score-rows. That changes training rows too (the target), so it would be a registered run against the base.
