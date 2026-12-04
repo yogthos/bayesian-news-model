@@ -5972,3 +5972,68 @@ bnm-3qh: on t189-fp, inflation's exposure residual drove false waves in 2005-08 
 - **Exposure weight** at the year country node is 0.0000 in every year, against 0.99 or more in 2003-08 for t189-fp. The averaging no longer gives the exposure group any weight, so the residual that drove the false waves is out of the forecast.
 
 *Observation, outside the rule.* From 2009 to 2021 t191-split forecasts below the realized rate: mean p 0.003-0.015 against rates of 0.006-0.025, and p/rate 0.74 over all years. That is inside bnm.usability's 0.67-1.5 band, so no grade depends on it. Watch it at the 2027-Q1 scoring.
+
+## Shared leading financial state, stage 0 pilot (review item 3; registered 4 December 2026, before any code or number)
+
+**Question.** Does one global financial state, loaded through country exposure, add to the base (t191-split) at the year country node of growth collapses, market crashes and banking crises? And is any gain from the global level, from exposure, or from their interaction? The design was reviewed before registration, and the review's adjustments are all included.
+
+**What exists.** Growth and market crashes read world gauges at the year node (Baa spread change, US curve, VIX change). These are one value per origin, so they move the level, not the ranking. Banking already reads world credit × openness, VIX × own credit and US curve × openness. No kind shares anything with another. Not done here, per the review: realized growth onsets as inputs (published about 18 months late), and the withdrawn relations.
+
+**State S at each December origin t.** S is the equal-weight mean of four world gauges, each read as published at t (bnm.named):
+1. the 12-month change in the US Baa-Treasury spread, sign +;
+2. the 12-month change in log VIX, sign +;
+3. the US curve 10y-3m, sign - (an inverted curve precedes recessions and crises);
+4. world credit growth, the mean three-year change in credit to GDP over the countries with data (bnm.named/world-credit), sign +.
+
+The sign of world credit is fixed from theory: rapid credit growth precedes financial crises and deep recessions (Schularick & Taylor 2012; Jordà, Schularick & Taylor 2013; Bluwstein et al. 2020 on global credit), and the three kinds are all financial-cycle outcomes.
+
+How S is built:
+- Each component is standardized on its own history to t with bnm.signals/history-standardizer: quarter ends from 1960, at least 20 quarter ends, capped at ±5.
+- S is the mean of the four signed values, not standardized again.
+- S is defined only when all four components are read at t. Where it is not defined, no residual model is fitted or applied, so the row keeps the base's p. It still counts in scoring, and coverage is reported.
+
+**Exposure, two measures, each standardized across the countries observed at t** (the union of the three kinds' countries with a value):
+- trade openness (trade/openness, as published, stale after 30 months), as banking reads it;
+- log GDP per head (economy/gdp_per_capita at t-12, stale after 30 months), as bnm.named/nonlinear reads it.
+
+A row missing either exposure keeps the base's p, and coverage is reported. Stage 1 must use exactly these transformations.
+
+**Models**, each a rolling logistic with the base's issued p as offset (logit, clipped to [1e-6, 1 - 1e-6]). With all coefficients zero, every model is the base exactly. The terms are:
+- **M0:** base only.
+- **M1:** S, the level-only control, which cannot change ranking within an origin.
+- **M2:** openness and income, the exposure-only control.
+- **M3:** S, openness and income, the additive control.
+- **M4:** M3 plus S × openness and S × income, the full ranking hypothesis.
+
+Each of M1-M4 is fitted two ways:
+- **Per kind:** separately for each kind, with an intercept.
+- **Pooled:**
+  - one set of slopes across the three kinds;
+  - kind-specific intercepts;
+  - rows weighted so each kind's training rows sum to the same total, matching the pooled score's equal kind weights;
+  - row identity is (kind, country).
+
+**Fitting.** At each December origin t, 2003-2022, a model is fitted on the rows from December origins 1990 onward whose label is known by t, each under its own kind's lb/label-known-at, and it is applied to t's rows. The fit is augur.logit/fit with ridge prior 1.0 on standardized slopes, intercepts free.
+
+**Scoring** is on the base's rows: year, countries, December origins 2003-2022, as bnm.usability/year-rows reads them under the base's command. Each variant is paired with M0 on the same rows:
+1. Log and Brier per kind and pooled, kinds equal (augur.score/paired-loss-2way, 400 reps, seed 1, 90%). Units are (kind, country), and origin years are drawn in common across kinds.
+2. Within-origin AUC change, paired: model minus base, pooled by pairs, with 90% intervals from 2000 draws of origin years (seed 1), the same draws for every kind and variant.
+3. p/rate and the usability grade.
+4. Alerts at p ≥ 0.2, with a miss costing 4 false alarms: cost, hit rate and false-alarm rate per kind, and the paired cost change with an interval over the same draws.
+Also reported: M4 against M2 and M4 against M3, as paired pooled log.
+
+**Gate** (applied to M4 only; M1-M3 are controls). A fit (pooled or per kind) passes when all of these hold:
+1. The pooled log gain's lower bound is above 0.
+2. No kind's log interval lies wholly below 0.
+3. The paired AUC change is above 0 in at least two kinds, and no kind's AUC interval lies wholly below 0.
+4. No kind's alert-cost interval lies wholly above 0 (worse).
+5. Market crashes' false-alarm rate does not rise, unless market crashes' cost interval lies wholly below 0.
+6. Against M2, M4's pooled log gain has a lower bound above 0, so the shared state adds beyond exposure alone. Against M3, its point estimate is above 0, so the interaction adds beyond the additive model.
+If both fits pass, the one with the higher pooled log is selected. Stage 1 enables all three kinds or none, with no subset chosen from the results.
+
+**Routing.**
+- *Per kind passes (and is selected):* stage 1 is a separate registration. The default design ports the pilot exactly, as a rolling residual model with the issued base forecast as offset; the fallback is a nested challenger (all existing inputs plus the S terms, against all inputs without them). No existing gauge group is removed or demoted, and group weights and per-kind forecasts are recorded, so any displacement of existing signals shows.
+- *Pooled passes (and is selected):* a joint or partially pooled implementation is a new design, with its own time estimate. The separate-kind stage 1 is not run.
+- *Only M1, M2 or M3 would pass, or nothing passes:* there is no evidence for exposure-loaded shared stress, and the shared-state layer is not built.
+
+**Disclosure.** S, the exposures, the variants and the gate were chosen with 2003-2022 in view, the same years that are scored. A pass is a reason to build stage 1, and stage 1 (t192) would be another development-sample evaluation, not independent confirmation. Adoption evidence needs a forward issue or a locked block.
