@@ -61,7 +61,7 @@ replace is in that refresh's backup.
 | Penn World Table | irregular, about every 2-3 years | 11.0 (5.6-10.01 as vintages) | data/raw/slow/pwt, vintages/pwt | pwt110-full.csv, data/slow/*, vintages |
 | Maddison Project | irregular | mpd2020 and earlier as vintages | vintages/maddison | vintages |
 | COW National Material Capabilities | irregular | 7.0 (June 2026; 4.0, 5.0 as vintages; 6.0 file) | vintages/cow-nmc | vintages |
-| WDI first publications (DataBank source 57) | each WDI edition | 2026 Nov (6 series) | vintages/wdi | first-published.tsv |
+| WDI first publications (DataBank source 57) | each WDI edition | 2026 Nov (6 series) | vintages/wdi | first-published.tsv; NY.GDP.PCAP.KD.ZG and SP.POP.GROW editions.tsv (banking's recession flag on first prints, since t189-fp) |
 | UCDP/PRIO armed conflict | yearly, about June | 26.1 | data/raw/slow/ucdp | data/slow/events.tsv, onset-history, political-long, political-states |
 | Cline Center coups | irregular; manual download (the site refuses scripts) | 2.2.2 | data/raw/slow/coups | data/slow/events.tsv, political-long |
 | COW intra-state wars, Archigos | rare | as on disk; Archigos 4.1 | data/raw/slow/cow-intra, archigos | political-long, political-states |
