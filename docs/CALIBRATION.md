@@ -6443,3 +6443,19 @@ A pooled gain is not required: neutral is acceptable for a correctness fix.
 - *Scoring:* `docs/studies/t193_score.clj <run>`. It prints `bnm.links`' fold report, the pooled alert cost at 4:1 (`bnm.alerts/cost-diff`), within-origin AUC pooled by pairs over kind × origin year, and gate (i)-(ii). All of it is on the rows both runs issued and resolved, with the run's labels. For banking under spans that is the arm's spanned rows, which is amendment A. Gate (i) is the fold rule as amended 18 November, with the 20 November dominance override as registered. Gate (iii) is read from the run script's per-kind byte comparison with t192-rerank (`data/runs/t193/runs.sh`).
 - *A scope check added, t193-fixes-nosuj:* t193-fixes's command without `--banking-spans`. The scope table compares t193-fixes's other 12 kinds against "the same command without `--banking-spans`", and no registered run produced that. It runs after the five, it is a check (not scored, not a candidate), and its only output is the 12-kind byte comparison.
 - *bnm-93n arm:* `--set`'s `:frailty` becomes `{:start :prior-predictive}`, and banking's `--kind-set` entry gets `:start :prior-predictive` beside `:rhos [0.0]`.
+
+**Step 3, group-class diagnostics for bnm-1hu (registered 5 December 2026, before any t193 result; the user, after a pasted review: broad common support stays, plus diagnostics).** These are for attribution only. They add no candidate and no scored run, and change neither the leader form nor any scope row.
+- *Classes.* At each year country node, every averaged group is classed:
+  - **structural:** the flow groups `:up :down :contradiction :turn :exposure :feedback` (bnm.lattice/flow-groups without `:base` and `:all`), whose input means something only once the node has resolved outcomes, errors or parent state;
+  - **source-late:** a gauge group first live after the node's first origin, because its series starts or is published later;
+  - **live throughout:** a gauge group live from the node's first origin;
+  - **mixed:** `:all`, which reads both kinds of input;
+  - `:base`, the reference.
+- *What is read, and from where.* All of it comes from the existing `weights.tsv` traces of t193-1hu and t192-rerank. A group's recorded weight is 0 exactly when it had no input at the origin (bnm.lattice `live-weights`), and positive otherwise (the 1e-6 floor).
+  - each group's first-live origin;
+  - its overlap count with every other group: the origins, labels known by the origin read, at which both were live;
+  - old and new weights at selected origins: Decembers 2003, 2008, 2013, 2018 and 2022;
+  - per kind, the largest changes in log weight (t193-1hu minus t192-rerank) over December origins 2003-2022, reported separately for structural and source-late groups.
+- *The leader is not in the traces.* The traces hold weights only, not the pairwise records. A weight-based proxy is the group with the largest weight over prior, but it is not the leader, since a group can beat the leader on their shared rows. To show the leader of a node, a kind of t193-1hu is replayed unscored with the averaging state kept. The replay is accepted only if its forecasts are byte-identical to t193-1hu's. It runs only if t193-1hu is clearly worse or the decomposition below needs it.
+- *If t193-1hu causes harm,* its losses are decomposed by kind and by the class of the groups whose weights moved most, before any exemption is considered. A structural exemption, or prior-predictive structural inputs before first information, would be a modelling change: a separately reviewed and registered shadow, not part of this series.
+- Script: `docs/studies/t193_groups.clj`, written before any t193 result is read.
