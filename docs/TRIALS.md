@@ -453,6 +453,7 @@ for this file.
 | growth-at-risk | 2026-11-27 | do financial conditions move the lower tail out of sample? | growth_at_risk.py | F does not beat B at h 4; closed |
 | discretionary fiscal consolidation | 2026-11-27 | is the label cyclical; is D2 forecastable? | fiscal_discretionary.py | D2 passes its three conditions (one by a point); led to t163 |
 | liquidity/solvency split under the 10-year half-life (bnm-7yg.6.2) | 2026-11-27 | the split re-asked with t162's fix | sovereign_split.py --half-life 10 | split loses on log and Brier; closed |
+| t193-fixes-nosuj (step 3 scope check) | 2026-12-05 | are t193-fixes's other 12 kinds what its command gives without `--banking-spans`? | world run, byte comparison | pending |
 
 ### Counts
 
