@@ -123,6 +123,7 @@
             [bnm.watchlist-test]
             [bnm.benchmarks-test]
             [bnm.usability-test]
+            [bnm.growth-shadow-test]
             [bnm.market-rerank-test]
             [bnm.dev-folds-test]
             [bnm.ledger-test]
@@ -290,6 +291,7 @@
     bnm.fast-score-test
     bnm.benchmarks-test
     bnm.usability-test
+    bnm.growth-shadow-test
     bnm.market-rerank-test
     bnm.dev-folds-test
     bnm.ledger-test

@@ -6294,3 +6294,10 @@ Alert cost is (4 × misses + false alarms) / rows at p ≥ 0.2. The false-alarm 
 1. `bnm.growth-shadow`: the features above, G1 and G2 options for `bnm.market-rerank/rerank`, and identity tests (the origin mean is held, only growth's December year country rows change, and G2 reduces to G1 when the gauges read 0).
 2. A shadow issue tool that writes the outputs and the manifest.
 3. The gate script, docs/studies/growth_shadow_gate.clj, which refuses to run until lb/label-known-at says the origins are known.
+
+**Built (4 December 2026; bnm-dmp).** Tests were written first (bnm.growth-shadow-test, 9 tests, in both runner lists).
+- `bnm.growth-shadow`: the registered features, G1 and G2's options for `bnm.market-rerank/rerank`, `shadow-rows`, and `gate` (checks (a)-(d), G2 judged alone and against G1, a country-block bootstrap with the same draw across origins).
+- `bnm.growth-shadow-issue`: writes `shadow/growth-regimes/<YYYY>-12/shadow.tsv` and `manifest.edn`. It records every file read under bnm.ledger/recording, refuses an origin before December 2026 and refuses to overwrite an issued origin.
+- docs/studies/growth_shadow_gate.clj refuses until lb/label-known-at says the labels are known, and until each shadow.tsv matches its manifest. Run today, it refuses: December 2026's labels are known from month 24365 (June 2030).
+- *Identity and coverage check on real data, no score* (docs/studies/growth_shadow_identity.clj, at December 2025, which is never issued): 171 year country rows. Income is observed for 168 of them and openness for 154. Baa is observed at 39 of the 46 Decembers 1980-2025 and the VIX at 35. Both variants hold the origin's mean p and give finite p on every row.
+- *Noted while testing, consequence of check (d) as registered:* a base that issues almost no p ≥ 0.2 has a false-alarm rate near 0, so any re-rank that lifts some countries above 0.2 fails (d). That is what (d) asks for. It is recorded here so a failure on (d) at the gate is not read as a surprise.
