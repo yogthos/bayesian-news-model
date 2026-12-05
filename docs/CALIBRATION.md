@@ -6486,3 +6486,17 @@ All five runs were made from bnm-pub at d39f188 and scored by `docs/studies/t193
   - The largest single cost is the frailty prior-predictive start (93n), in market crashes. The 10-origin standardizer (34) costs food and growth but gains banking, coups and fiscal. Common support (1hu) is small and spread, worst in war (−0.0016) and growth.
 - *bnm-1hu group diagnostics* (`data/runs/logs/t193-1hu-groups.txt`). The largest log-weight changes are large in both structural and source-late groups, ±8 to ±17 in log weight, mostly moves to or from the 1e-6 floor. They do not separate the two classes. t193-1hu's 2013-19 loss falls mostly in war and growth. The registered replay that keeps the averaging state is the next step if that is pursued.
 - *Decision.* Per the registration, t193-fixes is not adopted and no recombination is made here. Any recombination, for example 34 with suj, or 34 alone, is a new registered run on the user's call. The 2027-Q1 issue stays on t192-rerank.
+
+**Step 3 follow-up (5 December 2026; the user, after a pasted review).**
+- *Scope check t193-fixes-nosuj: passed.* t193-fixes's 12 non-banking kinds are byte-identical to the same command without `--banking-spans`.
+- *Gate reading, the user's decision.* The approved harm screen stands: no pooled gain is required. The sentence making gate (i) require one was the inconsistent one. Gate (i) is therefore a fold loss (non-thin, interval below 0) that dominance does not override.
+  - t193-34 is **not clearly worse:** it has no fold loss, its alert-cost interval crosses 0, and its scope held. This is for attribution only and does not make it a candidate.
+  - t193-fixes, t193-93n and t193-1hu stay clearly worse. t193-suj fails on its 2020-22 loss of −0.00002.
+- *No recombination is registered.* 34 alone already exists, and choosing 34+suj now would be selection on the same scores. The base is frozen through 2027-Q1, and no recombination or adoption is decided before the diagnosis below and the 2027-Q1 issue.
+- *Diagnosis, registered before it is read; read-only, no new candidate runs.* Each failure is to be classed as implementation, sequencing or approach.
+  1. **93n:** market and food. Compare t193-93n's `frailty.tsv` with t192-rerank's (state m, v, the chosen rho and sd) from each node's first origin, to see where the paths separate and whether they rejoin. Then compare its per-origin Brier with t192-rerank's in the losing folds.
+  2. **1hu:** war and growth. Run the registered averaging-state replay, one kind at a time, unscored and accepted only if byte-identical to t193-1hu's forecasts. Read the leader transitions and floor crossings at the origins where t193-1hu loses.
+  3. **Banking interaction.** 34 gains +0.0018 alone, but banking is −0.0001 in t193-fixes. Decompose with the runs that exist:
+     - t193-fixes against t193-fixes-nosuj: suj inside the combination;
+     - t193-fixes-nosuj against t193-34: 93n and 1hu on top of 34;
+     - with t193-93n and t193-1hu alone as references.
