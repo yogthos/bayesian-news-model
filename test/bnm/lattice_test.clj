@@ -2166,3 +2166,15 @@
                   (= y (cond-> (ys [place (inc origin)]) (hidden? place origin) not)))
                 rescored)
         "the label scored")))
+
+(deftest bnm-93n-the-prior-predictive-start-runs-with-frailty-gauges
+  ;; t193-93n (docs/CALIBRATION.md, step 3): the base's year nodes carry
+  ;; frailty gauges (--frailty-gauges true), so :start :prior-predictive
+  ;; must run with them: a joint state issued at the grid's prior
+  ;; predictive until the first filtered origin
+  (let [w {:n 30}
+        tie (pool-world w pooled)
+        pp (pool-world w (assoc-in pooled [:frailty :start] :prior-predictive))]
+    (is (seq (:forecasts pp)))
+    (is (every? #(Double/isFinite (double (:p %))) (:forecasts pp)))
+    (is (not= (:forecasts tie) (:forecasts pp)) "the start changes what the first origins issue")))
