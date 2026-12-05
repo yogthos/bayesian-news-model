@@ -6081,3 +6081,20 @@ R2 is preferred only if it passes and its AUC change over R1 has a point estimat
 **Routing.** If one passes, stage 1 is a separate registration: an exact port as a residual re-ranking after the run, a trial of its own. No existing gauge group changes. If neither passes, item 5 closes as tested.
 
 **Disclosure.** Market crashes have been tuned on 2003-2022 many times (t113-t136), and the inputs were chosen with that history known. This is a development-sample result, and adoption evidence needs the 2027-Q1 and later issues.
+
+**Market crash selectivity stage 0: result (4 December 2026; docs/studies/market_selectivity_pilot.clj, data/runs/logs/market-selectivity-pilot.txt).** R2 passes all four conditions and is preferred. R1 fails.
+- **R1 (history only):** AUC change -0.052 [-0.081, -0.015], with within-origin AUC 0.479 against the base's 0.531. Log -0.0054 [-0.0118, +0.0003]. Alert cost unchanged. Fails condition 1.
+- **R2 (history and the four financial inputs):**
+  - AUC change **+0.193 [+0.114, +0.277]**, with within-origin AUC 0.723 against 0.531;
+  - log -0.0004 [-0.0355, +0.0398] and Brier -0.0032 [-0.0148, +0.0112], within noise;
+  - alert cost **-0.200 [-0.321, -0.090]**, a gain;
+  - hit rate 0.513 to 0.636, false alarms 0.510 to 0.377;
+  - p/rate 1.36, as the base, by construction;
+  - grade "ranking; history does as well" (not "not usable"; the over-history interval still reaches 0).
+- **R2 against R1:** AUC +0.245 [+0.166, +0.325], so the gain is the financial inputs', not history's. Coverage: 3.80 of the 4 inputs on average on scored rows.
+
+*Point-in-time reading, before stage 1.* Every input is read at t at its publication: share prices are market quotes, not revised and known at once, and credit carries the BIS quarterly lag (bnm.named). The labels count onsets after t only. A crash in progress at t shows in the run-up and volatility, as it would to a forecaster at t, and the market catalogue's 3-month known-lag concerns compiling the catalogue, not seeing prices. So no leak is known.
+
+The size of the gain warrants a robustness check in stage 1's registration: the same re-ranking with every input read 3 months late (as --lead-delay tested --leading). If the gain is largely gone at 3 months, the signal is a crash already under way at the origin, which is real-time knowable but a different claim from selectivity.
+
+*Routing.* Stage 1 is a separate registration: an exact port as a residual re-ranking after the run, as its own trial, with the 3-month-late check. Development sample only, as disclosed at registration.
