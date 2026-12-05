@@ -6132,3 +6132,22 @@ R2 beats R1 if its paired AUC change over R1 is positive and its log interval ov
 *Stopping rule.* If neither R1 nor R2 passes, market-crash tuning on 2003-2022 stops entirely. No further transforms, interactions, feature substitutions or weighting variants are tested on these years until forward evidence, a new target or new information is available. If one passes, stage 1 is the exact registered port, with no tuning between pilot and port.
 
 *Stage 1 coherence boundary, recorded now.* An exact post-run port changes only year country probabilities. It does not update quarter forecasts, aggregates (subregion, region, world) or internal states read by other nodes. Holding each origin's mean country p does not hold its probability of any crash. Stage 1 would be registered as a year country output correction, with aggregate coherence out of scope unless decided separately.
+
+**Market selectivity v2: result (4 December 2026; docs/studies/market_selectivity_v2.clj, data/runs/logs/market-selectivity-v2.txt).** R2 passes all five conditions, beats R1, and is a **selectivity fix**: its within-origin AUC is above history's. R1 fails.
+
+The rows: 2,162 issued year country rows from 1980, of which 1,372 are learning rows, and 831 scored rows. Coverage of R2's inputs: run-up, volatility and their product 100%, credit 79.7%. The waves are 2006, 2007 and 2008, the post-wave year 2009, and the other 16 origins are calm.
+
+- **R1 (history only):** AUC change +0.015 [-0.015, +0.038], failing condition 1, and below history's 0.623.
+- **R2 (history and the four financial inputs):**
+  - AUC change **+0.208 [+0.131, +0.290]**, within-origin AUC 0.739 against the base's 0.531 and history's 0.623;
+  - non-wave AUC change **+0.197 [+0.112, +0.285]**;
+  - log +0.0134 [-0.0184, +0.0463] and Brier +0.0037 [-0.0061, +0.0154], within noise;
+  - alert cost **-0.206 [-0.313, -0.106]**: the variant's 0.570 is below the better constant rule's 0.741, which the base's 0.776 is not;
+  - hit rate 0.513 to 0.617, false alarms 0.510 to 0.352, calm-year false alarms 0.515 to 0.349, no post-wave alerts either way;
+  - grade "ranking";
+  - p/rate 1.29 (base 1.36): the mean is held over every issued row, labelled or not, so the scored rows' mean differs a little, as the correction intended.
+- **R2 against R1:** AUC +0.193 [+0.118, +0.277], log +0.0122 [-0.0196, +0.0448].
+
+*Reading.* The selectivity gain holds after the review's corrections (learning rows, within-origin fitting, shift over all issued rows), and it holds in calm years, not only in the 2006-08 wave. It is the financial inputs', not history's. It is still a development-sample result (market crashes tuned on 2003-2022 since t113).
+
+*Routing.* Stage 1 is a separate registration: the exact port of v2's R2 as a year country output correction, with aggregates out of scope as recorded, and with the 3-month-late check. Under the stopping rule, there is no tuning between pilot and port.
