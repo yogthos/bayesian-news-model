@@ -421,7 +421,10 @@
                       wt (assoc :weighting wt)
                       ;; :evidence-at :issue (loop audit issue 2): each row scored by
                       ;; the predictive each model issued for it, not at learn time
-                      (:evidence-at spec) (assoc :evidence-at (:evidence-at spec))))))))
+                      (:evidence-at spec) (assoc :evidence-at (:evidence-at spec))
+                      ;; bnm-1hu, :common-support true (t193): two groups compared only on
+                      ;; the origins both had input at issue (augur's leader form)
+                      (:common-support spec) (assoc :common-support {:base :base :form :leader})))))))
 
 (defn model-state
   "{:p :f :q}: one model's forecast for inputs x, the probability averaged
@@ -1509,6 +1512,10 @@
    :clim-prior (fn [scale level]) -> [onsets rows], the counts climatology
    reads while the node has no resolved outcome (bnm-56c.26; an even rate,
    0.5, without),
+   :common-support true (bnm-1hu, t193), the averaging compares two
+   groups only on the rows both had input at issue (augur's
+   :common-support, the leader form; a row's :live, the groups not
+   dormant when it was issued),
    :flow-std-min-origins n, the flows read 0 until the standardizer has
    seen n origins, not rows (bnm-56c.34, t193 at 10),
    :flow-std-from :resolved, the node's flows standardized over its
@@ -1696,6 +1703,8 @@
                        ;; :frailty (recursive step 3b): the node's common shock, one per origin
                        fcfg (some-> (frailty-config spec) (frailty-node spec level-ix places))
                        rows (learning-rows (map #(cond-> (select-keys % [:x :y :o :os]) (:lp %) (assoc :issued (:lp %))
+                                                   ;; bnm-1hu: the models live when the row was issued
+                                                   (:live %) (assoc :live (:live %))
                                                    ;; bnm-e1y, :evidence-at :issue-joint: the models as they
                                                    ;; issued the row, one value for the origin's rows
                                                    (:ist %) (assoc :issue-state (:ist %))
@@ -1970,6 +1979,8 @@
                                                                  :let [ist (d/issue-state model)]]
                                                              (cond-> {:place place :origin t :x x :o o :p (if ref (:p ref) p) :y (:y target) :known-at (:known-at target)}
                                                                issued (assoc :lp issued)
+                                                               ;; bnm-1hu, :common-support: the groups with input at issue
+                                                               (:common-support spec) (assoc :live (set (remove out (keys (:models model)))))
                                                                ;; bnm-e1y: the models' state at issue, for the
                                                                ;; origin's joint issued predictive
                                                                (= :issue-joint (:evidence-at spec)) (assoc :ist ist)

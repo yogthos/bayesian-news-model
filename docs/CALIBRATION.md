@@ -6423,3 +6423,18 @@ A pooled gain is not required: neutral is acceptable for a correctness fix.
 - **t193-fixes is the candidate.** The four single-fix arms are for attribution only, and no arm is chosen by its score.
 - **If t193-fixes is clearly worse,** the arms say which fix did it. Any recombination is a new registered run.
 - **Adoption** is the user's call and takes effect only after the 2027-Q1 issue, which stays on t192-rerank.
+
+**Step 3 amended (5 December 2026, before any t193 run; the user: adopt the leader form, after a pasted review).** The registered rule (b) failed its own planted test and is replaced.
+- *The failed form, disclosed:* least squares on the pairwise sums with the base's score fixed at 0. In the planted test (a strong early model leads the base for 40 periods, then a slightly better model goes live), five periods after entry the late model's weight was 2.5e-7 under it, against 0.025 under the posterior and 0.9998 under the leader form. Its comparisons chained through the always-live base, so the leader's 45-period record against the base still counted against a newcomer measured over 5. The error was mine, in the registered formula; the test caught it before any run.
+- **The leader form (replaces the registered weights; everything else in the rule (b) entry stands):**
+  - The leader is the model with the largest discounted record against the base.
+  - A model's log weight is its log prior plus its discounted log-score difference against the leader over the rows both were live.
+  - If the two share no row, it goes through the base: (its record against the base) + (the base's against the leader). A model never live therefore keeps its prior's ratio to the base.
+  - Weights are normalized in log space, with the 1e-6 floor.
+  - Unchanged: issue-time liveness, byte identity while every model is live on every row, and a pair with no shared rows contributing nothing.
+  - augur refuses any `:form` but `:leader`, and the least-squares code is removed.
+- *Tests (augur v0.28.0, 0dcc256; 254 tests, 0 failures):* the six registered, plus a leader changing hands (finite normalized weights, then direct comparison with the new leader, exact to 1e-12) and the exact no-overlap fallback.
+- *Variance, disclosed (the reviewer's check, 20 fixed seeds of the planted test):* the late model's weight five periods after entry ranged from 0.0016 to nearly 1.0. At twenty periods, 3 of 20 were below 0.25. Five periods is little evidence. No stabilizing parameter is added: that would be unregistered tuning. The t193 harm gate is the check on the practical effect.
+- *Scope, found while wiring:* in the lattice a node's parent, contradiction and feedback groups read nothing until the node is informed. They are dormant at its first origins, so almost every node takes the common-support path, not only those with late data groups. t193-1hu's scope row stands (any kind may change), and its parenthetical about all-live nodes is in practice empty. bnm's test checks the wiring instead: a group live with no scored row yet carries the base's weight exactly.
+- *bnm-93n, named at build:* the existing `:frailty {:start :prior-predictive}`, the grid's prior predictive (mean 0, its variance the grid's weighted prior variance). It goes in `--set`'s `:frailty` and in banking's `--kind-set` `:frailty` entry, since a kind's entry replaces the map. It is tested with the base's frailty gauges.
+- *No further weighting changes will be introduced from the t193 scores.*
