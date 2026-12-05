@@ -1,0 +1,33 @@
+R4 decision layer on t168-sov-boc: fit origins 2003-2012, test 2013-2022; cost 4 per missed onset row, 1 per false alarm
+
+1. Country alerts. Pooled fitted threshold 0.24
+   kind                    fit t  rows  pos     0.2 per kind  pooled never/always
+   banking_crisis           0.06  1287   22   0.050    0.030   0.059        0.068
+   conflict_onset           0.16  1638  159   0.173    0.175   0.197        0.388
+   coup                     0.13  1743   84   0.145    0.150   0.147        0.193
+   currency_crisis          0.30  1547   80   0.192    0.197   0.200        0.207
+   fiscal_consolidation     0.23  1456  441   0.690    0.690   0.714        0.697
+   food_price_shock         0.53  1452  237   0.501    0.652   0.530        0.653
+   growth_collapse          0.15  1319  233   0.509    0.553   0.569        0.707
+   inflation_crisis         0.08  1592   26   0.063    0.060   0.065        0.065
+   market_crash             0.25   446   37   0.478    0.365   0.361        0.332
+   protest_surge            0.20  1715   47   0.080    0.080   0.085        0.110
+   sovereign_default        0.12  1606   64   0.161    0.163   0.159        0.159
+   violence_surge           0.15  1718  103   0.190    0.185   0.192        0.240
+   war_onset                0.34  1703   47   0.062    0.083   0.067        0.110
+   mean (kinds equal)                         0.253    0.260   0.257        0.302
+   0.2's cost minus per kind's: -0.0070 [-0.0214, +0.0056]; replaces 0.2: no
+   0.2's cost minus pooled's: -0.0039 [-0.0194, +0.0115]; replaces 0.2: no
+   Verdict under the rule: p >= 0.2 stays
+
+2. Origin waves (rate >= 1.5x the kind's fit mean). Fitted c 1.50; fit origins 130, waves 17
+   test, c fitted (1.50): origins 130, waves 33, caught 11, false wave alerts 5, cost 93
+   test, c 1.5 (1.50): origins 130, waves 33, caught 11, false wave alerts 5, cost 93
+   test waves caught by the fitted c: coup 2021, coup 2022, growth_collapse 2018, inflation_crisis 2014, inflation_crisis 2015, inflation_crisis 2017, inflation_crisis 2018, inflation_crisis 2019, inflation_crisis 2020, inflation_crisis 2021, inflation_crisis 2022
+   test waves missed: conflict_onset 2013, conflict_onset 2014, coup 2019, coup 2020, currency_crisis 2013, currency_crisis 2014, currency_crisis 2015, currency_crisis 2020, currency_crisis 2021, currency_crisis 2022, fiscal_consolidation 2019, fiscal_consolidation 2020, food_price_shock 2020, food_price_shock 2021, growth_collapse 2019, inflation_crisis 2013, protest_surge 2019, sovereign_default 2014, sovereign_default 2020, sovereign_default 2021, war_onset 2013, war_onset 2021
+
+3. Watch lists (each origin's top share of countries per kind): recall / precision, kinds equal
+   fit  5%: base 0.198 / 0.220   own 0.111 / 0.156   clim 0.029 / 0.064
+   fit 10%: base 0.337 / 0.197   own 0.230 / 0.158   clim 0.059 / 0.068
+   test  5%: base 0.320 / 0.324   own 0.153 / 0.197   clim 0.060 / 0.106
+   test 10%: base 0.439 / 0.248   own 0.265 / 0.176   clim 0.112 / 0.100

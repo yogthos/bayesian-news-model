@@ -48,6 +48,22 @@
     (is (= 2003 (:year (ex-data e)))))
   (is (thrown? Exception (on/checked ##Inf {}))))
 
+(deftest test-rows-are-clipped-to-the-training-range
+  ;; bnm-uoc: Venezuela's 2019 food inflation (144000 against a training
+  ;; maximum of 551) drove war_onset's named forecast to 0.0
+  (let [train (vec (for [i (range 60)] {:x (double-array [1.0 (double (mod i 20))]) :y (< (mod i 20) 4) :w 1.0}))
+        beta (lgt/fit train 2 {:prior 10.0})
+        rng (on/train-range (map :x train))
+        ps (map #(lgt/predict beta (:x %)) train)
+        far (lgt/predict beta (on/clip-to rng (double-array [1.0 144000.0])))
+        inside (double-array [1.0 7.5])]
+    (is (= [[1.0 0.0] [1.0 19.0]] (mapv vec rng)))
+    (is (< (lgt/predict beta (double-array [1.0 144000.0])) 1e-6) "unclipped, it saturates")
+    (is (<= (reduce min ps) far (reduce max ps)) "a row far outside gets a p the training rows reach")
+    (is (= (vec inside) (vec (on/clip-to rng inside))) "a row inside the range is unchanged"))
+  (let [rng (on/train-range [(double-array [1.0 0.0 0.0]) (double-array [1.0 19.0 10.0])])]
+    (is (= [1.0 19.0 0.0] (vec (on/clip-to rng (double-array [1.0 144000.0 -5000.0])))) "each input clipped on its own")))
+
 (deftest country-means-look-only-backwards
   ;; the Mundlak (within-between) terms: each country's mean of the inputs
   ;; past the constant and the two history columns, from rows before the cut
@@ -191,3 +207,32 @@
     ;; slowly: the prior is on the flag's own scale, so a decade of lapses
     ;; moves it some way toward the true 1.5, not all of it
     (is (> (- (mean (map #(p [% q]) lapsed)) (mean (map #(p [% q]) fresh))) 0.05))))
+
+(deftest release-known-floors-uninformed-known-dates-at-the-sources-release
+  ;; PIT 1 (bnm-7yg.8.3.1, audit finding 1): UCDP onsets known at UCDP's
+  ;; release (October of the next year, the lattice's release calendar),
+  ;; banking onsets 18 months on (the catalogue's lag, audit 7)
+  (let [m (fn [y mo] (+ (* 12 y) (dec mo)))]
+    (is (= (m 2011 10) (on/release-known "conflict_onset" (m 2010 3) (m 2010 3))) "exact-dated, known the day: October next year")
+    (is (= (m 2011 10) (on/release-known "war_onset" (m 2010 1) (m 2011 6))) "year-only, June next year: October")
+    (is (= (m 2013 1) (on/release-known "conflict_onset" (m 2010 3) (m 2013 1))) "a later known date stays")
+    (is (= (m 2009 6) (on/release-known "banking_crisis" (m 2007 12) (m 2007 12))) "ESRB, known the day: 18 months on")
+    (is (= (m 2017 7) (on/release-known "banking_crisis" (m 2016 1) (m 2017 6))) "L-V's June next year: 18 months on")
+    (is (= (m 2010 3) (on/release-known "coup" (m 2010 3) (m 2010 3))) "other kinds unchanged")))
+
+(deftest read-event-sets-applies-release-known
+  (let [f (java.io.File/createTempFile "events" ".tsv")]
+    (spit f "conflict_onset\tAAA\t2010-03-01\tx\t2010-03-01\t2010-03-01\n")
+    (is (= #{(quot (+ (* 12 2011) 9) 3)} (get-in (on/read-event-sets (str f)) [:known "conflict_onset" "AAA"])))
+    (is (= 7 (get-in (on/read-event-sets (str f)) [:lags "conflict_onset"])) "the lag follows")))
+
+(deftest the-point-in-time-switches-are-withdrawn
+  (is (nil? (on/withdrawn-check {})))
+  (is (thrown-with-msg? Exception #"--release-known is withdrawn" (on/withdrawn-check {:release-known "true"})))
+  (is (thrown-with-msg? Exception #"--real-lags is withdrawn" (on/withdrawn-check {:real-lags "true"}))))
+
+(deftest the-rows-run-through-the-year-asked
+  ;; 2 December 2026: the rows stopped at 2026, so a 2027 origin had none;
+  ;; --to names the last year, 2026 by default so earlier commands reproduce
+  (is (= [1950 2026] (on/observation-years {})))
+  (is (= [1950 2027] (on/observation-years {:to "2027"}))))

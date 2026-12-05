@@ -2,9 +2,29 @@
 
 ## State as of 2026-11-27 (branch `banking-redesign`)
 
-**The base of record is t162, a judgment override** (twenty-fifth note to amendment L1, 27 November 2026; it failed the registered rule against t161; docs/CALIBRATION.md, "How each base change since t104 passed"): t161's command with sovereign defaults' theory intercept set from the full history's rate under the half-life's slopes (`--theory-half-life-level sovereign_default`). t161's weighted intercept drifted down through the calm 2010s, ranking the 2016-21 defaults backwards; t162 lifts pooled AUC 0.569 -> 0.641 (t160 0.596). It fails the fold rule against t161 (a 2007-09 loss, alert cost within noise) and passes against t160; the user adopted it (docs/CALIBRATION.md t162). The 9+ band still ranks at chance (0.489); lb/history's coding was checked and is not the cause (docs/CALIBRATION.md, own-history coding).
+**Usability (4 December 2026; docs/CALIBRATION.md, usability review, corrected under bnm-15w; `bnm.usability`):** seven kinds usable as probabilities beyond own history (conflict, war, coup, violence, protest, currency, banking within a year); sovereign defaults add nothing to history; food prices (lift 1.99), fiscal consolidations, inflation (level 2.44x), market crashes and growth collapses (no country ranking; 2008 missed) not usable.
 
-**The forward ledger's primary 2026-Q4 issue is 2026-Q4-r3, on t162** (twenty-sixth note to amendment L1, 27 November 2026; bnm-7yg.7): made 27 November, reproducing r2 from its archive and t162 on every row through month 24311. r2 (t80-base) is reported beside it. Nothing is scoreable until 2027 windows resolve; then `bnm.ledger score --issue 2026-Q4-r3 --scale ...` once per kind and scale. The 2027-Q1 issue (Feb-Mar 2027) reproduces r3 on its archive.
+**The base of record is t192-rerank** (thirty-sixth note to amendment L1, 4 December 2026; docs/CALIBRATION.md, t192-rerank, review item 5): t191-split's command with `--market-rerank true`. Market crashes' year country forecasts at December origins from 2003 are re-ranked within each origin by the country's published crash history and four financial inputs, the origin's mean p held; quarter forecasts and every other kind are t191-split's. Market within-origin AUC 0.531 to 0.739, alert cost +0.206 [+0.102, +0.337] better, log neutral. It reproduces byte for byte at a1bfd89 reading the same 69 inputs.
+
+**Before it, t191-split** (thirty-fifth note to amendment L1, 4 December 2026; docs/CALIBRATION.md, t191-split, bnm-09t): t189-fp's command with `--at-risk-published true --at-risk-train-published inflation_crisis,fiscal_consolidation`. Every kind is scored on rows at risk as published at the origin. Inflation crises and fiscal consolidations also learn on those rows, and the other 11 kinds learn on the final at-risk set (their p are t189-fp's). Pooled log +0.0060 [+0.0033, +0.0092] against t189-fp rescored, and inflation crises become usable as probabilities. The choice of the two kinds was in sample, so the 2027-Q1 issue's scoring is the first out-of-sample evidence. It reproduces byte for byte at e4fb047 reading the same 69 inputs.
+
+**Before it, t189-fp** (thirty-fourth note to amendment L1, 4 December 2026; docs/CALIBRATION.md, bug triage): t186-clip's command on the code where banking's recession flag reads GDP growth as first printed by each origin (WDI archive editions). Neutral in score, a point-in-time correction; reproduces byte for byte at 2a95be9 reading 69 inputs, the 3 December refresh among them. The bug triage of 3 December closed PIT 1-4, bnm-0fe and bnm-ris (banking keeps what its point-in-time inputs carry; the reference logit's lead came from JST's revised credit). The late-January refresh and the 2027-Q1 issue are bnm-ewf.
+
+**Before it, t186-clip** (thirty-third note to amendment L1, 3 December 2026; docs/CALIBRATION.md, review fixes and bnm-uoc): t182-rel's command on the code where banking onsets are read as their editions listed them, with `--known r10-avail-clip`, the known run whose test rows are clipped to their fold's training range. It met the user's adoption rule against t186-leakfix (pooled log +0.00013 [-0.00008 +0.00049]) and reproduces byte for byte at ea89bbd. The 2027-Q1 issue goes out on it.
+
+**Before it, t182-rel** (twenty-eighth note to amendment L1, 30 November 2026; docs/CALIBRATION.md, A4, leak-free steps and the decision): t168-sov-boc's command with `--known r10-avail` on the code where every input is read as published (docs/AVAILABILITY.md) and GDP per head is relative to its edition. It reproduces byte for byte at 272dcdb, on augur v0.27.0, with NMC 7.0 read after June 2026 (bnm.ledger/base-code). Growth's quiet-year variants (t184, t185) failed and stopped under their rule; the banking recognition pilot failed its gate.
+
+**The forward ledger's primary 2026-Q4 issue is 2026-Q4-r5, on t182-rel at 272dcdb** (thirty-second note to amendment L1, 2 December 2026): made after rerunning r4 at its own commit (5dfb69c) byte for byte; it corrects r4's year rows, which read NMC only through 2016 (7.0 now read). r4, r3 and r2 are reported beside it. Only the installed jolt is used (thirtieth note): after a jolt upgrade, run `bnm.ledger port --issue 2026-Q4-r5` and `port --base true` and register the printed hashes in bnm.ledger/ports and base-ports, or the next issue is refused. Then `bnm.ledger score --issue 2026-Q4-r5 --scale ...` once windows resolve in 2027.
+
+**Correction note to 2026-Q4-r5 (3 December 2026).** r5 stands as issued; its files under registered/ledger/2026-Q4-r5 are not changed. Two code reviews after it found that t182-rel, the base it was made on, read banking onsets from the final Laeven-Valencia catalogue in places where it should have read only the onsets each edition had listed by the origin:
+1. *The forecast's readers.* The tension resets, the aftermath kernels, the `last-12?` and `ten-years?` benchmarks and `long-run-share` counted an onset from its date plus a fixed lag, not from the edition that first listed it. Example: Azerbaijan's 2015 onset, first listed in the 2026 edition, was counted at a 2017 origin. Fixed in t186-leakfix. Over the 2003-2022 backtest the fix moves no score at five decimals, the largest year-node change is 5.2e-4 (banking), and the alert table is identical.
+2. *The benchmarks beside the forecasts.* The ledger's persistence and climatology columns (pers, wclim) and the hard-row flags read the final catalogue the same way (fixed in ea89bbd). The forecasts do not depend on them.
+
+Measured (3 December 2026; docs/CALIBRATION.md, r5 leak impact): r5 rebuilt on the fixed code from its own archive changes only banking crises and growth collapses, which read the banking catalogue; the other 11 kinds are identical. 1,408 of 8,330 rows differ. Banking's half-decade rows move most: up to 0.011 (s/eastern-africa 0.326 to 0.336), 13 of 155 by more than 0.001. Every other changed scale stays below 5e-4: banking year 1.6e-4, quarter-lead 4.8e-5, quarter-w2 7.8e-5; growth collapses at most 5.0e-4. Of the benchmark columns only `share` changes (banking 125 rows a scale, growth 160). The backtest's 5.2e-4 bound held for the year rows, not for banking's half-decade rows. Separately, and not a correction: r5 read the known run r10-avail, whose named models saturated on out-of-range inputs (bnm-uoc). The base after it reads r10-avail-clip, a model change adopted by rule on 3 December.
+
+**Before it, t168-sov-boc and t162.** **The base of record is t162, a judgment override** (twenty-fifth note to amendment L1, 27 November 2026; it failed the registered rule against t161; docs/CALIBRATION.md, "How each base change since t104 passed"): t161's command with sovereign defaults' theory intercept set from the full history's rate under the half-life's slopes (`--theory-half-life-level sovereign_default`). t161's weighted intercept drifted down through the calm 2010s, ranking the 2016-21 defaults backwards; t162 lifts pooled AUC 0.569 -> 0.641 (t160 0.596). It fails the fold rule against t161 (a 2007-09 loss, alert cost within noise) and passes against t160; the user adopted it (docs/CALIBRATION.md t162). The 9+ band still ranks at chance (0.489); lb/history's coding was checked and is not the cause (docs/CALIBRATION.md, own-history coding).
+
+**2026-Q4-r3, on t162, was the primary 2026-Q4 issue until r4** (twenty-sixth note to amendment L1, 27 November 2026; bnm-7yg.7): made 27 November, reproducing r2 from its archive and t162 on every row through month 24311. r2 (t80-base) is reported beside it. Nothing is scoreable until 2027 windows resolve; then `bnm.ledger score --issue 2026-Q4-r3 --scale ...` once per kind and scale. The 2027-Q1 issue (Feb-Mar 2027) reproduces r3 on its archive.
 
 **Before it, t161** (twenty-fourth note to amendment L1, 27 November 2026): t160's command with sovereign defaults' theory rows weighted at a ten-year half-life (`--theory-half-life sovereign_default:10`); a pass on calibration at a pooled AUC cost of 0.027 (docs/CALIBRATION.md t161). t160 (twenty-third note, 26 November 2026): t157-base's command with the year's echo through the quarters cut (`:up-net-of-downscale`) at banking crises, conflict onsets, coups, violence surges and war onsets, and conflict onsets' year averaging at a five-year half-life; the last of the 26 November review's five steps (bnm-7yg; docs/CALIBRATION.md t158-t160).
 
@@ -176,17 +196,17 @@ decision: fixing it moves the base and the first issue's reproduction).
 
 **The forward ledger** (bnm.ledger; registration and amendment L1 in
 docs/PHASE-CHANGES.md)
-- Issued: 2026-Q4 (11 November, on t48 and r6-at; role :reported, no
-  verdict) and 2026-Q4-r1 (11 November, on t50; role :primary),
-  registered/ledger/<issue>/, inputs archived read-only in
-  data/ledger-inputs/<issue>/. 2026-Q4-r1 reproduced 2026-Q4 byte for
-  byte on its archive with 2026-Q4's own manifest command, and t50 on
-  every row to December 2025.
-- Next: refresh the catalogues (several stop 5-18 months short of a
-  December origin), then, dated in February or March 2027,
+- Issued: 2026-Q4 (t48), 2026-Q4-r1 (t50), r2 (t80-base), r3 (t162),
+  2026-Q4-r4 (t182-rel, 30 November 2026), all :reported, and 2026-Q4-r5
+  (t182-rel on 272dcdb, 2 December 2026, NMC 7.0 read), :primary
+  (thirty-second note to L1). registered/ledger/<issue>/, inputs archived
+  read-only in data/ledger-inputs/<issue>/; ports to later jolt versions
+  in registered/ledger-ports/ (thirtieth note).
+- Next: 2027-Q1, dated 1 February to 31 March 2027:
   `jolt -A:tools -M -m bnm.ledger issue --issue 2027-Q1 --date <date>`.
-  It reruns 2026-Q4-r1 on data/ledger-inputs/2026-Q4-r1/ and refuses
-  unless that issue's forecasts come back byte for byte; register the
+  It reruns 2026-Q4-r5 at its own commit on its archive (or its port, if
+  jolt was upgraded: `port --issue 2026-Q4-r5` and `port --base true`
+  first) and refuses unless it comes back byte for byte; register the
   printed hashes in bnm.ledger/issued in the commit that adds the issue.
 - Nothing is scored before the first windows close; no claim before
   three year-node issues (2031 at the earliest).

@@ -264,33 +264,12 @@
   (into (set (:without spec)) (get-in spec [:without-at scale])))
 
 
-(defn frailty-only?
-  "Whether `scale` is a :frailty-only scale of `spec` (recursive step 4,
-  bnm-56c.35): its nodes filter the frailty and issue nothing."
-  [spec scale]
-  (boolean (some #(and (= scale (:name %)) (:frailty-only %)) (:scales spec))))
-
-(defn leaf?
-  "Whether `scale` is a :leaf scale of `spec` (recursive step 4b,
-  bnm-56c.38): its nodes issue as any other, and no other node reads them."
-  [spec scale]
-  (boolean (some #(and (= scale (:name %)) (:leaf %)) (:scales spec))))
-
 (defn- layout
-  "The input layout of a node: {:width n :groups {group [index...]} :order}.
-  A :frailty-only node reads the intercept alone: its base model is what
-  its frailty is filtered against."
+  "The input layout of a node: {:width n :groups {group [index...]} :order}."
   [spec scale level-ix]
-  (if (frailty-only? spec scale)
-    {:width 1 :finer [] :coarser [] :strain-ix nil :order [:base] :groups {:base []} :parts {} :pool [] :nested #{}}
   (let [b (sh/base spec)
-        ;; a :leaf scale (recursive step 4b) is in no other node's layout (not
-        ;; in the base); it reads the base's scales coarser than it, none finer
-        leaf? (leaf? spec scale)
-        finer (if leaf? [] (sh/finer b scale))
-        coarser (if leaf?
-                  (vec (filter (set (:scales b)) (rest (drop-while #(not= % scale) (map :name (:scales spec))))))
-                  (sh/coarser b scale))
+        finer (sh/finer b scale)
+        coarser (sh/coarser b scale)
         kids? (pos? level-ix)
         n-anc (- (count (:levels spec)) level-ix 1)
         gw (get-in spec [:gauge-width scale] 0)
@@ -304,13 +283,7 @@
                [:exposure (* ew (+ (count coarser) n-anc))]
                [:feedback (+ (count coarser) (if (pos? n-anc) 1 0) (if kids? 1 0))]
                ;; what other kinds pass in (bnm.world-run): their states, onsets
-               [:relations (if (:relations spec) (get-in spec [:relation-width scale] 0) 0)]
-               ;; the world's state as known at t, directly and through the
-               ;; place's exposure (recursive step 2, bnm.world-state)
-               [:world-gauges (if (:world-gauges spec) (get-in spec [:world-width scale] 0) 0)]
-               ;; :downscale-learn: the year's offset less what is known, a core
-               ;; input whose coefficient is the learned pool weight (Test 4)
-               [:pool (if (and (:downscale-learn spec) (get-in spec [:downscale scale])) 1 0)]]
+               [:relations (if (:relations spec) (get-in spec [:relation-width scale] 0) 0)]]
         ;; :without drops groups from the inputs altogether (ablations)
         sizes (map (fn [[g n]] [g (if (contains? (without spec scale) g) 0 n)]) sizes)
         spans (second (reduce (fn [[from acc] [g n]] [(+ from n) (assoc acc g (vec (range from (+ from n))))])
@@ -323,12 +296,12 @@
                      (if-let [named (get-in spec [:relation-groups scale])]
                        (into {} (for [[g ix] named] [g (mapv #(nth rs %) ix)]))
                        {:relations (vec rs)}))
-        flows (filter #(seq (spans %)) [:up :down :contradiction :turn :exposure :feedback :world-gauges])
+        flows (filter #(seq (spans %)) [:up :down :contradiction :turn :exposure :feedback])
         ;; :relation-nest: a link's model reads all the node reads and the
         ;; link, and the all-inputs model no link, so the averaging sets the
         ;; node with each link against the node without it
         nest? (:relation-nest spec)
-        own (vec (mapcat spans [:gauges :up :down :contradiction :turn :exposure :feedback :world-gauges]))
+        own (vec (mapcat spans [:gauges :up :down :contradiction :turn :exposure :feedback]))
         all (if nest? own (vec (concat own (spans :relations))))]
     {:width (+ 1 (reduce + (map second sizes))) :finer finer :coarser coarser
      ;; the contradiction summaries theory signs (more strain, more risk):
@@ -346,9 +319,7 @@
                     {:base [] :all all})
      ;; each relation group's own inputs, whatever its model reads
      :parts (or rel-groups {})
-     ;; the learned pool weight's input, read by every model (:downscale-learn)
-     :pool (vec (spans :pool))
-     :nested (if nest? (set (keys rel-groups)) #{})})))
+     :nested (if nest? (set (keys rel-groups)) #{})}))
 
 (defn layout-of
   "The input layout of the node at `scale` and level index `level-ix`:
@@ -356,19 +327,6 @@
   inputs]} :order ...}."
   [spec scale level-ix]
   (layout spec scale level-ix))
-
-(defn- shrink-groups
-  "[[group positions] ...]: under :group-shrink, the groups of a node's
-  layout (each relation group's own inputs) and where their inputs sit
-  among the model inputs `ix`, the core inputs left out; by name."
-  [{:keys [groups parts]} ix core?]
-  (let [pos (zipmap ix (range))]
-    (vec (sort-by (comp str first)
-                  (for [[g gix] (merge groups parts)
-                        :when (not (#{:base :all} g))
-                        :let [ps (vec (keep pos (remove core? gix)))]
-                        :when (seq ps)]
-                    [g ps])))))
 
 (defn- per-place?
   "Whether a weighting is :temper at :power :per-place; any other power
@@ -427,31 +385,13 @@
                        (into {} (for [i (:strain-ix lay)] [i [m v]])))
                      (or (when-let [f (:prior spec)] (f scale level lay)) {})
                      (named-prior spec scale))
-        core (into (mapv #(inc (long %)) (get-in spec [:core scale])) (:pool lay))
+        core (mapv #(inc (long %)) (get-in spec [:core scale]))
         core? (set core)
-        prior (merge prior (into {} (for [i (:pool lay)] [i [0.0 (double (get-in spec [:downscale-learn :var] 0.25))]])))
-        shrink (:shrink spec)
-        ;; :shrink-per-input v (fix 2): the all-inputs model's prior variance
-        ;; per non-core input is v over their number, so its prior predictive
-        ;; variance about the base stays near v however many inputs the node
-        ;; reads (at :shrink 0.1, about 80 inputs gave a variance of 20-58 in
-        ;; log odds at the food year node in 2005-2010, a state near 0.5)
-        shrink (if-let [v (:shrink-per-input spec)]
-                 (let [n (count (remove core? (groups :all)))]
-                   (if (pos? n) (/ (double v) n) shrink))
-                 shrink)]
+        shrink (:shrink spec)]
     (as-> (into {} (for [g (if (:only spec) (filter (:only spec) order) order)
                                :let [ix (vec (distinct (concat [0] core (remove core? (groups g)))))]
                                :when (or (= g :base) (seq (groups g)))]
-                           [g (d/logistic {:group-shrink (when-let [gs (when (= g :all) (:group-shrink spec))]
-                                                           ;; bnm-56c.2 (B): each group of the
-                                                           ;; all-inputs model shrunk by its own scale
-                                                           (assoc gs :groups (mapv second (shrink-groups lay ix core?))))
-                                           :hold (when (and (:hold-links spec) (contains? nested g))
-                                                   ;; a nested link's own inputs, not discounted
-                                                   (let [own (set (get (:parts lay) g))]
-                                                     (vec (keep-indexed (fn [pos i] (when (own i) pos)) ix))))
-                                           :mean (map #(first (get prior % [0.0])) ix)
+                           [g (d/logistic {:mean (map #(first (get prior % [0.0])) ix)
                                            :var (map #(or (second (get prior % [nil nil]))
                                                           (cond (zero? %) 4.0
                                                                 (and shrink (or (= g :all) (contains? nested g)) (not (core? %))) shrink
@@ -461,8 +401,7 @@
       (d/averaged models
                   ;; :weighting (every node) or :weighting-at {scale ...}: how the
                   ;; averaging sets its weights (augur.dynamic/averaged), posterior
-                  ;; weights without; :weight-prior {group share}, the shares
-                  ;; they start from and fade toward, equal without (bnm-56c.2)
+                  ;; weights without
                   (let [wt (get-in spec [:weighting-at scale] (:weighting spec))
                         ;; :temper :power :per-place: built at 1, set each period
                         ;; by `per-place-power` before the node learns
@@ -471,8 +410,7 @@
                         ;; reference, a nested link set against the all-inputs model
                         wt (if (= :evidence (:rule wt))
                              (merge {:base :base :parents (zipmap (filter models nested) (repeat :all))} wt)
-                             wt)
-                        pr (not-empty (select-keys (:weight-prior spec) (keys models)))]
+                             wt)]
                     (cond-> {:forget (if-let [h (:forget-half-life spec)]
                                        ;; bnm-e1y: the averaging's memory in calendar time,
                                        ;; a half-life of h years whatever the node's period
@@ -480,10 +418,13 @@
                                              (throw (ex-info "bnm.lattice: :forget-half-life takes a positive number of years" {:forget-half-life h})))
                                            (Math/pow 0.5 (/ (double per) (* 12.0 (double h)))))
                                        (:forget spec))}
-                      wt (assoc :weighting wt) pr (assoc :prior pr)
+                      wt (assoc :weighting wt)
                       ;; :evidence-at :issue (loop audit issue 2): each row scored by
                       ;; the predictive each model issued for it, not at learn time
-                      (:evidence-at spec) (assoc :evidence-at (:evidence-at spec))))))))
+                      (:evidence-at spec) (assoc :evidence-at (:evidence-at spec))
+                      ;; bnm-1hu, :common-support true (t193): two groups compared only on
+                      ;; the origins both had input at issue (augur's leader form)
+                      (:common-support spec) (assoc :common-support {:base :base :form :leader})))))))
 
 (defn model-state
   "{:p :f :q}: one model's forecast for inputs x, the probability averaged
@@ -536,7 +477,7 @@
   and its accumulated tensions after this period. Every read of another
   node goes through the sheaf's restrictions (bnm.sheaf), which record
   it."
-  [spec {:keys [book errors tension resolutions]} scale scale-spec level-ix place t gauges & [{:keys [pool]}]]
+  [spec {:keys [book errors tension resolutions]} scale scale-spec level-ix place t gauges]
   (let [{:keys [finer coarser width]} (layout spec scale level-ix)
         per (:per scale-spec)
         b (sh/base spec)
@@ -546,10 +487,8 @@
         ;; the ancestors among the spec's levels (a parent map may run past
         ;; them, to a world the spec has no level for): the layout's count
         ancestors (vec (take (- (count (:levels spec)) level-ix 1) (sh/ancestors b place)))
-        ;; up: finer scales over this period (:up-lag {scale n}: n periods
-        ;; before it, bnm-56c.2), children at this origin
-        lag (* per (long (get-in spec [:up-lag scale] 0)))
-        finer-entries (mapv (fn [f] [f (vec (sh/over r :up [f place] (- t (dec per) lag) (- t lag)))]) finer)
+        ;; up: finer scales over this period, children at this origin
+        finer-entries (mapv (fn [f] [f (vec (sh/over r :up [f place] (- t (dec per)) t))]) finer)
         up-time (mapcat (fn [[_ es]]
                           (if (seq es) [(:s (val (last es))) (mean (map (comp :s val) es))] [0.0 0.0]))
                         finer-entries)
@@ -578,7 +517,7 @@
         ;; node's last period (the spec's :resolutions, one per onset)
         resolved (seq (subseq (resolutions place) > last-t <= t))
         resolved? (boolean resolved)
-        decay (double (get spec :tension-decay 0.7))
+        decay 0.7
         carry (fn [a] (if resolved? 0.0 (* decay (double (or a 0.0)))))
         parent-state (first down-space)
         relations (concat (when (seq ancestors) [[:parent parent-state]])
@@ -645,18 +584,6 @@
                   (throw (ex-info "bnm.lattice: :relations gave the wrong width" {:scale scale :width width :got (count x)})))
                 ;; an unknown input stays nil: standardized to the mean
                 (update r :x #(mapv (fn [v] (some-> v double)) %))))
-        ;; the world's state at t (recursive step 2): a function of the place
-        ;; and t, read as of t with its reads (bnm.world-state), unknown nil
-        world (when-let [f (when-not ((without spec scale) :world-gauges) (:world-gauges spec))]
-                (let [width (get-in spec [:world-width scale] 0)]
-                  (when (pos? width)
-                    (let [{:keys [x] :as r} (f scale place t)]
-                      (when (not= width (count x))
-                        (throw (ex-info "bnm.lattice: :world-gauges gave the wrong width" {:scale scale :width width :got (count x)})))
-                      (when-let [late (seq (filter #(> (or (:known-at %) (:origin %)) t) (:reads r)))]
-                        (throw (ex-info "bnm.lattice: a world read after the origin" {:scale scale :place place :t t :reads (vec late)})))
-                      (update r :x #(mapv (fn [v] (some-> v double)) %))))))
-        pool-x (when (and (:downscale-learn spec) (get-in spec [:downscale scale])) [(some-> pool double)])
         x (let [w (without spec scale)]
             (vec (concat [1.0] (when-not (w :gauges) gauges)
                          (when-not (w :up) (concat up-time up-space))
@@ -665,22 +592,19 @@
                          (when-not (w :turn) turn)
                          (when-not (w :exposure) exposure)
                          (when-not (w :feedback) feedback)
-                         (when-not (w :relations) (:x rel))
-                         (:x world)
-                         pool-x)))]
+                         (when-not (w :relations) (:x rel)))))]
     (when (not= (count x) width)
       (throw (ex-info "bnm.lattice: a node's inputs do not match its layout"
                       {:scale scale :level-ix level-ix :place place :width width :got (count x)})))
     {:x x
      :reads (-> (sh/reads r)
-                (into (when-not ((without spec scale) :relations) (:reads rel)))
-                (into (:reads world)))
+                (into (when-not ((without spec scale) :relations) (:reads rel))))
      :stated stated
      :resolved resolved
      :strain strain-total
      :tension {:rel rel' :fin fin' :tacc tacc :flows flows' :prev-mean smean :last-t t}}))
 
-(def ^:private flow-groups #{:base :up :down :contradiction :turn :exposure :feedback :world-gauges :all})
+(def ^:private flow-groups #{:base :up :down :contradiction :turn :exposure :feedback :all})
 
 (defn- couple-levels
   "Couples the gauge-group models of each pair of adjacent levels at one
@@ -721,50 +645,6 @@
                :when (and (seq own) (seq xs)
                           (every? (fn [x] (every? #(let [v (nth x %)] (or (nil? v) (zero? (double v)))) own)) xs))]
            g))))
-
-(defn presence-choice
-  "The spec's :presence (bnm-ris): nil, every live group in every place's
-  mixture, each group's record over every place; :per-place, a group with
-  no input at a place drops out of that place's mixture and its record
-  there is the base model's (`base-where-absent`)."
-  [spec]
-  (let [v (:presence spec)]
-    (when-not (contains? #{nil :per-place} v)
-      (throw (ex-info "bnm.lattice: :presence takes :per-place" {:presence v})))
-    v))
-
-(defn base-where-absent
-  "Each model's issued predictive `issued` ({group predictive}) with the
-  groups `absent` given the base model's: where a group has no input, what
-  it issued there is the base's, so its record differs from the base's
-  only where it can see."
-  [absent issued]
-  (if (and (seq absent) (contains? issued :base))
-    (reduce (fn [m g] (if (contains? m g) (assoc m g (issued :base)) m)) issued absent)
-    issued))
-
-(defn late-entry-choice
-  "The spec's :late-entry (bnm-1hu): nil, a group's record runs from the
-  node's start (its dormant periods as the intercept's); :prior, a group
-  enters at its prior share the first time it is live."
-  [spec]
-  (let [v (:late-entry spec)]
-    (when-not (contains? #{nil :prior} v)
-      (throw (ex-info "bnm.lattice: :late-entry takes :prior" {:late-entry v})))
-    v))
-
-(defn enter-weights
-  "Weights `w` with the groups `fresh` set to their prior shares (`prior`
-  {group share}, or equal shares when nil) and the others scaled so the
-  whole sums to one."
-  [w fresh prior]
-  (let [n (count w)
-        share (fn [g] (double (if prior (get prior g) (/ 1.0 n))))
-        fresh (set fresh)
-        given (reduce + 0.0 (map share fresh))
-        rest-sum (reduce + 0.0 (for [[g v] w :when (not (fresh g))] (double v)))
-        scale (if (pos? rest-sum) (/ (- 1.0 given) rest-sum) 0.0)]
-    (into {} (for [[g v] w] [g (if (fresh g) (share g) (* scale (double v)))]))))
 
 (defn live-weights
   "Model-averaging weights `w` with the `out` groups at 0 and the rest
@@ -833,7 +713,7 @@
    :level-sds [0.0] :level-penalty 2.0 :exposure-sds [0.0] :exposure-penalty 2.0
    :regional-sds [0.0] :regional-penalty 2.0 :regional-levels [:region] :regional-rhos nil
    :start :tie
-   :cross [0.0 0.5 1.0 1.5] :gauges-from :all})
+   :gauges-from :all})
 
 (def frailty-wide-sds
   "The grid :sds :wide names (bnm-02u, docs/RECURSIVE.md step 3b): the
@@ -876,13 +756,6 @@
   prior predictive, its candidates weighted by exp(-price) and matched in
   mean and variance (each state's variance the weighted mean of theirs).
   It goes with :prior :own.
-  :prior :finer with :source, a scale of the spec (bnm-56c.35, recursive
-  step 4): every node at a scale coarser than the source issues with kappa
-  times the source scale's state at its level (filtered before the node
-  issues, from rows known by t, run forward at the source's own period),
-  kappa chosen from :cross ([0.0 0.5 1.0 1.5]) with the rest of the grid,
-  a non-zero one paying :penalty; kappa 0 is the node's own prior, so
-  :cross [0.0] is :prior :own. The source and finer scales use their own.
   :gauges {scale [name ...]} (bnm-v1y, recursive step 5a): at that scale
   the named world gauges (of the scale's :gauge-names, each with its
   theory prior in :named-prior) leave every model and set the shock's
@@ -907,18 +780,15 @@
       (throw (ex-info "bnm.lattice: :frailty takes a map of :rhos :sds :from :prior" {:frailty f})))
     (when-let [bad (seq (remove #{:rhos :sds :from :prior :penalty :level-sds :level-penalty :exposure-sds :exposure-penalty
                                   :regional-sds :regional-penalty :regional-levels :regional-rhos :start
-                                  :source :cross :gauges :gauges-from :centre :regime-penalty} (keys f)))]
+                                  :gauges :gauges-from :centre} (keys f)))]
       (throw (ex-info (str "bnm.lattice: :frailty names no option " (vec bad)) {:frailty f})))
     (when-not (contains? #{nil :odds :rate} (:centre f))
       (throw (ex-info "bnm.lattice: :frailty :centre takes :odds or :rate" {:centre (:centre f)})))
-    (when-let [rp (:regime-penalty f)]
-      (when-not (and (number? rp) (<= 0.0 (double rp)))
-        (throw (ex-info "bnm.lattice: :frailty :regime-penalty takes nats of at least 0" {:regime-penalty rp}))))
     (when (and (keyword? (:sds f)) (not= :wide (:sds f)))
       (throw (ex-info "bnm.lattice: :frailty :sds takes sds of at least 0, or :wide" {:sds (:sds f)})))
     (let [c (cond-> (merge frailty-defaults f) (= :wide (:sds f)) (assoc :sds frailty-wide-sds))
           {:keys [rhos sds from prior penalty level-sds level-penalty exposure-sds exposure-penalty
-                  regional-sds regional-penalty regional-levels regional-rhos start source cross]} c
+                  regional-sds regional-penalty regional-levels regional-rhos start]} c
           nums? (fn [xs ok?] (and (sequential? xs) (seq xs) (every? #(and (number? %) (ok? (double %))) xs)))]
       (when-not (nums? rhos #(and (<= 0.0 %) (< % 1.0)))
         (throw (ex-info "bnm.lattice: :frailty :rhos takes persistences in [0, 1)" {:rhos rhos})))
@@ -928,21 +798,8 @@
         (throw (ex-info "bnm.lattice: :frailty :from names a model's group" {:from from})))
       (when-not (and (number? penalty) (<= 0.0 (double penalty)))
         (throw (ex-info "bnm.lattice: :frailty :penalty takes nats of at least 0" {:penalty penalty})))
-      (when-not (#{:own :parent :finer} prior)
-        (throw (ex-info "bnm.lattice: :frailty :prior takes :own, :parent or :finer" {:prior prior})))
-      (when (and source (not= :finer prior))
-        (throw (ex-info "bnm.lattice: :frailty :source goes with :prior :finer" {:source source})))
-      (when (= :finer prior)
-        (let [names (mapv :name (:scales spec))
-              ix (.indexOf ^java.util.List names source)]
-          (when-not (and (keyword? source) (<= 0 ix) (< ix (dec (count names))))
-            (throw (ex-info "bnm.lattice: :frailty :prior :finer takes a :source scale finer than another of the spec's" {:source source :scales names})))
-          (when-not (nums? cross #(<= 0.0 %))
-            (throw (ex-info "bnm.lattice: :frailty :cross takes coefficients of at least 0" {:cross cross})))
-          (when (or (some pos? (map double level-sds)) (some pos? (map double exposure-sds))
-                    (some pos? (map double regional-sds)))
-            (throw (ex-info "bnm.lattice: :frailty :prior :finer takes no level, slope or regional states"
-                            {:level-sds level-sds :exposure-sds exposure-sds :regional-sds regional-sds})))))
+      (when-not (#{:own :parent} prior)
+        (throw (ex-info "bnm.lattice: :frailty :prior takes :own or :parent" {:prior prior})))
       (when-not (nums? level-sds #(<= 0.0 %))
         (throw (ex-info "bnm.lattice: :frailty :level-sds takes sds of at least 0" {:level-sds level-sds})))
       (when-not (and (number? level-penalty) (<= 0.0 (double level-penalty)))
@@ -992,8 +849,7 @@
                :exposure? exposure?
                :regional? regional?
                :width (when exposure? (long (:exposure-width spec)))
-               :grid (vec (concat
-                           (for [rr (sort (distinct (map double regional-sds)))
+               :grid (vec (for [rr (sort (distinct (map double regional-sds)))
                                  ;; a regional candidate at each of its own persistences
                                  rq (if (and (pos? rr) rrhos) rrhos [nil])
                                  u (sort (distinct (map double exposure-sds)))
@@ -1003,14 +859,7 @@
                                (pos? l) (-> (assoc :lsd l) (update :price + (double level-penalty)))
                                (pos? u) (-> (assoc :usd u) (update :price + (double exposure-penalty)))
                                (pos? rr) (-> (assoc :rsd rr) (update :price + (double regional-penalty)))
-                               rq (assoc :rrho rq)))
-                           ;; :prior :finer: the source's state times kappa, after the
-                           ;; node's own candidates (kappa 0) so a tie keeps its own;
-                           ;; its own persistence unused, rho 0
-                           (when (= :finer prior)
-                             (for [k (sort (distinct (map double cross))) :when (pos? k)
-                                   s (sort (distinct (map double sds)))]
-                               {:rho 0.0 :sd s :cross k :price (double penalty)})))))))))
+                               rq (assoc :rrho rq)))))))))
 
 (defn frailty-gauges
   "The world gauges that set the frailty's mean at `scale` (bnm-v1y,
@@ -1037,84 +886,6 @@
        :ix (mapv #(inc (long (pos %))) ns)
        :b0 (mapv #(double (first (np %))) ns)
        :bv (mapv #(double (second (np %))) ns)})))
-
-;; --- bnm-56c.40, recursive step 5b: the regime state's loading on the level ---
-
-(defn regime-params
-  "The regime layer at `scale` (bnm-56c.40, docs/RECURSIVE.md step 5b): the
-  spec's {:regime {scale {:at (fn [t]) -> [x pi] :prior [delta0 v]}}}, x the
-  world family's stress loading at origin t (bnm.regime-filter/reader),
-  delta its coefficient, a static state appended to the frailty's vector
-  with its theory prior. {:at :d0 :dv :price}, or nil. Only under
-  :frailty, :prior :own, with no level or slope."
-  [spec fcfg scale]
-  (when-let [{:keys [at prior] :as r} (get-in spec [:regime scale])]
-    (when-not fcfg
-      (throw (ex-info "bnm.lattice: :regime needs :frailty" {:scale scale})))
-    (when-not (and (fn? at) (sequential? prior) (= 2 (count prior)) (every? number? prior) (pos? (double (second prior))))
-      (throw (ex-info "bnm.lattice: :regime takes {scale {:at (fn [t]) :prior [mean variance]}}" {:scale scale :regime (dissoc r :at)})))
-    (when-not (= :own (:prior fcfg))
-      (throw (ex-info "bnm.lattice: :regime goes with :frailty :prior :own" {:prior (:prior fcfg)})))
-    (when (or (:level? fcfg) (:exposure? fcfg))
-      (throw (ex-info "bnm.lattice: :regime takes no level or slope" {})))
-    (when-not (some #(pos? (double (:sd %))) (:grid fcfg))
-      (throw (ex-info "bnm.lattice: :regime needs an sd above 0 in :sds" {})))
-    {:at at :d0 (double (first prior)) :dv (double (second prior)) :price (double (:regime-penalty fcfg 2.0))}))
-
-(defn- regime-x
-  "The regime loading at t, 0 where the reader has none."
-  ^double [rp t]
-  (double (or (first ((:at rp) t)) 0.0)))
-
-;; --- bnm-56c.40, recursive step 5c: the regime climatology ---
-
-(defn regime-clim-params
-  "The regime climatology at `scale` (docs/RECURSIVE.md step 5c): the spec's
-  {:regime-clim {scale {:at (fn [t]) -> pi or nil :gauge-mean (fn [t]) ->
-  [E[g_j | pi_t]] or nil}}}, pi the world family's stress probability as the
-  chain issued it at origin t (bnm.regime-filter/pi-reader), the gauge mean
-  in :frailty :gauges' order. {:at :gauge-mean}, or nil. It replaces the
-  climatology, so it needs one (an :offset, nil where it has nothing to
-  say) learned under :clim-learn :current; not with 5b's :regime (a second
-  copy of the same signal)."
-  [spec scale]
-  (when-let [{:keys [at gauge-mean] :as r} (get-in spec [:regime-clim scale])]
-    (when-not (and (fn? at) (or (nil? gauge-mean) (fn? gauge-mean)))
-      (throw (ex-info "bnm.lattice: :regime-clim takes {scale {:at (fn [t]) :gauge-mean (fn [t])}}" {:scale scale :regime-clim (dissoc r :at :gauge-mean)})))
-    (when-not (= :current (:clim-learn spec))
-      (throw (ex-info "bnm.lattice: :regime-clim needs :clim-learn :current" {:scale scale})))
-    (when-not (:offset spec)
-      (throw (ex-info "bnm.lattice: :regime-clim replaces the climatology: it needs an :offset" {:scale scale})))
-    (when (get-in spec [:regime scale])
-      (throw (ex-info "bnm.lattice: :regime-clim and :regime read the same regime twice" {:scale scale})))
-    {:at at :gauge-mean gauge-mean}))
-
-(defn regime-level
-  "The log odds of the regime climatology at stress probability `pi`:
-  logit(pi r_s + (1 - pi) r_c), the mixture in probability (the law of total
-  probability over the regimes). Each regime's rate is its rows' rate, each
-  row weighted by the pi it was issued at ({:s1 :s} the stress-weighted
-  onsets and rows, {:c1 :c} the calm), under a beta prior of strength `a`
-  rows centred on the node's overall rate `rbar`."
-  ^double [{:keys [s1 s c1 c]} rbar a pi]
-  (let [rbar (double rbar) a (double a) pi (double pi)
-        rs (/ (+ (double (or s1 0.0)) (* a rbar)) (+ (double (or s 0.0)) a))
-        rc (/ (+ (double (or c1 0.0)) (* a rbar)) (+ (double (or c 0.0)) a))]
-    (if (and (zero? (double (or s 0.0))) (zero? (double (or c 0.0))))
-      (logit rbar)
-      (logit (+ (* pi rs) (* (- 1.0 pi) rc))))))
-
-(defn- regime-counts
-  "The node's regime-classed counts after `ready` rows: each row with a pi
-  at issue (:rpi) adds pi to the stress side and 1 - pi to the calm; and
-  the origins seen, whose count sets the prior's strength."
-  [{:keys [s1 s c1 c origins] :or {s1 0.0 s 0.0 c1 0.0 c 0.0 origins #{}}} ready]
-  (reduce (fn [acc {:keys [rpi y origin]}]
-            (cond-> (update acc :origins conj origin)
-              rpi (-> (update :s + rpi) (update :c + (- 1.0 rpi))
-                      (update :s1 + (if y rpi 0.0)) (update :c1 + (if y (- 1.0 rpi) 0.0)))))
-          {:s1 s1 :s s :c1 c1 :c c :origins origins}
-          ready))
 
 (def hermite-fine
   "Twenty-point Gauss-Hermite for the standard normal: a frailty state of
@@ -1299,34 +1070,21 @@
 
 (defn- frailty-fresh
   "A node's frailty before its first resolved origin: one filter per
-  grid point at its stationary prior, scored 0. Without `cross?` (a node
-  that takes no finer source) the :prior :finer candidates are left out.
-  With `gp` (`frailty-gauges`, bnm-v1y) each candidate carries beta, the
+  grid point at its stationary prior, scored 0. With `gp` (`frailty-gauges`, bnm-v1y) each candidate carries beta, the
   gauges' loadings, at their theory prior (:b0 :bv), and those with an sd
   of 0 are left out. Under regional states (`frailty-node`'s :ng groups)
   a candidate with :rsd carries one r_g per group."
-  ([cfg] (frailty-fresh cfg false nil))
-  ([cfg cross?] (frailty-fresh cfg cross? nil))
-  ([cfg cross? gp] (frailty-fresh cfg cross? gp nil))
-  ([{:keys [grid width ng]} cross? gp rp]
-  (let [grid (cond->> (if cross? grid (vec (remove :cross grid)))
-               gp (filterv #(pos? (double (:sd %)))))
-        ;; bnm-56c.40, :regime: every candidate with an sd above 0 repeated
-        ;; with delta, the regime's loading, after those without it (a tie
-        ;; keeps the layer off), paying the regime's price
-        grid (if rp
-               (into grid (for [g grid :when (pos? (double (:sd g)))]
-                            (-> g (assoc :regime true) (update :price + (double (:price rp))))))
-               grid)]
-  {:cands (mapv (fn [{:keys [sd lsd usd rsd regime] :as g}]
+  ([cfg] (frailty-fresh cfg nil))
+  ([{:keys [grid width ng]} gp]
+  (let [grid (cond->> grid
+               gp (filterv #(pos? (double (:sd %)))))]
+  {:cands (mapv (fn [{:keys [sd lsd usd rsd] :as g}]
                   (cond
                     ;; a slope on exposure, regional states or the gauges'
                     ;; loadings: the joint state as a vector and its variance,
                     ;; :nu slope and :nr regional dimensions
-                    (or usd rsd gp regime) (let [g (cond-> (assoc g :nu (if usd (long width) 0) :nr (if rsd (long ng) 0))
-                                                     gp (assoc :b0 (:b0 gp) :bv (:bv gp))
-                                                     regime (-> (update :b0 (fnil conj []) (:d0 rp))
-                                                                (update :bv (fnil conj []) (:dv rp))))]
+                    (or usd rsd gp) (let [g (cond-> (assoc g :nu (if usd (long width) 0) :nr (if rsd (long ng) 0))
+                                              gp (assoc :b0 (:b0 gp) :bv (:bv gp)))]
                                              (merge (assoc g :t nil :score 0.0) (slope-fresh g)))
                     :else (cond-> (assoc g :m 0.0 :v (* sd sd) :t nil :score 0.0)
                             ;; the level starts at 0, known: the base's level is the start
@@ -1400,7 +1158,7 @@
 
 ;; --- the joint state [z (L) u_1 .. u_J r_1 .. r_G beta]: the slope on exposure
 ;; (bnm-56c.20.2), the regional states (bnm-56c.20.3), the gauges' loadings
-;; (bnm-v1y) and the regime's (bnm-56c.40), in that order.
+;; (bnm-v1y), in that order.
 
 (defn- vec-cand?
   "Whether a candidate's state is a vector: a slope on exposure, regional
@@ -1464,8 +1222,6 @@
   ([c e] (slope-load c e nil nil))
   ([{:keys [lsd nu nr b0] :as c} e member gauges]
    (let [{:keys [nu nr]} (with-dims c)]
-     ;; under :regime (bnm-56c.40) the origin's loadings are the gauges then
-     ;; the regime's x: a candidate without delta reads the gauges alone
      (when (and b0 (not (<= (count b0) (count gauges) (inc (count b0)))))
        (throw (ex-info "bnm.lattice: :frailty :gauges read at the wrong width" {:want (count b0) :got (count gauges)})))
      (vec (concat [1.0] (when lsd [1.0]) (when (pos? (long nu)) (map double e))
@@ -1613,8 +1369,6 @@
               (assoc fr :cands cands
                      :filtered (assoc (:filtered fr) s (cond-> (assoc (select-keys pick [:m :v :rho :sd])
                                                                  :scores (mapv :score cands))
-                                                         ;; :prior :finer: the chosen kappa (0, the node's own)
-                                                         (= :finer prior) (assoc :cross (double (:cross pick 0.0)))
                                                          level? (assoc :lsd (double (:lsd pick 0.0))
                                                                        :level (double (:lm pick 0.0))
                                                                        :level-v (double (:lv pick 0.0)))
@@ -1624,12 +1378,7 @@
                                                                           :rrho (some-> (:rrho pick) double)
                                                                           :rs (:rs pick) :rs-v (:rs-v pick))
                                                          ;; the gauges' loadings and the origin's gauges
-                                                         (:b0 pick) (assoc :beta (:beta pick) :beta-v (:beta-v pick) :g (:g (first rows)))
-                                                         ;; bnm-56c.40: whether delta is chosen (beta's last), the origin's x
-                                                         (some :regime cands) (assoc :regime (boolean (:regime pick)) :rx (last (:g (first rows)))
-                                                                                     ;; the best candidate with delta less the best without, before prices
-                                                                                     :rgain (- (double (apply max (map :score (filter :regime cands))))
-                                                                                               (double (apply max (map :score (remove :regime cands)))))))))))
+                                                         (:b0 pick) (assoc :beta (:beta pick) :beta-v (:beta-v pick) :g (:g (first rows))))))))
           fr (sort-by key (group-by :origin (filter :informed ready))))))
 
 (defn- start-mixture
@@ -1667,28 +1416,14 @@
   its state less half its stationary variance (mean one in the rate, as
   augur.hier/states), and its variance. Under :prior :parent,
   rho times the coarser level's state at this scale (filtered before the
-  node issues), else the node's own run forward. Under :prior :finer
-  (`finer` {:src the source node's frailty :src-per its months a period}),
-  a candidate with kappa (:cross) issues with kappa times the source's
-  chosen state run forward to t at the source's own period, less half the
-  stationary variance S = max(sd^2, kappa^2 sd_src^2), its variance kappa^2
-  v_src plus S less kappa^2 sd_src^2 (the year's shock is kappa times the
-  source's plus a part of its own); a candidate without kappa issues with
-  the node's own."
-  ([cfg fr parent-fr t per] (frailty-prior cfg fr parent-fr t per nil))
-  ([{:keys [prior centre start]} fr parent-fr t per {:keys [src src-per] :as finer}]
+  node issues), else the node's own run forward."
+  [{:keys [prior centre start]} fr parent-fr t per]
   (let [{:keys [cands]} fr
         ;; bnm-0fe, :centre :rate: no half variance in the mean; a scalar
         ;; candidate's entry is [m v vz rm rv], vz its transient's stationary
         ;; variance and N(rm, rv) the part not centred (a level as it is), from
         ;; which each place's own shift is solved as it issues (`rate-shift`)
         rate? (= :rate centre)
-        ;; the source's chosen state at t, run forward at its own period
-        ;; (not the node's: a quarter's state runs four periods to a year's one)
-        [sm sv ss] (when finer
-                     (if-let [pc (some->> (:cands src) not-empty (#(nth % (chosen %))))]
-                       (let [{:keys [m v]} (cand-ahead pc t src-per)] [m v (double (:sd pc))])
-                       [0.0 0.0 0.0]))
         ;; a candidate's transient z run forward, a slope candidate's from its joint state
         z-ahead (fn [c] (if (vec-cand? c)
                           (let [{:keys [mu P]} (slope-ahead c t per)] {:m (first mu) :v (get-in P [0 0])})
@@ -1724,15 +1459,6 @@
                          (let [[m v] (level-applied c j true)]
                            [m v (* (double (:sd c)) (double (:sd c))) (double (:lm j)) (double (:lv j))])
                          (level-applied c j)))
-                     (:cross c)
-                     (do (when-not finer
-                           (throw (ex-info "bnm.lattice: a :prior :finer candidate without its source" {:cand c})))
-                         (let [k (double (:cross c)) s2 (* (double (:sd c)) (double (:sd c)))
-                               ks2 (* k k ss ss)
-                               big (Math/max s2 ks2)]
-                           (if rate?
-                             [(* k sm) (+ (* k k sv) (- big ks2)) big 0.0 0.0]
-                             [(- (* k sm) (* 0.5 big)) (+ (* k k sv) (- big ks2))])))
                      :else
                      (let [{:keys [m v]} (of c)]
                        (if rate?
@@ -1750,13 +1476,25 @@
       ;; is the joint state; each place's shock is read from it with the
       ;; place's exposures, groups and the origin's gauges (`frailty-at`)
       (let [[mu P] (nth zc ci)]
-        (cond-> {:mu mu :P P :cand (select-keys (with-dims pick) [:rho :rrho :sd :lsd :usd :rsd :nu :nr :b0 :regime]) :rho (:rho pick) :sd (:sd pick) :zc zc}
+        (cond-> {:mu mu :P P :cand (select-keys (with-dims pick) [:rho :rrho :sd :lsd :usd :rsd :nu :nr :b0]) :rho (:rho pick) :sd (:sd pick) :zc zc}
           rate? (assoc :centre :rate)))
       :else
       (let [[m v vz rm rv] (nth zc ci)]
         (cond-> {:m m :v v :rho (:rho pick) :sd (:sd pick) :zc zc}
-          (= :finer prior) (assoc :cross (double (:cross pick 0.0)))
-          rate? (assoc :centre :rate :vz vz :rm rm :rv rv)))))))
+          rate? (assoc :centre :rate :vz vz :rm rm :rv rv))))))
+
+(defn- learned-target?
+  "Whether a :target result is learned: present, and without :learn false
+  (t191-split, bnm-09t: a row at risk only as published is issued and
+  scored, not learned)."
+  [target]
+  (boolean (and target (not (false? (:learn target))))))
+
+(defn- scored-label
+  "The label a :target result is scored on: its :score when it carries one
+  (the label as published, t191-split), else its :y."
+  [target]
+  (if (contains? target :score) (:score target) (:y target)))
 
 (declare start step finish)
 
@@ -1774,6 +1512,12 @@
    :clim-prior (fn [scale level]) -> [onsets rows], the counts climatology
    reads while the node has no resolved outcome (bnm-56c.26; an even rate,
    0.5, without),
+   :common-support true (bnm-1hu, t193), the averaging compares two
+   groups only on the rows both had input at issue (augur's
+   :common-support, the leader form; a row's :live, the groups not
+   dormant when it was issued),
+   :flow-std-min-origins n, the flows read 0 until the standardizer has
+   seen n origins, not rows (bnm-56c.34, t193 at 10),
    :flow-std-from :resolved, the node's flows standardized over its
    origins from its first resolved outcome on, nothing observed (its
    flows 0) before it (bnm-56c.33: before it the states its flows read
@@ -1781,11 +1525,6 @@
    first real moves read near the cap); the default, :all, every origin
    since the start, is the standardizer before the fix, kept only so the
    registered ledger issues, which ran on it, reproduce,
-   :flow-std-min-origins n, the flows read 0 until the standardizer has
-   seen n origins (bnm-56c.34): its own gate counts rows, so a node of 165
-   countries passed it on one origin and its flows were scaled by one
-   moment's spread across places; without it, that row gate (the
-   registered issues'),
    :clim-learn :current, a row issued at climatology learned at the
    climatology current when it is learned (bnm-56c.27): otherwise the
    intercept learns the outcomes against the offset they were issued at,
@@ -1793,11 +1532,9 @@
    rate) carries the old level into every later forecast on top of the new;
    at its issue offset without,
    :shrink, the all-inputs model's prior variance on its non-core inputs,
-   :shrink-per-input v, that variance as v over their number at each node
-   (fix 2: the reference state's prior predictive variance about the base
-   near v whatever the node's width; overrides :shrink),
    :state (fn [scale place origin gauges]) -> a node's state or nil,
-   :tensions {scale [[i j] ...]}, each i's strain ahead of j, :tension-decay (0.7),
+   :tensions {scale [[i j] ...]}, each i's strain ahead of j (its strain
+   carried at 0.7 a period),
    :contradiction-prior [mean variance] for the strain summaries,
    :turns {scale [[stock flow window] ...]}, gauge indices: the flow's
    drawdown from its peak over window periods while the stock is stretched,
@@ -1821,22 +1558,11 @@
    evidence (a world input is the same at every place, so untempered one
    episode moved the weights n times and locked them; docs/CALIBRATION.md
    2, the fix until the frailty's per-origin shock replaces it),
-   :weighting-at {scale weighting} the same at one scale, :hold-links, a
-   nested link's own coefficients not discounted (augur.dynamic's :hold),
-   :weight-prior {group share}, the averaging's prior weights (augur's
-   :prior: what the weights start from and the forgetting fades them
-   toward; the groups not named share the rest),
+   :weighting-at {scale weighting} the same at one scale,
    :weighting {:rule :evidence :scale c} ranks the models by their proven
    increment over the base model (a nested link's over the all-inputs
    model; augur's :evidence, bnm-56c.2), {:rule :synth :discount d :var v}
    a dynamic synthesis of them,
-   :group-shrink {:tau t}, the all-inputs model's groups each shrunk by
-   their own horseshoe-type scale (augur's :group-shrink; with :only #{:all}
-   one model and no averaging), the scales recorded in :weights as
-   :scale/<group>,
-   :up-lag {scale n}, the node at that scale reads its finer scales'
-   states over the period n of its periods before its last (bnm-56c.2's
-   loop through :downscale; this period's without),
    :state-from, where a node's state comes from (loop audit issue 1):
    by default the combined forecast, which its own models then read back
    (its own state, :up through a finer node's offset, :down, exposure, the
@@ -1864,10 +1590,6 @@
    :up-net-of-downscale, a node with :downscale passes up its log odds
    less the part of its offset that came down (bnm-56c.2: otherwise the
    coarser node reads its own forecast back through the finer states),
-   :world-offset (fn [scale place t]) -> {:x log odds :reads} or nil, the
-   world's term (bnm.world-term, learned once per origin) added to the
-   node's offsets, so every model reads it at a fixed coefficient of 1
-   (fix 3); none without,
    :frailty {:rhos :sds :from :prior} (recursive step 3b, bnm-56c.20,
    bnm-3be; docs/RECURSIVE.md step 3), a common shock per node and origin:
    a log-odds shift z shared by every place of the node, AR(1) across its
@@ -1912,17 +1634,24 @@
       (finish state)
       (recur (step spec state)))))
 
+(def withdrawn-keys
+  "Spec keys whose options were removed with the experiments that used
+  them (docs/CALIBRATION.md, \"Streamlining the model\"); a spec naming
+  one is refused rather than run without it."
+  #{:world-gauges :world-width :world-offset :regime :regime-clim
+    :stack :quiet-learn :group-shrink :downscale-learn :hold-links
+    :late-entry :presence :evidence-from :shrink-per-input :weight-prior :tension-decay
+    :up-lag})
+
 (defn start
   "The lattice's state before its first month: what `step` advances."
   [spec]
-  (when-let [bad (seq (remove #{:gauges :up :down :contradiction :turn :exposure :feedback :relations :world-gauges}
+  (when-let [bad (seq (sort (filter #(contains? spec %) withdrawn-keys)))]
+    (throw (ex-info (str "bnm.lattice: withdrawn options " (vec bad)) {:keys (vec bad)})))
+  (when-let [bad (seq (remove #{:gauges :up :down :contradiction :turn :exposure :feedback :relations}
                               (concat (:without spec) (mapcat val (:without-at spec)))))]
     (throw (ex-info (str "bnm.lattice/run: :without names no group " (vec bad)) {:without (:without spec) :without-at (:without-at spec)})))
   (frailty-config spec)
-  (when (some #(and (:leaf %) (:frailty-only %)) (:scales spec))
-    (throw (ex-info "bnm.lattice: a scale is a :leaf or :frailty-only, not both" {:scales (mapv :name (:scales spec))})))
-  (when (and (some :frailty-only (:scales spec)) (not (:frailty spec)))
-    (throw (ex-info "bnm.lattice: a :frailty-only scale needs the spec's :frailty" {:scales (mapv :name (:scales spec))})))
   (let [resolutions (memoize (fn [place] (if-let [f (:resolutions spec)] (or (f place) (sorted-set)) (sorted-set))))]
     {:t (:start spec)
      :st {:book {} :errors {} :tension {} :models {} :pending {} :resolutions resolutions :resets {}}
@@ -1960,9 +1689,6 @@
               (reduce
                (fn [[st forecasts weights trace] [scale-spec level-ix]]
                  (let [scale (:name scale-spec)
-                       ;; a :frailty-only node (recursive step 4) filters its frailty
-                       ;; and issues nothing: no forecast, book entry, weights or errors
-                       fo? (boolean (:frailty-only scale-spec))
                        [level places] (nth levels level-ix)
                        k [scale level]
                        model (or (get-in st [:models k]) (node-model spec scale level scale-spec (layout spec scale level-ix)))
@@ -1973,23 +1699,12 @@
                        ;; climatology as it stands once this period's outcomes are
                        ;; counted: what the node's forecasts at t are issued at
                        clim-now (clim-logit spec st k scale level ready)
-                       ;; bnm-56c.40 step 5c, :regime-clim: the climatology by regime, each
-                       ;; regime's rate from the rows of origins the chain classed (weighted by
-                       ;; the pi it issued there), shrunk to clim-now by one origin's rows
-                       rcp (regime-clim-params spec scale)
-                       rcounts (when rcp (regime-counts (get-in st [:rclim k]) ready))
-                       clim-at (if (and rcp clim-now)
-                                 (let [[_ n] (get-in st [:clim k] [0 0])
-                                       n (+ (long (or n 0)) (count ready))
-                                       o (count (:origins rcounts))
-                                       a (if (pos? o) (/ (double n) o) 0.0)
-                                       rbar (m/expit clim-now)]
-                                   (fn [pi] (if pi (regime-level rcounts rbar a pi) clim-now)))
-                                 (constantly clim-now))
-                       clim-t (if rcp (clim-at ((:at rcp) t)) clim-now)
+                       clim-t clim-now
                        ;; :frailty (recursive step 3b): the node's common shock, one per origin
                        fcfg (some-> (frailty-config spec) (frailty-node spec level-ix places))
                        rows (learning-rows (map #(cond-> (select-keys % [:x :y :o :os]) (:lp %) (assoc :issued (:lp %))
+                                                   ;; bnm-1hu: the models live when the row was issued
+                                                   (:live %) (assoc :live (:live %))
                                                    ;; bnm-e1y, :evidence-at :issue-joint: the models as they
                                                    ;; issued the row, one value for the origin's rows
                                                    (:ist %) (assoc :issue-state (:ist %))
@@ -2004,8 +1719,7 @@
                                                    (:zcen %) (shift-shock (double (:zcen %)))
                                                    ;; bnm-56c.27: :clim-learn :current, a row issued at
                                                    ;; climatology is learned at the climatology current now
-                                                   ;; (step 5c: the regime climatology at the row's own pi as issued)
-                                                   (and (= :current (:clim-learn spec)) (:clim %)) (reanchor (- (if rcp (clim-at (:rpi %)) clim-now) (:clim %))))
+                                                   (and (= :current (:clim-learn spec)) (:clim %)) (reanchor (- clim-now (:clim %))))
                                                 ready)
                                            (= :mixture (:learn-offsets spec)))
                        ;; traced: each model's evidence, the log score of the outcomes it
@@ -2032,54 +1746,44 @@
                        ;; the frailty filtered from the origins now known, then its prior at t:
                        ;; the node's own run forward, or (:prior :parent) the coarser level's,
                        ;; filtered at an earlier period
-                       ;; :prior :finer: a node coarser than the source scale issues
-                       ;; with the source's state at its level, filtered earlier in
-                       ;; this step (the scales run finest first) from rows known by t
-                       src (when (= :finer (:prior fcfg)) (:source fcfg))
-                       cross? (boolean (and src (finer? spec src scale)))
                        ;; bnm-v1y, :frailty :gauges: the world gauges that set the shock's mean here
                        gp (when fcfg (frailty-gauges spec scale))
-                       ;; bnm-56c.40, :regime: the world family's stress loading at t
-                       rp (regime-params spec fcfg scale)
                        st (if fcfg
-                            (assoc-in st [:frailty k] (frailty-learn (cond-> fcfg gp (assoc :from (:gauges-from fcfg))) (or (get-in st [:frailty k]) (frailty-fresh fcfg cross? gp rp)) ready (:per scale-spec)))
+                            (assoc-in st [:frailty k] (frailty-learn (cond-> fcfg gp (assoc :from (:gauges-from fcfg))) (or (get-in st [:frailty k]) (frailty-fresh fcfg gp)) ready (:per scale-spec)))
                             st)
                        zprior (when fcfg
                                 (frailty-prior fcfg (get-in st [:frailty k])
                                                (when-let [[pl _] (get (vec levels) (inc level-ix))] (get-in st [:frailty [scale pl]]))
-                                               t (:per scale-spec)
-                                               (when cross?
-                                                 {:src (get-in st [:frailty [src level]])
-                                                  :src-per (:per (first (filter #(= src (:name %)) scales)))})))
+                                               t (:per scale-spec)))
                        ;; :exposure-sds: each place's exposures standardized across the node's places
                        ez (when (:exposure? fcfg) (standardized-exposures spec scale places t))
                        ;; :regional-sds: each place's regional groups at this node
                        rg (:member fcfg)
                        ;; climatology: the rate among this node's resolved outcomes
                        st (update-in st [:clim k] (fn [[n1 n]] [(+ (or n1 0) (count (filter :y ready))) (+ (or n 0) (count ready))]))
-                       st (if rcp (assoc-in st [:rclim k] rcounts) st)
                        _ (when (and (:clim-learn spec) (not= :current (:clim-learn spec)))
                            (throw (ex-info "bnm.lattice: :clim-learn takes :current" {:clim-learn (:clim-learn spec)})))
                        _ (when-not (#{:all :resolved} (:flow-std-from spec :all))
                            (throw (ex-info "bnm.lattice: :flow-std-from takes :all or :resolved" {:flow-std-from (:flow-std-from spec)})))
+                       ;; bnm-56c.34 (t193): flows read 0 until n origins are observed
                        min-origins (:flow-std-min-origins spec)
                        _ (when-not (or (nil? min-origins) (and (integer? min-origins) (pos? min-origins)))
                            (throw (ex-info "bnm.lattice: :flow-std-min-origins takes a positive integer" {:flow-std-min-origins min-origins})))
                        ;; the offset, and whether it is climatology (:clim, its log odds):
                        ;; with an :offset that has nothing to say, the rate among the
                        ;; node's resolved outcomes (or the prior's, before any)
-                       offset-of (if-let [f (when-not fo? (:offset spec))]
+                       offset-of (if-let [f (:offset spec)]
                                    (fn [place t] (if-let [o (f scale place t)]
                                                    {:o (double o)}
                                                    {:o clim-t :clim clim-t}))
-                                   (if (and fo? clim-t) (constantly {:o clim-t :clim clim-t}) (constantly {:o 0.0})))
+                                   (constantly {:o 0.0}))
                        ;; :offset-add (bnm-58f): a theory's log odds on top of the
                        ;; offset, known or climatology; :clim stays the climatology
                        ;; part, so :clim-learn re-anchors under the addition
                        add (:offset-add spec)
                        _ (when (and add (not (fn? add)))
                            (throw (ex-info "bnm.lattice: :offset-add takes (fn [scale place origin]) -> log odds or nil" {:offset-add add})))
-                       offset-of (if (and add (not fo?))
+                       offset-of (if add
                                    (fn [place t] (let [r (offset-of place t)]
                                                    (if-let [a (add scale place t)] (update r :o + (double a)) r)))
                                    offset-of)
@@ -2105,20 +1809,17 @@
                                                 ;; left a Jensen gap (review of step 1)
                                                 om (if (= 1 (count os)) (second (first os)) (logit (reduce + (for [[w o] os] (* w (m/expit o))))))
                                                 down (- om (if known (* pool known) 0.0))]
-                                            {:os (if-let [a (when (and add (not fo?)) (add scale place t))]
+                                            {:os (if-let [a (when add (add scale place t))]
                                                    ;; :offset-add on top of the offsets that came down
                                                    (mapv (fn [[w o]] [w (+ o (double a))]) os)
                                                    os)
-                                             :read (first (sh/reads r)) :down down
-                                             ;; :downscale-learn's input: the offset less what is known
-                                             :pool (when known (- om known))})
+                                             :read (first (sh/reads r)) :down down})
                                           (let [{:keys [o clim]} (offset-of place t)]
                                             {:os [[1.0 o]] :down 0.0 :clim clim})))))
-                       st (if fo? st
-                                (reduce (fn [st {:keys [place y p known-at]}]
-                                          (update-in st [:errors [scale place]] (fnil assoc (sorted-map)) known-at
-                                                     (- (if y 1.0 0.0) p)))
-                                        st ready))
+                       st (reduce (fn [st {:keys [place y p known-at]}]
+                                    (update-in st [:errors [scale place]] (fnil assoc (sorted-map)) known-at
+                                               (- (if y 1.0 0.0) p)))
+                                  st ready)
                        ;; the node's own inputs (everything past the intercept and the
                        ;; gauges, which the spec standardizes) against their past
                        g-width (if (contains? (without spec scale) :gauges) 0 (get-in spec [:gauge-width scale] 0))
@@ -2126,7 +1827,7 @@
                        ;; :principal, a set of groups (or :auto, every contradiction, turn
                        ;; and relation group): the one contributing most at each place under
                        ;; the all-inputs model's coefficients, recorded in the book
-                       principal-of (when-let [pc (when-not fo? (:principal spec))]
+                       principal-of (when-let [pc (:principal spec)]
                                       (let [{:keys [groups parts]} (layout spec scale level-ix)
                                             groups (merge groups parts)
                                             all (get-in model [:models :all])
@@ -2141,47 +1842,29 @@
                                                                    (map-indexed vector (:inputs all)))]
                                                     (rel/principal mx x groups cands))))))
                        seen (vec (for [place places
-                                       :let [g (if fo? [] ((:gauges spec) scale place t))
-                                             {:keys [os read down pool clim]} (offsets-of place t)
-                                             ;; :world-offset (fix 3): the world's term, learned once
-                                             ;; per origin at the world node, added to every offset
-                                             wo (when-let [f (when-not fo? (:world-offset spec))] (f scale place t))
-                                             _ (when-let [late (seq (filter #(> (or (:known-at %) (:origin %)) t) (:reads wo)))]
-                                                 (throw (ex-info "bnm.lattice: a world offset read after the origin" {:scale scale :place place :t t :reads (vec late)})))
-                                             os (if-let [x (:x wo)] (mapv (fn [[w o]] [w (+ o (double x))]) os) os)
-                                             {:keys [x reads stated tension strain resolved]} (if fo?
-                                                                                                {:x [1.0] :reads []}
-                                                                                                (inputs spec st scale scale-spec level-ix place t g {:pool pool}))
+                                       :let [g ((:gauges spec) scale place t)
+                                             {:keys [os read down clim]} (offsets-of place t)
+                                             {:keys [x reads stated tension strain resolved]} (inputs spec st scale scale-spec level-ix place t g)
                                              raw-flows (subvec x (inc g-width))
-                                             ;; bnm-56c.34, :flow-std-min-origins n: 0 until the
-                                             ;; standardizer has seen n origins, not just ten rows
                                              x (into (subvec x 0 (inc g-width))
                                                      (if (and min-origins (< (long (:origins flow-std 0)) (long min-origins)))
                                                        (mapv (constantly 0.0) raw-flows)
                                                        (standardize flow-std raw-flows)))]]
                                    {:place place :x x :raw-flows raw-flows :os os :down down :clim clim
-                                    :reads (cond-> (into reads (:reads wo)) read (conj read))
+                                    :reads (cond-> reads read (conj read))
                                     :stated stated :tension tension :strain strain :resolved resolved}))
                        ;; bnm-v1y, :frailty :gauges: the gauges read at t (the same at every
                        ;; place; their mean over the places with an outcome to come) set the
                        ;; shock's mean, and leave every model's inputs, so the averaging
                        ;; chooses among the models that rank
                        gt (when gp
-                            (let [in (filter #((:target spec) scale (:place %) t) seen)
+                            (let [in (filter #(learned-target? ((:target spec) scale (:place %) t)) seen)
                                   in (if (seq in) in seen)]
-                              (cond-> (mapv (fn [i] (/ (reduce + 0.0 (map #(double (nth (:x %) i)) in)) (count in))) (:ix gp))
-                                ;; step 5c: under the regime climatology each gauge's departure
-                                ;; from its regime mean, so the regime's level is counted once
-                                (:gauge-mean rcp) (as-> g (if-let [gm ((:gauge-mean rcp) t)]
-                                                            (mapv - g gm)
-                                                            g)))))
+                              (mapv (fn [i] (/ (reduce + 0.0 (map #(double (nth (:x %) i)) in)) (count in))) (:ix gp))))
                        seen (if gp
                               (mapv (fn [e] (update e :x (fn [x] (reduce #(assoc %1 %2 0.0) x (:ix gp))))) seen)
                               seen)
-                       ;; bnm-56c.40: the regime's loading after the gauges, at every
-                       ;; candidate's rows (a candidate without delta reads the gauges alone)
-                       gt (if rp (conj (or gt []) (regime-x rp t)) gt)
-                       zprior (if (or gp rp) (assoc zprior :g gt) zprior)
+                       zprior (if gp (assoc zprior :g gt) zprior)
                        ;; a group with no input anywhere at t (its source ended, a signal
                        ;; gone stale, errors not yet known) reads the unknown's mean, 0, at
                        ;; every place: an intercept-only model under another name. It drops
@@ -2191,26 +1874,10 @@
                        lay (layout spec scale level-ix)
                        core (get-in spec [:core scale])
                        out (dormant lay core (map :x seen))
-                       per-place? (= :per-place (presence-choice spec))
-                       ;; :late-entry :prior (bnm-1hu): a group live for the first time at a
-                       ;; node that has issued before enters at its prior share, not with the
-                       ;; intercept-only record it carried while dormant
-                       fresh (when (= :prior (late-entry-choice spec))
-                               (when-let [ent (get-in st [:entered k])]
-                                 (seq (remove (into ent out) (keys (d/weights model))))))
-                       model (if fresh (assoc model :w (enter-weights (d/weights model) fresh (:prior model))) model)
-                       st (if (late-entry-choice spec)
-                            (update-in st [:entered k] (fnil into #{}) (remove out (keys (d/weights model))))
-                            st)
                        live (if (seq out) (assoc model :w (live-weights (d/weights model) out)) model)
-                       state-of (when-not fo? (state-fn spec))
+                       state-of (state-fn spec)
                        made (vec (for [{:keys [place x os] :as e} seen
-                                       :let [;; :presence :per-place (bnm-ris): the groups with no
-                                             ;; input at this place drop out of its mixture, the
-                                             ;; others renormalized, as the node's dormant groups do
-                                             absent (when per-place? (dormant lay core [x]))
-                                             live (if (seq absent) (assoc live :w (live-weights (d/weights live) absent)) live)
-                                             one? (= 1 (count os))
+                                       :let [one? (= 1 (count os))
                                              ;; the mean offset, learned from: the one whose
                                              ;; probability is the offsets' average
                                              o (if one? (second (first os)) (logit (reduce + (for [[w o] os] (* w (m/expit o))))))
@@ -2243,7 +1910,8 @@
                                                        :f (into {} (for [[g mdl] (:models live)] [g (:f (d/predictive mdl x o))]))
                                                        :w (d/weights live)
                                                        :models (:models live)}))]]
-                                   (assoc e :o o :p p :target target :f pf :q pq :principal (when principal-of (principal-of x))
+                                   (assoc e :o o :p p :target target :f pf :q pq
+                                          :principal (when principal-of (principal-of x))
                                           :frailty zprior :ez (when ez (get ez place)) :rg (when rg (get rg place))
                                           ;; :state-from: the node's state, and the errors it feeds back,
                                           ;; from a fixed reference rather than the combination, which is
@@ -2258,16 +1926,15 @@
                                           ;; the log odds of its mixed p with no spread (what
                                           ;; augur's issue-time score reads), its moments at the
                                           ;; mean offset beside it
-                                          :issued (base-where-absent absent (if one?
+                                          :issued (if one?
                                                     (d/issued model x o)
                                                     (into {} (for [[g mdl] (:models model)
                                                                    :let [pg (reduce + (for [[w o'] os] (* w (d/predict mdl x o'))))]]
                                                                [g (assoc (d/predictive mdl x o)
                                                                          :mean-offset (d/predictive mdl x o)
                                                                          :f (m/logit (Math/max 1e-300 (Math/min (- 1.0 1e-16) pg)))
-                                                                         :q 0.0)])))))))
-                       st (if fo? st
-                           (reduce (fn [st {:keys [place p stated tension strain resolved f q principal down ref frailty]}]
+                                                                         :q 0.0)]))))))
+                       st (reduce (fn [st {:keys [place p stated tension strain resolved f q principal down ref frailty]}]
                                     (-> st
                                         (update-in [:book [scale place]] (fnil assoc (sorted-map)) t
                                                    ;; a node's state: the spec's when it gives one, else its
@@ -2286,12 +1953,10 @@
                                                        ;; the common shock issued with (§1.2 :hazard :z :z-var)
                                                        frailty (assoc :z (:m frailty) :z-var (:v frailty))
                                                        ;; bnm-v1y: the gauges it was issued at
-                                                       (:g frailty) (assoc :zg (:g frailty))
-                                                       ;; step 5c: pi and the regime climatology issued at
-                                                       rcp (assoc :rclim [((:at rcp) t) clim-t]))))
+                                                       (:g frailty) (assoc :zg (:g frailty)))))
                                         (assoc-in [:tension [scale place]] tension)
                                         (cond-> resolved (update-in [:resets [scale place]] (fnil into []) resolved))))
-                                  st made))
+                                  st made)
                        ;; bnm-56c.33, :flow-std-from :resolved: the flows are standardized
                        ;; over the span the node's inputs carry information, from its first
                        ;; resolved outcome on; before it the states it reads are uninformed
@@ -2299,30 +1964,28 @@
                        ;; moves read near the cap. Until then nothing is observed, so its
                        ;; flows read 0. The default, :all, counts every origin (the
                        ;; registered issues' code)
-                       st (if (and (not fo?) (or (not= :resolved (:flow-std-from spec)) (flows-informed? st k)))
+                       st (if (or (not= :resolved (:flow-std-from spec)) (flows-informed? st k))
                             (assoc-in st [:flow-std k] (cond-> (reduce (fn [sd {:keys [raw-flows]}] (observe sd raw-flows)) flow-std made)
                                                          ;; counted only under the option, so the state
-                                                         ;; without it is the registered issues'
+                                                         ;; without it is the base's
                                                          (and min-origins (seq made)) (assoc :origins (inc (long (:origins flow-std 0))))))
                             st)
                        st (-> st
                               (assoc-in [:models k] model)
                               (assoc-in [:pending k] (into (vec waiting)
                                                            ;; the error fed back is the state's (the reference's p
-                                                           ;; under :state-from); :lp each model's predictive at issue;
-                                                           ;; :regime-at-issue a slot for the regime layer
-                                                           (for [{:keys [place x o os p target ref issued clim frailty ez rg]} made :when target
+                                                           ;; under :state-from); :lp each model's predictive at issue
+                                                           (for [{:keys [place x o os p target ref issued clim frailty ez rg]} made :when (learned-target? target)
                                                                  :let [ist (d/issue-state model)]]
-                                                             (cond-> {:place place :origin t :x x :o o :p (if ref (:p ref) p) :y (:y target) :known-at (:known-at target)
-                                                                      :regime-at-issue (when rp (second ((:at rp) t)))}
+                                                             (cond-> {:place place :origin t :x x :o o :p (if ref (:p ref) p) :y (:y target) :known-at (:known-at target)}
                                                                issued (assoc :lp issued)
+                                                               ;; bnm-1hu, :common-support: the groups with input at issue
+                                                               (:common-support spec) (assoc :live (set (remove out (keys (:models model)))))
                                                                ;; bnm-e1y: the models' state at issue, for the
                                                                ;; origin's joint issued predictive
                                                                (= :issue-joint (:evidence-at spec)) (assoc :ist ist)
                                                                ;; bnm-56c.27: the climatology it was issued at
                                                                (and clim (:clim-learn spec)) (assoc :clim clim)
-                                                               ;; step 5c: the stress probability it was issued at
-                                                               rcp (assoc :rpi ((:at rcp) t))
                                                                ;; bnm-56c.22: the offsets issued over, learned at
                                                                (and (= :mixture (:learn-offsets spec)) (< 1 (count os))) (assoc :os os)
                                                                ;; :frailty: the origin, its shock as issued, each candidate's prior
@@ -2340,27 +2003,17 @@
                                                                (:load frailty) (assoc :shared [t (:mu frailty) (:P frailty)] :load (:load frailty) :zh (:h frailty))
                                                                ;; bnm-0fe: the place's own shift, learned in its offsets
                                                                (:vz frailty) (assoc :zcen (:c frailty)))))))]
-                   (if fo?
-                     [st forecasts weights trace]
                    [st
                     (into forecasts (for [{:keys [place p target]} made]
-                                              {:scale scale :place place :origin t :p p :y (:y target)}))
-                    (update weights k (fnil conj [])
-                            [t (cond-> (d/weights live)
-                                 ;; :group-shrink: each group's scale beside the weights
-                                 (and (:group-shrink spec) (get-in model [:models :all :scales]))
-                                 (merge (zipmap (map #(keyword "scale" (name (first %)))
-                                                     (shrink-groups (layout spec scale level-ix)
-                                                                    (get-in model [:models :all :inputs])
-                                                                    (set (map (fn [i] (inc (long i))) (get-in spec [:core scale])))))
-                                                (d/group-scales (get-in model [:models :all])))))])
+                                              {:scale scale :place place :origin t :p p :y (scored-label target)}))
+                    (update weights k (fnil conj []) [t (d/weights live)])
                     (if (:trace spec)
                       (into trace (for [{:keys [place reads x p o issued]} made]
                                             (cond-> {:scale scale :level level :place place :origin t :reads reads
                                                      :learned (map #(select-keys % [:known-at]) ready)}
                                               (= :inputs (:trace spec)) (assoc :x x :p p :o o)
                                               (and (= :inputs (:trace spec)) (#{:issue :issue-joint} (:evidence-at spec))) (assoc :lp issued))))
-                      trace)])))
+                      trace)]))
                [st forecasts weights trace]
                (for [s due level-ix (range (count levels))] [s level-ix]))
               ;; the levels share what they learned this period

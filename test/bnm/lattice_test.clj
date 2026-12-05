@@ -2,10 +2,7 @@
   (:require [augur.dynamic]
             [augur.hier]
             [augur.math :as m]
-            [bnm.known-gap :as kg]
             [bnm.lattice :as lt]
-            [bnm.regime-filter :as rf]
-            [bnm.world-term :as wt]
             [clojure.test :refer [deftest is testing]]))
 
 ;; A synthetic world: six countries in two regions over 40 years of months.
@@ -281,7 +278,7 @@
     (testing "the all-inputs model shrinks what is not core"
       (let [m (lt/model r :month :country :all)
             ix (:inputs m)
-            v (fn [i] (let [j (.indexOf ix i) kk (:k m)] (aget ^doubles (:c m) (+ (* j kk) j))))]
+            v (fn [i] (let [j (.indexOf ix i) kk (:k m)] (nth (:c m) (+ (* j kk) j))))]
         (is (< (v 2) 0.06) "a non-core input starts tight (one discounted period)")
         (is (> (v 1) 0.5) "the core input does not")))))
 
@@ -692,31 +689,6 @@
     (is (every? #(>= % (- (/ 0.1 n) 1e-12)) (vals (lt/weights stacked :year :country))))
     (is (not= (:forecasts plain) (:forecasts stacked)))))
 
-(deftest a-link-s-coefficients-can-be-held
-  ;; :hold-links: a nested link's own coefficients are not discounted, the
-  ;; rest of its model is; without it every coefficient is
-  (let [spec {:scales [{:name :month :per 1 :horizon 1 :discount 0.9}]
-              :levels [[:country countries]] :parent {} :start 0 :end 30 :forget 0.99
-              :target (fn [_ place t] {:y (odd? (+ t (count place))) :known-at (inc t)})
-              :gauges (fn [_ _ _] [0.0]) :gauge-width {:month 1}
-              :relations (fn [_ _ _] {:x [0.0] :reads []})
-              :relation-width {:month 1} :relation-groups {:month {:rel/x [0]}}
-              :relation-nest true :shrink 0.5}
-        lay (lt/layout-of spec :month 0)
-        link (first (get-in lay [:parts :rel/x]))
-        held (lt/run (assoc spec :hold-links true))
-        plain (lt/run spec)
-        var-of (fn [r grp i] (let [mdl (lt/model r :month :country grp)
-                                   pos (.indexOf ^java.util.List (vec (:inputs mdl)) i)
-                                   k (:k mdl)]
-                               (aget ^doubles (:c mdl) (+ (* pos k) pos))))]
-    ;; the link reads 0 everywhere: no row informs it, only the discount moves it
-    (is (< (Math/abs (- (var-of held :rel/x link) 0.5)) 1e-9) "held: its prior variance")
-    (is (> (var-of plain :rel/x link) 5.0) "discounted: grown")
-    (is (< (Math/abs (- (var-of held :rel/x 0) (var-of plain :rel/x 0))) 1e-12) "the rest as before")
-    (is (every? true? (map #(< (Math/abs (- (:p %1) (:p %2))) 1e-12) (:forecasts held) (:forecasts plain)))
-        "an input that is 0 everywhere moves nothing")))
-
 (deftest a-finer-state-can-leave-out-what-came-down
   ;; :up-net-of-downscale (bnm-56c.2): a node whose offset comes from a
   ;; coarser forecast passes up its log odds less the coarser part of that
@@ -764,33 +736,6 @@
                   rows)
           extra))))
 
-(deftest the-finer-states-can-be-read-a-period-late
-  ;; :up-lag (bnm-56c.2's loop): a node reads its finer scales' states over
-  ;; the period before its last, not its last, so the quarters a year's own
-  ;; forecast came down to are not read back the next period; its children
-  ;; at its own scale are read as before
-  (let [w (world 5)
-        reads-of (fn [r] (for [{:keys [scale origin reads]} (:trace r) :when (= :year scale)
-                               {s :scale o :origin dir :dir} reads :when (and (= :up dir) (= :month s))]
-                           [origin o]))
-        plain (lt/run (assoc (spec w) :end 200 :trace true))
-        lagged (lt/run (assoc (spec (world 5)) :end 200 :trace true :up-lag {:year 1}))]
-    (is (some (fn [[t o]] (> o (- t 12))) (reads-of plain)) "without it, this period's months")
-    (is (seq (reads-of lagged)))
-    (is (every? (fn [[t o]] (<= (- t 23) o (- t 12))) (reads-of lagged)) "with it, the period before")
-    (is (not= (:forecasts plain) (:forecasts lagged)))))
-
-(deftest the-weights-can-have-a-prior
-  ;; :weight-prior (bnm-56c.2): the averaging starts from the shares named
-  ;; and fades toward them; without it, equal weights
-  (let [run #(lt/run (merge (spec (world 6)) %))
-        plain (run {})
-        favoured (run {:weight-prior {:base 0.9}})
-        first-ws (fn [r] (second (first (get-in r [:weights [:year :country]]))))]
-    (is (= (:forecasts plain) (:forecasts (run {:weight-prior {}}))) "an empty prior is none")
-    (is (> (:base (first-ws favoured)) 0.85) (first-ws favoured))
-    (is (not= (:forecasts plain) (:forecasts favoured)))))
-
 (deftest evidence-weighting-sets-links-against-the-node-without-them
   ;; bnm-56c.2's ranked increments (augur's :evidence): the base model is the
   ;; reference, a nested link's model is set against the all-inputs model
@@ -808,24 +753,6 @@
     (is (= {:rel/x :all} (:parents wt)))
     (is (< (Math/abs (- 1.0 (reduce + (vals ws)))) 1e-9))
     (is (> (:rel/x ws) 0.5) "a link that reads the outcome earns most of the weight")))
-
-(deftest group-shrinkage-on-one-model
-  ;; bnm-56c.2 (B): one all-inputs model, each group of its inputs shrunk by
-  ;; its own scale (augur's :group-shrink), the scales recorded beside the
-  ;; weights; opt-in
-  (let [run #(lt/run (merge (spec (world 8)) {:only #{:all}} %))
-        plain (run {})
-        shrunk (run {:group-shrink {:tau 0.5}})
-        lay (lt/layout-of (spec (world 8)) :year 0)
-        mdl (lt/model shrunk :year :country :all)
-        pos (zipmap (:inputs mdl) (range))
-        ws (lt/weights shrunk :year :country)]
-    (is (nil? (:gshrink (lt/model plain :year :country :all))))
-    (is (= (set (for [[g ix] (:groups lay) :when (and (not (#{:base :all} g)) (seq ix))] (set (map pos ix))))
-           (set (map set (get-in mdl [:gshrink :groups])))))
-    (is (= 1.0 (:all ws)))
-    (is (seq (filter #(= "scale" (namespace %)) (keys ws))) ws)
-    (is (not= (:forecasts plain) (:forecasts shrunk)))))
 
 ;; Loop audit, Round 1 (bnm-56c): the node's combined forecast must not
 ;; feed its own models. Every route a node's state comes back by is on:
@@ -981,119 +908,6 @@
       (is (some? e))
       (is (re-find #":all" (str (ex-message e)))))))
 
-;; -- recursive step 2: the world state at the year node (loop audit Round 2) --------
-
-(def ^:private wcountries (mapv #(str (if (< % 6) "a" "b") %) (range 12)))
-(def ^:private wparent (merge (into {} (for [c wcountries] [c (str (first c))])) {"a" "W" "b" "W"}))
-
-(defn- momentum-world
-  "World price momentum in blocks of 24 months at a random level; every
-  country's chance of an onset in the year after t rises with the
-  momentum known at t, plus a little country noise."
-  [seed]
-  (let [g (m/rng seed)
-        blocks (vec (repeatedly (inc (quot months 24)) #(- (* 3.0 (m/next-double! g)) 1.5)))
-        mom (mapv (fn [t] (+ (blocks (quot t 24)) (* 0.2 (m/normal! g)))) (range months))
-        crisis (into {} (for [c wcountries]
-                          [c (into {} (for [t (range 11 months 12)]
-                                        [t (< (m/next-double! g) (m/expit (+ -2.0 (* 1.8 (mom t)) (* 0.2 (m/normal! g)))))]))]))]
-    {:mom mom :crisis crisis :noise (fn [] (m/normal! g))}))
-
-(defn- world-gauge-spec [w]
-  {:scales [{:name :year :per 12 :horizon 12 :discount 0.995}]
-   :levels [[:country wcountries] [:region ["a" "b"]]]
-   :parent wparent :start 0 :end (dec months) :forget 0.99
-   :target (fn [_ place t]
-             (let [cs (if (> (count place) 1) [place] (filter #(= place (wparent %)) wcountries))
-                   ys (keep #(get-in w [:crisis % t]) cs)]
-               (when (and (seq ys) (< (+ t 12) months)) {:y (boolean (some true? ys)) :known-at (+ t 12)})))
-   :gauges (fn [_ _ _] [((:noise w))])
-   :gauge-width {:year 1}})
-
-(defn- with-world-group [sp w]
-  (assoc sp :world-gauges (fn [_ place t] {:x [((:mom w) t) (* (if (= \a (first place)) 1.0 0.5) ((:mom w) t))]
-                                           :reads [{:dir :world :series :mom :period t :known-at t}]})
-         :world-width {:year 2}))
-
-(defn- brier [fs] (let [fs (filter #(some? (:y %)) fs)] (/ (reduce + (map (fn [{:keys [p y]}] (let [d (- (if y 1.0 0.0) p)] (* d d))) fs)) (count fs))))
-
-(deftest test-3a-the-year-node-tracks-a-planted-world-state
-  ;; Without the world group the year node cannot track the world's level
-  ;; (its own gauges are noise); with it, entered in the all-inputs model
-  ;; (which the reference reads), it must, by a fixed margin
-  (let [w (momentum-world 21)
-        late (fn [r] (filter #(and (> (count (:place %)) 1) (> (:origin %) 240)) (:forecasts r)))]
-    (doseq [extra [{} {:state-from :reference :evidence-at :issue}]]
-      (let [sp (merge (world-gauge-spec w) extra)
-            without (lt/run sp)
-            with (lt/run (with-world-group sp w))]
-        (is (< (+ (brier (late with)) 0.01) (brier (late without))) [extra (brier (late with)) (brier (late without))])
-        (is (> (+ (get (lt/weights with :year :country) :world-gauges 0.0) (get (lt/weights with :year :country) :all 0.0)) 0.5)
-            (lt/weights with :year :country))))
-    (testing "the group is read by the all-inputs model, so a reference state carries it"
-      (let [lay (lt/layout-of (with-world-group (world-gauge-spec w) w) :year 0)]
-        (is (= 2 (count (get-in lay [:groups :world-gauges]))))
-        (is (every? (set (get-in lay [:groups :all])) (get-in lay [:groups :world-gauges])))))
-    (testing "its reads are the node's reads, none after the origin"
-      (let [r (lt/run (assoc (with-world-group (world-gauge-spec w) w) :trace true :end 120))
-            wr (for [{:keys [origin reads]} (:trace r) rd reads :when (= :world (:dir rd))] [origin rd])]
-        (is (seq wr))
-        (is (every? (fn [[o rd]] (<= (:known-at rd) o)) wr))))
-    (testing "off, the layout is the one without it"
-      (is (= (lt/layout-of (world-gauge-spec w) :year 0)
-             (lt/layout-of (assoc (world-gauge-spec w) :world-width {:year 0}) :year 0))))))
-
-;; -- Test 4: a quarter can depart from a stale year offset --------------------------
-
-(defn- stale-offset-world
-  "A world price that jumps to a new level every 60 months; each month's
-  onsets, in twelve countries, follow the price now. The year node sees
-  the price a year late, so after each jump its forecast, the months'
-  offset, is stale for a year."
-  [seed]
-  (let [g (m/rng seed)
-        blocks (vec (repeatedly (inc (quot months 60)) #(- (* 3.0 (m/next-double! g)) 1.5)))
-        price (mapv #(blocks (quot % 60)) (range months))
-        events (into {} (for [c wcountries]
-                          [c (mapv (fn [t] (< (m/next-double! g) (m/expit (+ -3.0 (* 1.5 (price t)))))) (range months))]))]
-    {:price price :events events}))
-
-(defn- stale-spec [w]
-  {:scales [{:name :month :per 1 :horizon 1 :discount 0.99}
-            {:name :year :per 12 :horizon 12 :discount 0.995}]
-   :levels [[:country wcountries]]
-   :parent {} :start 0 :end (dec months) :forget 0.99
-   :target (fn [scale place t]
-             (case scale
-               :month (when (< (inc t) months) {:y (get-in w [:events place (inc t)]) :known-at (inc t)})
-               :year (when (< (+ t 12) months)
-                       {:y (boolean (some #(get-in w [:events place %]) (range (inc t) (+ t 13)))) :known-at (+ t 12)})))
-   :gauges (fn [scale _ t] [(if (= scale :month) ((:price w) t) ((:price w) (max 0 (- t 12))))])
-   :gauge-width {:month 1 :year 1}
-   :offset (fn [scale _ _] (when (= scale :month) -3.0))
-   :downscale {:month {:from :year}} :downscale-pool 0.5 :downscale-uncertainty true})
-
-(deftest test-4-a-quarter-departs-from-a-stale-offset
-  ;; :downscale-learn: the pool weight on the year's offset is learned (a
-  ;; core input, read by every model) instead of fixed at 0.5, so after a
-  ;; jump that only the finer node's gauge sees it can leave the stale
-  ;; year. Measured, not large: over three worlds the months in the 15
-  ;; after each jump gain +0.0018 nats a row on average (one world -0.0002)
-  (let [after-shift (fn [r] (filter #(and (= :month (:scale %)) (> (:origin %) 240) (< (mod (:origin %) 60) 15)) (:forecasts r)))
-        runs (vec (for [seed [5 6 7]
-                        :let [w (stale-offset-world seed)]]
-                    [(lt/run (stale-spec w)) (lt/run (assoc (stale-spec w) :downscale-learn {:var 1.0}))]))
-        gains (for [[fixed learned] runs] (- (log-score (after-shift learned)) (log-score (after-shift fixed))))
-        [_ learned] (first runs)]
-    (is (> (/ (reduce + gains) 3.0) 0.001) (vec gains))
-    (testing "the pool input is core: every model reads it"
-      (let [pool (:pool (lt/layout-of (assoc (stale-spec (stale-offset-world 5)) :downscale-learn {:var 1.0}) :month 0))]
-        (is (= 1 (count pool)))
-        (is (every? (fn [g] (some #{(first pool)} (:inputs (lt/model learned :month :country g))))
-                    (keys (get-in learned [:models [:month :country] :models]))))))
-    (testing "only where a coarser node comes down"
-      (is (empty? (:pool (lt/layout-of (assoc (stale-spec (stale-offset-world 5)) :downscale-learn {:var 1.0}) :year 0)))))))
-
 ;; -- bnm-56c.22: learning at the offsets issued, not their mean ----------------------
 
 (deftest learning-rows-over-the-offset-mixture
@@ -1111,128 +925,6 @@
         b (lt/run (assoc sp :learn-offsets :mixture))]
     (is (not= (:forecasts a) (:forecasts b)) "the months learn other coefficients")
     (is (= (filter #(= :year (:scale %)) (take 30 (:forecasts a))) (filter #(= :year (:scale %)) (take 30 (:forecasts b)))))))
-
-;; -- fix 2: states that hold when the loop is cut ------------------------------------
-;; Under :state-from :reference a node passes on the all-inputs model's
-;; predictive. With many inputs learned from few origins that model's
-;; linear predictor is so uncertain that its predictive sits near 0.5 and
-;; swings as the uncertainty falls (the food year node in 2005-2010: a
-;; variance of 20-58 in log odds). The synthetic world: a planted world
-;; momentum the year node reads, twenty gauges that are the same at every
-;; place and carry nothing, rows learned three years late.
-
-(defn- swing-world [seed]
-  (let [g (m/rng seed)
-        blocks (vec (repeatedly (inc (quot months 24)) #(- (* 3.0 (m/next-double! g)) 1.5)))
-        mom (mapv (fn [t] (+ (blocks (quot t 24)) (* 0.2 (m/normal! g)))) (range months))
-        tnoise (vec (for [_ (range months)] (vec (repeatedly 21 #(m/normal! g)))))
-        crisis (into {} (for [c wcountries]
-                          [c (into {} (for [t (range 11 months 12)]
-                                        [t (< (m/next-double! g) (m/expit (+ -2.5 (* 1.2 (mom t)) (* 0.2 (m/normal! g)))))]))]))]
-    {:mom mom :crisis crisis :tnoise tnoise}))
-
-(defn- swing-spec [w extra?]
-  {:scales [{:name :year :per 12 :horizon 12 :discount 0.998}]
-   :levels [[:country wcountries] [:region ["a" "b"]] [:world ["W"]]]
-   :parent wparent :start 0 :end (dec months) :forget 0.995 :shrink 0.1
-   :target (fn [_ place t]
-             (let [cs (cond (= place "W") wcountries (> (count place) 1) [place] :else (filter #(= place (wparent %)) wcountries))
-                   ys (keep #(get-in w [:crisis % t]) cs)]
-               (when (and (seq ys) (< (+ t 12) months)) {:y (boolean (some true? ys)) :known-at (+ t 36)})))
-   :gauges (fn [_ _ t] (subvec ((:tnoise w) t) 0 20))
-   :gauge-width {:year 20}
-   ;; the planted momentum, and with extra? one more column that carries nothing
-   :world-gauges (fn [_ _ t] {:x (cond-> [((:mom w) t)] extra? (conj (get-in w [:tnoise t 20]))) :reads []})
-   :world-width {:year (if extra? 2 1)}
-   :state-from :reference :evidence-at :issue})
-
-(defn- swing-term
-  "The planted momentum entered once per origin (bnm.world-term, fix 3),
-  with the extra column in the term when extra?: the countries' offset."
-  [w extra?]
-  (let [term (wt/term-fn {:gauges (fn [t] (cond-> [((:mom w) t)] extra? (conj (get-in w [:tnoise t 20]))))
-                          :origins (vec (range 11 months 12))
-                          :outcome (fn [t] (when (< (+ t 12) months)
-                                             {:share (/ (count (filter #(get-in w [:crisis % t]) wcountries)) (double (count wcountries)))
-                                              :n (count wcountries) :known-at (+ t 36)}))})]
-    {:world-offset (fn [_ place t] (when (= 2 (count place)) {:x (:x (term t)) :reads []}))}))
-
-(defn- swing-measures
-  "Over origins from year 10, the countries' states: their mean distance
-  from the planted log odds, the correlation of their mean with it, and the
-  mean change one extra column that carries nothing makes, in the
-  all-inputs model's world group (:noise) and, with `term?`, in the world
-  term (:noise-term)."
-  [extra seeds & [term?]]
-  (let [ms (for [seed seeds
-                 :let [w (swing-world seed)
-                       with-term (fn [sp extra?] (cond-> sp term? (merge (swing-term w extra?))))
-                       a (lt/run (merge (with-term (swing-spec w false) false) extra))
-                       b (lt/run (merge (with-term (swing-spec w true) false) extra))
-                       c (when term? (lt/run (merge (with-term (swing-spec w false) true) extra)))
-                       ts (range (+ 11 120) months 12)
-                       st (fn [r t c] (get-in r [:book [:year c] t :s]))
-                       truth (fn [t] (+ -2.5 (* 1.2 ((:mom w) t))))
-                       mean-s (map (fn [t] (/ (reduce + (map #(st a t %) wcountries)) (count wcountries))) ts)
-                       tr (map truth ts)
-                       n (count ts) ma (/ (reduce + mean-s) n) mt (/ (reduce + tr) n)
-                       cov (reduce + (map #(* (- %1 ma) (- %2 mt)) mean-s tr))
-                       sd (fn [xs mu] (Math/sqrt (reduce + (map #(let [d (- % mu)] (* d d)) xs))))
-                       gap (fn [b] (let [ds (for [t ts c wcountries] (Math/abs (- (st a t c) (st b t c))))] (/ (reduce + ds) (count ds))))]]
-             (cond-> {:dist (/ (reduce + (for [t ts c wcountries] (Math/abs (- (st a t c) (truth t))))) (* n (count wcountries)))
-                      :corr (/ cov (* (sd mean-s ma) (sd tr mt)))
-                      :noise (gap b)}
-               c (assoc :noise-term (gap c))))]
-    (into {} (for [k (keys (first ms))] [k (/ (reduce + (map k ms)) (count ms))]))))
-
-(deftest fix-2-states-hold-under-many-inputs
-  ;; Chosen on this world and on the real food year node's states (no
-  ;; outcome read) before any rescoring run: the base model as the
-  ;; reference, with the world's term (fix 3) in its offset. Measured here
-  ;; over ten worlds: the all-inputs reference correlates 0.32 with the
-  ;; planted log odds, sits 1.08 from it and moves 0.15 for a column that
-  ;; carries nothing; its prior scaled per input (:shrink-per-input 0.5,
-  ;; the knee of 0.1 to 2) 0.35, 0.97, 0.06; the base with the term 0.94,
-  ;; 0.56 and exactly 0 (0.16 when the column enters the term itself). An
-  ;; equal pool of the models (0.17) and the all-inputs model shrunk toward
-  ;; the base by its own variance (0.24) track less; damping toward the
-  ;; parent was not tried: a parent's state is the chance of any onset
-  ;; among its children (0.94-0.999 at the world node for food), not a
-  ;; child's level.
-  (let [seeds (range 11 21)
-        wide (swing-measures {} seeds)
-        scaled (swing-measures {:shrink-per-input 0.5} seeds)
-        held (swing-measures {:state-from :base} seeds true)]
-    (testing "the all-inputs model at :shrink 0.1 swings (the failure)"
-      (is (> (:noise wide) 0.08) wide)
-      (is (< (:corr wide) 0.5) wide))
-    (testing "the base with the world's term holds: a column outside the term moves no state"
-      (is (= 0.0 (:noise held)) held)
-      (is (< (:dist held) (* 0.7 (:dist wide))) [held wide])
-      (is (< (:noise-term held) 0.25) held))
-    (testing "and tracks the planted signal"
-      (is (> (:corr held) 0.85) held))
-    (testing "the per-input prior alone halves the swing but tracks no better"
-      (is (< (:noise scaled) (* 0.5 (:noise wide))) [scaled wide])
-      (is (< (:corr scaled) 0.5) scaled))
-    (testing "C7: the states do not read the weights"
-      (doseq [extra [{:state-from :base :world-offset (fn [_ place t] (when (= 2 (count place)) {:x (Math/sin t) :reads []}))}
-                     {:state-from :reference :shrink-per-input 0.5}]]
-        (let [a (loop-run extra)
-              b (loop-run (merge tempered extra))]
-          (is (< (max-gap book-states a b) 1e-12))
-          (is (< (max-gap a b) 1e-12)))))))
-
-(deftest fix-2-the-shrinkage-is-by-the-node-s-width
-  (let [w (swing-world 11)
-        r (lt/run (merge (swing-spec w false) {:shrink-per-input 1.0 :end 11}))
-        all (get-in r [:models [:year :country] :models :all])
-        k (:k all)
-        n (dec k)
-        diag (fn [i] (nth (:c all) (+ (* i k) i)))]
-    (is (= 31 k) "20 gauges, 10 flows and the world column")
-    (testing "each non-core input's prior variance is 1/n (one period's discount on it)"
-      (is (every? #(< (Math/abs (- (* n (diag %) 0.998) 1.0)) 1e-9) (range 1 k)) (mapv diag (range 1 k))))))
 
 (defn- level-world
   "Six countries at a constant onset rate of 0.15 over 50 years, a year node
@@ -1357,15 +1049,16 @@
   ;; the standardizer's gate counted rows: a node of twenty places passed
   ;; ten on its first informed origin, so its flows were scaled by one
   ;; moment's spread across places (with 165 countries, a quarter of food's
-  ;; flows at the cap of 5 there). With :flow-std-min-origins 10 the flows
-  ;; read 0 until ten origins have been observed
+  ;; flows at the cap of 5 there). :flow-std-min-origins, which gates them
+  ;; by origins, is back for t193 at the registered 10 (docs/CALIBRATION.md,
+  ;; step 3)
   (testing "the row gate (the default): live from the second informed origin"
     (is (= 167 (first (live-origins (many-place-world {}))))))
   (testing ":flow-std-min-origins 10: live from the eleventh"
     (let [live (live-origins (many-place-world {:flow-std-min-origins 10}))]
       (is (= (+ 155 (* 12 10)) (first live)) live)
       (is (= (vec (range 275 360 12)) live) "and every origin after")))
-  (testing "it changes nothing before the gate opens in the forecasts' inputs, and the default is the row gate"
+  (testing "without it, the row gate exactly"
     (is (= (:forecasts (many-place-world {})) (:forecasts (many-place-world {:flow-std-min-origins nil})))))
   (testing "a value that is not a positive integer is refused"
     (is (thrown? clojure.lang.ExceptionInfo (many-place-world {:flow-std-min-origins 0})))
@@ -1464,7 +1157,7 @@
   (let [mdl (lt/model r :year :country :relations)
         k (:k mdl)
         i (dec k)]
-    (aget ^doubles (:c mdl) (+ (* i k) i))))
+    (nth (:c mdl) (+ (* i k) i))))
 
 (defn- weight-path
   "The mean absolute change, origin to origin, of the relations model's
@@ -1789,7 +1482,7 @@
   (let [mdl (lt/model r :year :country :exposure)
         k (:k mdl)
         i (dec k)]
-    (aget ^doubles (:c mdl) (+ (* i k) i))))
+    (nth (:c mdl) (+ (* i k) i))))
 
 (defn- corr [xs ys]
   (let [n (count xs) mx (/ (reduce + xs) n) my (/ (reduce + ys) n)]
@@ -1938,125 +1631,6 @@
     (is (not= (z own "P0") (z par "P0")))
     (is (every? number? (z par "P29")))))
 
-;; --- recursive step 4 (bnm-56c.35): the frailty from a fresh quarter scale ---
-
-(def ^:private fresh-onsets
-  "The planted episodes' first months: four of eight quarters each."
-  [99 219 339 459])
-
-(defn- fresh-world
-  "`n` places with events by month and no signal of their own: each
-  month's chance moved by +2 log odds through eight quarters from each of
-  `fresh-onsets`, around expit(-5) a month. A year node (window t..t+12,
-  rows known at t+24, after the window has closed and a year more) and,
-  under `quarter-now?`, a frailty-only quarter scale (window t..t+3, rows
-  known at t+6) before it. The year reads one relation, noise the same at
-  every place. 50 years; `perturb` (a month) redraws every event after it
-  from another seed; `extra` merged in."
-  [n quarter-now? extra & [{:keys [perturb]}]]
-  (let [months 600
-        shock (fn [m] (if (some #(and (<= % m) (< m (+ % 24))) fresh-onsets) 2.0 0.0))
-        draw (fn [seed] (let [g (m/rng seed)]
-                          (into {} (for [c (range n) mo (range (+ months 24))]
-                                     [[c mo] (< (m/next-double! g) (m/expit (+ -5.0 (shock mo))))]))))
-        a (draw 41)
-        ev (if perturb (let [b (draw 43)] (fn [k] (if (> (second k) perturb) (b k) (a k)))) a)
-        places (mapv #(str "P" %) (range n))
-        ix (zipmap places (range))
-        gauge (let [g (m/rng 47)] (vec (repeatedly 60 #(m/normal! g))))
-        any? (fn [place lo hi] (boolean (some #(ev [(ix place) %]) (range (inc lo) (inc hi)))))]
-    (lt/run (merge {:scales (vec (concat (when quarter-now? [{:name :quarter-now :per 3 :horizon 3 :discount 0.995 :frailty-only true}])
-                                         [{:name :year :per 12 :horizon 12 :discount 0.998}]))
-                    :levels [[:country places]]
-                    :parent {} :start 0 :end (dec months) :forget 0.995
-                    :target (fn [scale place t]
-                              (if (= :year scale)
-                                {:y (any? place t (+ t 12)) :known-at (+ t 24)}
-                                {:y (any? place t (+ t 3)) :known-at (+ t 6)}))
-                    :gauges (fn [_ _ _] [])
-                    :gauge-width {:year 0}
-                    :relations (fn [_ _ t] {:x [(gauge (quot (inc t) 12))] :reads []})
-                    :relation-width {:year 1}
-                    :flow-std-from :resolved}
-                   extra))))
-
-(def ^:private fresh-grid {:rhos [0.0 0.6 0.9] :sds [0.0 0.5 1.0]})
-(def ^:private finer (merge fresh-grid {:prior :finer :source :quarter-now}))
-
-(defn- year-z
-  "The shock the year node issued at origin t with, at P0."
-  [r t]
-  (:z (get-in r [:book [:year "P0"] t])))
-
-(deftest bnm-56c-35-the-year-takes-the-fresh-quarter-s-shock
-  ;; the last episode starts at 459; the first year origin six months on
-  ;; is 467. The year's own rows from it are known at 491, the quarter's
-  ;; at 464 and 467
-  (let [own (fresh-world 120 true {:frailty fresh-grid})
-        fresh (fresh-world 120 true {:frailty finer})
-        fl (get-in fresh [:frailty [:year :country]])]
-    (testing "with the quarter's prior the year issues the shock six months in; with its own it cannot"
-      (is (> (year-z fresh 467) 1.0) (year-z fresh 467))
-      (is (< (year-z own 467) 0.3) (year-z own 467)))
-    (testing "the cross coefficient chosen at 467 (after origin 443 resolved) is above 0, and recorded"
-      (is (pos? (:cross (get fl 443))) (get fl 443)))
-    (testing "the frailty-only scale issues nothing: no forecast, book or weights, only its filtered state"
-      (is (not-any? #(= :quarter-now (:scale %)) (:forecasts fresh)))
-      (is (not-any? #(= :quarter-now (first %)) (keys (:book fresh))))
-      (is (not (contains? (:weights fresh) [:quarter-now :country])))
-      (is (seq (get-in fresh [:frailty [:quarter-now :country]]))))))
-
-(deftest bnm-56c-35-a-frailty-only-scale-changes-nothing-else
-  ;; the scale and a cross grid of 0 leave every year forecast and entry
-  ;; as they were
-  (let [without (fresh-world 20 false {:frailty fresh-grid})
-        with (fresh-world 20 true {:frailty fresh-grid})
-        zero (fresh-world 20 true {:frailty (assoc finer :cross [0.0])})]
-    (is (= (:forecasts without) (:forecasts with)))
-    (is (= (:book without) (:book with)))
-    (is (= (:forecasts without) (:forecasts zero)))
-    (is (= (:book without) (:book zero)))))
-
-(deftest bnm-56c-35-a-grid-of-sd-0-changes-nothing
-  (let [off (fresh-world 20 false {})
-        zero (fresh-world 20 true {:frailty (assoc finer :sds [0.0])})]
-    (is (= (mapv :p (:forecasts off)) (mapv :p (:forecasts zero))))))
-
-(deftest bnm-56c-35-no-lookahead
-  ;; every event after month 470 redrawn: nothing issued at or before 470
-  ;; changes, at either scale's filter
-  (let [cut 470
-        a (fresh-world 20 true {:frailty finer})
-        b (fresh-world 20 true {:frailty finer} {:perturb cut})
-        ;; the forecasts issued, not the outcomes (those after the cut are redrawn)
-        upto (fn [r] (map (juxt :scale :place :origin :p) (filter #(<= (:origin %) cut) (:forecasts r))))]
-    (is (= (upto a) (upto b)))
-    (is (not= (map :p (:forecasts a)) (map :p (:forecasts b))) "the redraw is seen after the cut")
-    (is (= (into {} (for [[k byo] (:book a)] [k (subseq byo <= cut)]))
-           (into {} (for [[k byo] (:book b)] [k (subseq byo <= cut)]))))))
-
-(deftest bnm-56c-35-the-source-runs-forward-at-its-own-pace
-  ;; the source's state, filtered at 29, runs to 35 at its own three
-  ;; months a period (two periods at rho 0.5), not the year's twelve; the
-  ;; year's shift is kappa times it less half its stationary variance
-  ;; max(sd^2, kappa^2 sd_src^2), its variance kappa^2 v_src plus the rest
-  (let [fr {:cands [{:rho 0.0 :sd 1.5 :cross 1.0 :m 0.0 :v 2.25 :t nil :score 0.0 :price 2.0}]}
-        src {:cands [{:rho 0.5 :sd 1.0 :m 2.0 :v 0.1 :t 29 :score 0.0 :price 2.0}]}
-        {:keys [m v cross]} (lt/frailty-prior {:prior :finer} fr nil 35 12 {:src src :src-per 3})
-        vs (+ (* 0.0625 0.1) (* 1.0 (- 1.0 0.0625)))]
-    (is (< (Math/abs (- m (- 0.5 1.125))) 1e-12) m)
-    (is (< (Math/abs (- v (+ vs 1.25))) 1e-12) v)
-    (is (= 1.0 cross))))
-
-(deftest bnm-56c-35-bad-options-are-refused
-  (doseq [bad [{:prior :finer} {:prior :finer :source :nope} {:prior :finer :source :year}
-               {:source :quarter-now} {:prior :finer :source :quarter-now :cross [-0.5]}
-               {:prior :finer :source :quarter-now :cross []} {:prior :finer :source :quarter-now :cross :x}
-               {:prior :finer :source :quarter-now :level-sds [0.0 0.1]}]]
-    (is (thrown? clojure.lang.ExceptionInfo (fresh-world 3 true {:end 30 :frailty bad})) (pr-str bad)))
-  (testing "a frailty-only scale needs the frailty"
-    (is (thrown? clojure.lang.ExceptionInfo (fresh-world 3 true {:end 30})))))
-
 (deftest bnm-9fg-a-constant-input-is-not-put-on-the-cap
   ;; one-pass sqrt(ss/n - m^2) leaves a constant input's spread at rounding
   ;; noise (1.5e-8 for 0.2 over 153 rows), above the 1e-9 guard, so the next
@@ -2089,8 +1663,8 @@
   (let [w (world 5)
         late (fn [sp] (assoc sp :target (let [t0 (:target sp)] (fn [scale place origin] (when (>= origin 240) (t0 scale place origin))))))
         sp (late (assoc (spec w) :end 239))
-        diag (fn [r] (let [^doubles c (:c (lt/model r :month :country :all)) k (long (Math/round (Math/sqrt (alength c))))]
-                       (mapv #(aget c (+ (* % k) %)) (range k))))
+        diag (fn [r] (let [c (:c (lt/model r :month :country :all)) k (long (Math/round (Math/sqrt (count c))))]
+                       (mapv #(nth c (+ (* % k) %)) (range k))))
         before (diag (lt/run sp))
         fixed (diag (lt/run (assoc sp :discount-from :data)))]
     (is (> (second before) 10.0) (str "0.99^-240: " before))
@@ -2232,8 +1806,8 @@
   (let [w (world 5)
         late (fn [sp] (assoc sp :target (let [t0 (:target sp)] (fn [scale place origin] (when (>= origin 240) (t0 scale place origin))))))
         sp (late (assoc (spec w) :end 239 :discount-from :data :gauge-names {:month [:g] :year [:g]}))
-        diag (fn [mdl] (let [^doubles c (:c mdl) k (long (Math/round (Math/sqrt (alength c))))]
-                         (mapv #(aget c (+ (* % k) %)) (range k))))
+        diag (fn [mdl] (let [c (:c mdl) k (long (Math/round (Math/sqrt (count c))))]
+                         (mapv #(nth c (+ (* % k) %)) (range k))))
         r (lt/run (assoc sp :named-prior {:month {:g [0.5 0.0625]}}))]
     (doseq [g [:all :gauges]]
       (let [mdl (lt/model r :month :country g)]
@@ -2522,400 +2096,10 @@
         (is (not= (:z (val (last (get-in on [:book [:year "P0"]])))) (:z (val (last (get-in on [:book [:year "P149"]]))))))))
     (testing "parent"
       (is (finite? (exposure-world 30 0.5 1.0 (rate (assoc-in with-exposure [:frailty :prior] :parent))))))
-    (testing "finer: the year takes the quarter's shock"
-      (let [r (fresh-world 30 true {:frailty (assoc finer :centre :rate)})]
-        (is (finite? r))
-        (is (some #(pos? (:cross (val %) 0.0)) (get-in r [:frailty [:year :country]])))))
     (testing "gauges: beta learned, the issued shock the gauge's shift plus the place's centring"
       (let [r (pool-world {:n 30} (rate pooled))]
         (is (finite? r))
         (is (< (beta-v r) 0.0625))))))
-
-;; --- bnm-56c.40, recursive step 5b: the regime state sets the level ---
-
-(def ^:private chain1
-  "A one-gauge chain with the financial family's transitions."
-  {:p-cc 0.85 :p-ss 0.6 :signs [1.0] :r 0.5})
-
-(defn- regime-world
-  "`n` places, year origins from month 11, each year window known 24 months
-  after its origin. A calm/stress chain S_y (chain1's transitions; with
-  `regime?` false, calm always) moves every place's log odds by d S_y, and a
-  transient (sd 0.3) moves them too. A world gauge read at the origin is a
-  noisy emission of S_y (chain1's: the regimes two within-regime sds apart;
-  without a regime, pure noise of sd 1). A place input ranks the places
-  (1.2 per sd). With `cut` (a year) the gauge and the outcomes from it on
-  are redrawn from `seed2`. `extra` merged into the spec; under `:regime-on`
-  the regime layer reads the gauge through bnm.regime-filter."
-  [{:keys [n seed seed2 d regime? cut yrs regime-on gauges? models sharp? rclim clim?]
-    :or {n 120 seed 5 d 2.0 regime? true yrs 60 gauges? true models #{:base :world :place}}} extra]
-  (let [draw (fn [sd]
-               (let [rg (m/rng sd)
-                     {:keys [pbar sw delta]} (rf/emission chain1)
-                     s (vec (reductions (fn [s _] (if-not regime? 0
-                                                    (let [u (m/next-double! rg)]
-                                                      (if (= 1 s) (if (< u 0.6) 1 0) (if (< u 0.15) 1 0)))))
-                                        0 (range (dec yrs))))
-                     g (mapv (fn [s] (cond
-                                       ;; step 5c: a sharp precursor, read as a sure regime
-                                       sharp? (+ (if (= 1 s) 3.0 -1.0) (* 0.1 (m/normal! rg)))
-                                       regime? (+ (if (= 1 s) (* (- 1.0 pbar) delta) (- (* pbar delta))) (* sw (m/normal! rg)))
-                                       :else (m/normal! rg)))
-                             s)
-                     e (vec (repeatedly yrs #(* 0.3 (m/normal! rg))))
-                     u (vec (repeatedly (* n yrs) #(m/next-double! rg)))]
-                 {:s s :g g :e e :u u}))
-        a (draw seed)
-        b (when cut (draw seed2))
-        pick (fn [k y] (if (and cut (>= y cut)) ((b k) y) ((a k) y)))
-        places (mapv #(str "P" %) (range n))
-        r (zipmap places (repeatedly n (let [rg (m/rng (+ 1000 seed))] #(m/normal! rg))))
-        ix (zipmap places (range))
-        yr (fn [t] (quot (inc t) 12))
-        y-of (fn [c y] (< (if (and cut (>= y cut)) ((:u b) (+ (* n y) (ix c))) ((:u a) (+ (* n y) (ix c))))
-                          (m/expit (+ -1.8 (* d (pick :s y)) (pick :e y) (* 1.2 (r c))))))
-        origins (range 11 (- (* 12 yrs) 12) 12)
-        reader (rf/reader chain1 origins (fn [t] [(pick :g (yr t))]) 1.0)
-        pi-at (rf/pi-reader chain1 origins (fn [t] [(pick :g (yr t))]))]
-    (assoc (lt/run (merge {:scales [{:name :year :per 12 :horizon 12 :discount 0.998}]
-                    :levels [[:country places]]
-                    :parent {} :start 0 :end (- (* 12 yrs) 13) :forget 0.995
-                    :target (fn [_ place t] {:y (y-of place (yr t)) :known-at (+ t 24)})
-                    :gauges (fn [_ place t] [(pick :g (yr t)) (r place)])
-                    :gauge-width {:year 2}
-                    :gauge-groups {:year {:world [0] :place [1]}}
-                    :gauge-names {:year [:g :r]}
-                    :named-prior {:year {:g [0.5 0.0625]}}
-                    :only models
-                    :shrink 0.1
-                    :flow-std-from :resolved :discount-from :data :clim-learn :current
-                    :evidence-at :issue-joint
-                    :frailty (cond-> {:rhos [0.0 0.5] :sds [0.0 0.25 0.5 1.0]}
-                               gauges? (assoc :gauges {:year [:g]} :gauges-from :place))}
-                   (when regime-on {:regime {:year {:at reader :prior [1.0 0.25]}}})
-                   ;; step 5c: the node's climatology (an :offset with nothing to say)
-                   (when (or clim? rclim) {:offset (fn [_ _ _] nil)})
-                   (when rclim {:regime-clim {:year (cond-> {:at pi-at}
-                                                      gauges? (assoc :gauge-mean (fn [t] (when-let [p (pi-at t)] [(rf/emission-mean chain1 1.0 p)]))))}})
-                   extra))
-           :pi-at pi-at)))
-
-(defn- regime-late-log [r] (log-score (filter #(>= (:origin %) 239) (:forecasts r))))
-
-(defn- by-regime
-  "Mean issued p and realized rate at the origins from year 20 whose window
-  is (1) or is not (0) in stress, in the world of `w`."
-  [r w stress?]
-  (let [rg (m/rng (:seed w 5))
-        ;; the chain as regime-world draws it, first
-        s (vec (reductions (fn [s _] (let [u (m/next-double! rg)] (if (= 1 s) (if (< u 0.6) 1 0) (if (< u 0.15) 1 0))))
-                           0 (range (dec (:yrs w 60)))))
-        fs (filter #(and (>= (:origin %) 239) (= (if stress? 1 0) (s (quot (inc (:origin %)) 12))) (some? (:y %))) (:forecasts r))]
-    [(/ (reduce + (map :p fs)) (count fs)) (/ (count (filter :y fs)) (double (count fs)))]))
-
-(def ^:private regime-stack
-  "5a's stack (frailty with the gauge mean) without and with the regime
-  layer, in the default regime world; shared by the deftest and the gap."
-  (delay [(regime-world {} {}) (regime-world {:regime-on true} {})]))
-
-(deftest bnm-56c-40-the-regime-raises-the-level-within-the-lag
-  (let [w {}
-        frail (regime-world (assoc w :gauges? false :models #{:base :place}) {})
-        frail-r (regime-world (assoc w :gauges? false :models #{:base :place} :regime-on true) {})
-        [stack stack-r] @regime-stack
-        [lf lfr ls lsr] (map regime-late-log [frail frail-r stack stack-r])]
-    (testing "with no gauge anywhere (banking's node): the frailty alone cannot move within the lag, the regime layer does"
-      (is (> lfr (+ lf 0.01)) [lfr lf])
-      (let [[p0 rate] (by-regime frail w true) [p1 _] (by-regime frail-r w true)
-            [c0 crate] (by-regime frail w false) [c1 _] (by-regime frail-r w false)]
-        (is (> p1 (+ p0 0.05)) [:stress p1 p0 rate])
-        (is (< c1 c0) [:calm c1 c0 crate])))
-    ;; an additional check, not the acceptance rule: the assertion as first
-    ;; written ("does better still") is the known gap below
-    (testing "on top of the gauge mean (5a's stack) it costs nothing"
-      (is (>= lsr (- ls 0.002)) [lsr ls]))
-    (testing "delta is chosen and learned where no gauge reads the level"
-      (let [fr (val (last (get-in frail-r [:frailty [:year :country]])))]
-        (is (:regime fr) fr)
-        (is (> (last (:beta fr)) 0.5) fr)))))
-
-(kg/defgap bnm-56c-40-on-top-of-the-gauge-mean-known-gap-bnm-56c-40
-  "bnm-56c.40: on top of 5a's gauge mean the regime layer was to do better
-  still. It does not: where the gauge is the regime's only emission, the
-  linear gauge mean already carries the level; the regime candidates earned
-  1.24 nats over 40 origins, under the 2-nat price, and the layer stayed off
-  (late log -0.5002 both). docs/CALIBRATION.md 'Regime layer'. Open."
-  (let [[stack stack-r] @regime-stack
-        [ls lsr] (map regime-late-log [stack stack-r])]
-    (testing "on top of the gauge mean (5a's stack) it does better still"
-      (is (> lsr (+ ls 0.01)) [lsr ls]))))
-
-(deftest bnm-56c-40-no-regime-the-layer-stays-off
-  (let [w {:regime? false :n 60}
-        off (regime-world w {})
-        on (regime-world (assoc w :regime-on true) {})]
-    (is (every? #(false? (:regime (val %))) (get-in on [:frailty [:year :country]])))
-    (is (= (count (:forecasts off)) (count (:forecasts on))))
-    (is (every? true? (map (fn [a b] (< (Math/abs (- (:p a) (:p b))) 1e-12)) (:forecasts off) (:forecasts on))))))
-
-(deftest bnm-56c-40-no-lookahead
-  ;; the gauge and the outcomes from year 30 redrawn: every forecast and
-  ;; book entry issued before then is unchanged
-  (let [w {:n 40 :regime-on true}
-        a (regime-world (assoc w :cut 30 :seed2 91) {})
-        b (regime-world (assoc w :cut 30 :seed2 92) {})
-        before (fn [r] (filter #(< (:origin %) 359) (:forecasts r)))]
-    (is (seq (:book a)) "a run's book is its result's :book (lt/book reads a state)")
-    (is (= (before a) (before b)))
-    (is (= (into {} (for [[k byo] (:book a)] [k (into {} (filter #(< (key %) 359) byo))]))
-           (into {} (for [[k byo] (:book b)] [k (into {} (filter #(< (key %) 359) byo))]))))
-    (is (not= (:forecasts a) (:forecasts b)))))
-
-(deftest bnm-56c-40-off-is-unchanged-and-bad-values-refused
-  (let [w {:n 30 :yrs 20}]
-    (testing "no :regime: the spec as before (the golden test pins the rest)"
-      (is (= (:forecasts (regime-world w {})) (:forecasts (regime-world w {:regime nil})))))
-    (doseq [[extra why] [[{:frailty nil} "needs the frailty"]
-                         [{:frailty {:rhos [0.0] :sds [0.0 0.5] :prior :parent}} "prior :own only"]
-                         [{:frailty {:rhos [0.0] :sds [0.0]}} "an sd above 0"]
-                         [{:frailty {:rhos [0.0] :sds [0.0 0.5] :level-sds [0.0 0.1]}} "no level"]
-                         [{:frailty {:rhos [0.0] :sds [0.0 0.5] :regime-penalty -1}} "a price of at least 0"]]]
-      (is (thrown? clojure.lang.ExceptionInfo (regime-world (assoc w :regime-on true :gauges? false) extra)) why))
-    (is (thrown? clojure.lang.ExceptionInfo
-                 (regime-world (assoc w :gauges? false) {:regime {:year {:at (fn [_] nil) :prior [1.0]}}})))))
-;; --- bnm-56c.40, recursive step 5c: the regime climatology ---
-
-(deftest bnm-56c-40-rclim-the-level
-  ;; logit(pi r_s + (1 - pi) r_c), each regime's rate under a beta prior of
-  ;; strength a centred on the overall rate rbar
-  (let [rbar 0.2 a 10.0]
-    (testing "no regime-classed rows: the overall climatology, whatever pi"
-      (doseq [pi [0.0 0.3 1.0]]
-        (is (< (Math/abs (- (lt/regime-level {} rbar a pi) (m/logit rbar))) 1e-12))))
-    (let [cnt {:s1 30.0 :s 60.0 :c1 9.0 :c 90.0}
-          rs (/ (+ 30.0 (* a rbar)) (+ 60.0 a))
-          rc (/ (+ 9.0 (* a rbar)) (+ 90.0 a))]
-      (testing "the mixture is taken in probability"
-        (is (< (Math/abs (- (lt/regime-level cnt rbar a 1.0) (m/logit rs))) 1e-12))
-        (is (< (Math/abs (- (lt/regime-level cnt rbar a 0.0) (m/logit rc))) 1e-12))
-        (is (< (Math/abs (- (lt/regime-level cnt rbar a 0.4) (m/logit (+ (* 0.4 rs) (* 0.6 rc))))) 1e-12))))))
-
-(defn- late-by-regime
-  "Mean issued p and realized rate at late origins in stress (or calm), in
-  the world `w` (the chain as regime-world draws it)."
-  [r w stress?]
-  (by-regime r w stress?))
-
-(def ^:private rclim-sharp
-  "Step 5c's sharp-precursor world at banking's node (no frailty gauge):
-  [world, the climatology alone, the regime climatology]."
-  (delay (let [w {:sharp? true :gauges? false :models #{:base :place}}]
-           [w (regime-world (assoc w :clim? true) {}) (regime-world (assoc w :rclim true) {})])))
-
-(deftest bnm-56c-40-rclim-reaches-the-regime-rate-within-the-lag
-  ;; the level reaches each regime's rate at the origin; the frailty alone
-  ;; does not. The stress half is the known gap below
-  (let [[w off on] @rclim-sharp]
-    (let [[p1 rate] (late-by-regime on w false)]
-      (is (< (Math/abs (- p1 rate)) 0.05) [:on :calm p1 rate]))
-    (let [[p0 rate] (late-by-regime off w true)]
-      (is (> (Math/abs (- p0 rate)) 0.05) [:off :stress p0 rate]))))
-
-(kg/defgap bnm-56c-40-rclim-reaches-the-stress-rate-known-gap-bnm-56c-40
-  "bnm-56c.40 step 5c: in the sharp-precursor world the regime climatology
-  was to take stress origins to the stress rate (within 0.05 of 0.524). It
-  issues 0.42: the offset reaches 0.50, but the climatology is a marginal
-  rate and the models add their ranking on the conditional scale with one
-  intercept (-0.19), learned mostly from calm rows; the stress gap on the
-  conditional scale is 2.0 against 1.39 on the marginal. The frailty's odds
-  deflation takes another 0.15 log odds. docs/CALIBRATION.md 'Regime
-  climatology'. Open."
-  (let [[w _ on] @rclim-sharp
-        [p1 rate] (late-by-regime on w true)]
-    (is (< (Math/abs (- p1 rate)) 0.05) [:on :stress p1 rate])))
-
-(def ^:private rclim-noisy
-  "5b's noisy-gauge world on 5a's stack: [the stack, the regime climatology]."
-  (delay [(regime-world {:clim? true} {}) (regime-world {:rclim true} {})]))
-
-(deftest bnm-56c-40-rclim-on-the-gauge-mean
-  ;; the gauge mean reads the gauge's departure from its regime mean; the
-  ;; late log score against the stack is the known gap below
-  (let [[stack on] @rclim-noisy]
-    (testing "the gauge mean read at each origin is the gauge less E[g | pi]"
-      (let [bs (:book stack) bo (:book on)]
-        (doseq [t [119 239 359 479] :let [g (first (get-in bs [[:year "P0"] t :zg]))
-                                          gc (first (get-in bo [[:year "P0"] t :zg]))
-                                          pi ((:pi-at on) t)]]
-          (is (and g gc pi) t)
-          (is (< (Math/abs (- gc (- g (rf/emission-mean chain1 1.0 pi)))) 1e-12) [t g gc pi]))))))
-
-(kg/defgap bnm-56c-40-rclim-on-the-gauge-mean-known-gap-bnm-56c-40
-  "bnm-56c.40 step 5c: on 5a's stack in the noisy-gauge world the regime
-  climatology was to score no worse than the stack. Late log -0.4958
-  against -0.4939: the centred gauge mean carries only within-regime noise
-  here, and the uncentred one (-0.4919) was making up part of the stress
-  level the marginal climatology misses (the known gap above).
-  docs/CALIBRATION.md 'Regime climatology'. Open."
-  (let [[stack on] @rclim-noisy
-        [ls lr] (map regime-late-log [stack on])]
-    (is (>= lr ls) [lr ls])))
-
-(deftest bnm-56c-40-rclim-no-regime-is-the-climatology
-  ;; tolerance fixed in the design: mean |dp| under 0.005, late log within 0.002
-  (let [w {:regime? false :n 60}
-        off (regime-world (assoc w :clim? true) {})
-        on (regime-world (assoc w :rclim true) {})
-        late (fn [r] (filter #(>= (:origin %) 239) (:forecasts r)))
-        dps (map (fn [a b] (Math/abs (- (:p a) (:p b)))) (late off) (late on))]
-    (is (= (count (:forecasts off)) (count (:forecasts on))))
-    (is (< (/ (reduce + dps) (count dps)) 0.005) (/ (reduce + dps) (count dps)))
-    (is (< (Math/abs (- (regime-late-log on) (regime-late-log off))) 0.002) [(regime-late-log on) (regime-late-log off)])))
-
-(deftest bnm-56c-40-rclim-no-lookahead
-  (let [w {:n 40 :rclim true}
-        a (regime-world (assoc w :cut 30 :seed2 91) {})
-        b (regime-world (assoc w :cut 30 :seed2 92) {})
-        before (fn [r] (filter #(< (:origin %) 359) (:forecasts r)))]
-    (is (seq (:book a)) "a run's book is its result's :book (lt/book reads a state)")
-    (is (= (before a) (before b)))
-    (is (= (into {} (for [[k byo] (:book a)] [k (into {} (filter #(< (key %) 359) byo))]))
-           (into {} (for [[k byo] (:book b)] [k (into {} (filter #(< (key %) 359) byo))]))))
-    (is (not= (:forecasts a) (:forecasts b)))))
-
-(deftest bnm-56c-40-rclim-off-is-unchanged-and-bad-values-refused
-  (let [w {:n 30 :yrs 20 :clim? true}
-        at (fn [_] 0.5)]
-    (is (= (:forecasts (regime-world w {})) (:forecasts (regime-world w {:regime-clim nil}))))
-    (doseq [[extra why] [[{:clim-learn nil :regime-clim {:year {:at at}}} "needs :clim-learn :current"]
-                         [{:offset nil :regime-clim {:year {:at at}}} "needs a climatology to replace (an :offset)"]
-                         [{:regime-clim {:year {:at 3}}} "a reader"]
-                         [{:regime-clim {:year {:at at :gauge-mean 3}}} "a gauge-mean reader"]]]
-      (is (thrown? clojure.lang.ExceptionInfo (regime-world w extra)) why))
-    (is (thrown? clojure.lang.ExceptionInfo (regime-world (assoc w :regime-on true :rclim true) {})) "not with 5b's delta")))
-
-;; --- recursive step 4b (bnm-56c.38): an issuing next-quarter scale ---
-
-(def ^:private nq-episodes
-  "Origins (March ends, never a year origin) whose next quarter holds a
-  planted common shock, announced by the world gauge read at the origin."
-  [242 302 362 422 482 542])
-
-(defn- nq-world
-  "`n` places with events by month and no signal of their own. The world
-  gauge read at quarter end t is noise (sd 0.4), or +2.5 at each of
-  `nq-episodes`; the months of the quarter after t move by 1.2 times it.
-  Scales: :quarter-next (window t..t+3, known at t+6; a leaf, `nq?`),
-  :quarter-lead (t+3..t+12, known at t+15) and :year (t..t+12, known at
-  t+24), every one reading the gauge. 50 years; `perturb` redraws every
-  event after it; `extra` merged in."
-  [n nq? extra & [{:keys [perturb leaf] :or {leaf true}}]]
-  (let [months 600
-        noise (let [g (m/rng 53)] (vec (repeatedly (+ months 24) #(* 0.4 (m/normal! g)))))
-        ep (set nq-episodes)
-        ;; the gauge read at quarter end t (and carried to the next)
-        gauge (fn [t] (let [q (- t (mod (- t 2) 3))] (cond (ep q) 2.5 (neg? q) 0.0 :else (noise q))))
-        ;; month mo lies in the quarter after origin q = the last quarter end before mo
-        shock (fn [mo] (let [q (- (dec mo) (mod (- (dec mo) 2) 3))] (* 1.2 (gauge q))))
-        draw (fn [seed] (let [g (m/rng seed)]
-                          (into {} (for [c (range n) mo (range (+ months 24))]
-                                     [[c mo] (< (m/next-double! g) (m/expit (+ -5.0 (shock mo))))]))))
-        a (draw 61)
-        ev (if perturb (let [b (draw 67)] (fn [k] (if (> (second k) perturb) (b k) (a k)))) a)
-        places (mapv #(str "P" %) (range n))
-        ix (zipmap places (range))
-        any? (fn [place lo hi] (boolean (some #(ev [(ix place) %]) (range (inc lo) (inc hi)))))]
-    (lt/run (merge {:scales (vec (concat (when nq? [(cond-> {:name :quarter-next :per 3 :offset 0 :horizon 3 :discount 0.995} leaf (assoc :leaf true))])
-                                         [{:name :quarter-lead :per 3 :offset 3 :horizon 9 :discount 0.995}
-                                          {:name :year :per 12 :horizon 12 :discount 0.998}]))
-                    :levels [[:country places]]
-                    :parent {} :start 0 :end (dec months) :forget 0.995
-                    :target (fn [scale place t]
-                              (case scale
-                                :quarter-next {:y (any? place t (+ t 3)) :known-at (+ t 6)}
-                                :quarter-lead {:y (any? place (+ t 3) (+ t 12)) :known-at (+ t 15)}
-                                :year {:y (any? place t (+ t 12)) :known-at (+ t 24)}))
-                    :gauges (fn [_ _ t] [(gauge t)])
-                    :gauge-width {:quarter-next 1 :quarter-lead 1 :year 1}
-                    :gauge-names {:quarter-next [:g] :quarter-lead [:g] :year [:g]}
-                    :named-prior {:quarter-next {:g [1.0 0.0625]}}
-                    :flow-std-from :resolved}
-                   extra))))
-
-(def ^:private nq-frailty {:rhos [0.0 0.5] :sds [0.25 0.5] :gauges {:quarter-next [:g]}})
-
-(defn- mean-p [r scale t]
-  (let [ps (keep #(when (and (= scale (:scale %)) (= t (:origin %))) (:p %)) (:forecasts r))]
-    (/ (reduce + ps) (count ps))))
-
-(defn- realized [r scale t]
-  (let [ys (keep #(when (and (= scale (:scale %)) (= t (:origin %))) (:y %)) (:forecasts r))]
-    (/ (count (filter true? ys)) (double (count ys)))))
-
-(deftest bnm-56c-38-the-next-quarter-issues-the-announced-shock
-  ;; at each episode origin the next quarter's rate is 1 - (1 - expit(-2))^3,
-  ;; about 0.32 (0.21-0.35 realized), against about 0.02 otherwise. The next-quarter scale reads the gauge at t and
-  ;; issues for (t, t+3]; the quarter-lead and the year issued at t-3 (the
-  ;; year at the December before) hold that quarter in their windows but read
-  ;; the gauge before it moved
-  (let [r (nq-world 100 true {:frailty nq-frailty})]
-    (doseq [t nq-episodes
-            :let [nq (mean-p r :quarter-next t)
-                  ;; their implied hazard for the quarter (t, t+3] under a constant hazard
-                  ql (- 1.0 (Math/pow (- 1.0 (mean-p r :quarter-lead (- t 3))) (/ 1.0 3.0)))
-                  yr (- 1.0 (Math/pow (- 1.0 (mean-p r :year (- t 3))) (/ 1.0 4.0)))]]
-      (is (> (realized r :quarter-next t) 0.15) [t (realized r :quarter-next t)])
-      ;; at least the alert threshold at 4:1
-      (is (>= nq 0.2) [t nq])
-      (is (< ql 0.08) [t ql])
-      (is (< yr 0.08) [t yr]))
-    (testing "calm quarters stay low"
-      (let [calm (remove (set nq-episodes) (filter #(<= 242 % 590) (range 2 600 3)))]
-        (is (< (/ (reduce + (map #(mean-p r :quarter-next %) calm)) (count calm)) 0.06))))
-    (testing "the leaf issues: forecasts, book, weights and its filtered shock with beta"
-      (is (some #(= :quarter-next (:scale %)) (:forecasts r)))
-      (is (seq (get-in r [:book [:quarter-next "P0"]])))
-      (is (contains? (:weights r) [:quarter-next :country]))
-      (is (some :beta (vals (get-in r [:frailty [:quarter-next :country]])))))))
-
-(deftest bnm-56c-38-the-leaf-changes-nothing-else
-  ;; nothing reads the leaf: every other scale's forecasts, book, weights
-  ;; and frailty are as without it
-  (let [without (nq-world 20 false {:frailty nq-frailty})
-        with (nq-world 20 true {:frailty nq-frailty})
-        other (fn [r] (remove #(= :quarter-next (:scale %)) (:forecasts r)))
-        drop-nq (fn [m] (into {} (remove #(= :quarter-next (first (key %))) m)))]
-    (is (= (:forecasts without) (other with)))
-    (is (= (:book without) (drop-nq (:book with))))
-    (is (= (:weights without) (drop-nq (:weights with))))
-    (is (= (:frailty without) (drop-nq (:frailty with))))
-    (testing "without the frailty too"
-      (is (= (:forecasts (nq-world 20 false {})) (other (nq-world 20 true {})))))))
-
-(deftest bnm-56c-38-a-scale-read-by-others-moves-them
-  ;; the same scale not marked a leaf is read through the year's :up group,
-  ;; so the leaf mark is what keeps the others as they were
-  (let [without (nq-world 20 false {})
-        read (nq-world 20 true {} {:leaf false})]
-    (is (not= (filter #(= :year (:scale %)) (:forecasts without))
-              (filter #(= :year (:scale %)) (:forecasts read))))))
-
-(deftest bnm-56c-38-no-lookahead
-  ;; every event after month 400 redrawn: nothing issued at or before 400 changes
-  (let [cut 400
-        a (nq-world 20 true {:frailty nq-frailty})
-        b (nq-world 20 true {:frailty nq-frailty} {:perturb cut})
-        upto (fn [r] (map (juxt :scale :place :origin :p) (filter #(<= (:origin %) cut) (:forecasts r))))]
-    (is (= (upto a) (upto b)))
-    (is (not= (map :p (:forecasts a)) (map :p (:forecasts b))) "the redraw is seen after the cut")
-    (is (= (into {} (for [[k byo] (:book a)] [k (subseq byo <= cut)]))
-           (into {} (for [[k byo] (:book b)] [k (subseq byo <= cut)]))))))
-
-(deftest bnm-56c-38-a-leaf-is-not-frailty-only
-  (is (thrown? clojure.lang.ExceptionInfo
-               (lt/run {:scales [{:name :q :per 3 :horizon 3 :leaf true :frailty-only true} {:name :year :per 12 :horizon 12}]
-                        :levels [[:country ["P0"]]] :parent {} :start 0 :end 30 :frailty {}
-                        :target (fn [_ _ _] nil) :gauges (fn [_ _ _] []) :gauge-width {}}))))
 
 (deftest a-tap-sees-each-issued-row-and-changes-nothing
   ;; bnm-7ny: :tap (fn [row]) is called once per issued row with its inputs,
@@ -2955,3 +2139,42 @@
                                   (* wj (get (:w r) g 0.0) (augur.dynamic/predict m (:x r) oj))))]]
       (is (< (Math/abs (- p mix)) 1e-9) (str (:place r) " " (:t r))))
     (is (some #(> (count (:osz %)) 1) rs) "the frailty integrates over several offsets")))
+
+(deftest t191-a-row-scored-but-not-learned
+  ;; t191-split (bnm-09t): a target may carry :learn false (issued with its
+  ;; label, which is scored, but not learned) and :score (the label scored
+  ;; when it differs from the one learned)
+  (let [g (m/rng 23)
+        ys (into {} (for [c countries t (range 200)] [[c t] (< (m/next-double! g) 0.3)]))
+        hidden? (fn [place t] (and (#{"a1" "b2"} place) (odd? t)))
+        row (fn [place t] {:y (ys [place (inc t)]) :known-at (inc t)})
+        run (fn [target] (:forecasts (lt/run {:scales [{:name :month :per 1 :horizon 1 :discount 0.99}]
+                                               :levels [[:country countries]]
+                                               :parent {} :start 0 :end 150 :forget 0.99
+                                               :target target
+                                               :gauges (fn [_ _ _] [])
+                                               :gauge-width {:month 0}})))
+        all (run (fn [_ place t] (row place t)))
+        plain (run (fn [_ place t] (when-not (hidden? place t) (row place t))))
+        unlearned (run (fn [_ place t] (cond-> (row place t) (hidden? place t) (assoc :learn false))))
+        rescored (run (fn [_ place t] (cond-> (row place t) (hidden? place t) (assoc :score (not (ys [place (inc t)]))))))]
+    (is (not= (map :p all) (map :p plain)) "the hidden rows matter when learned")
+    (is (= (map :p plain) (map :p unlearned)) "a row with :learn false teaches nothing")
+    (is (= (map :y all) (map :y unlearned)) "and carries its label")
+    (is (= (map :p all) (map :p rescored)) ":score changes no forecast")
+    (is (every? (fn [{:keys [place origin y]}]
+                  (= y (cond-> (ys [place (inc origin)]) (hidden? place origin) not)))
+                rescored)
+        "the label scored")))
+
+(deftest bnm-93n-the-prior-predictive-start-runs-with-frailty-gauges
+  ;; t193-93n (docs/CALIBRATION.md, step 3): the base's year nodes carry
+  ;; frailty gauges (--frailty-gauges true), so :start :prior-predictive
+  ;; must run with them: a joint state issued at the grid's prior
+  ;; predictive until the first filtered origin
+  (let [w {:n 30}
+        tie (pool-world w pooled)
+        pp (pool-world w (assoc-in pooled [:frailty :start] :prior-predictive))]
+    (is (seq (:forecasts pp)))
+    (is (every? #(Double/isFinite (double (:p %))) (:forecasts pp)))
+    (is (not= (:forecasts tie) (:forecasts pp)) "the start changes what the first origins issue")))

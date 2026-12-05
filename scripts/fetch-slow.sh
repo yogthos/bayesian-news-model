@@ -14,16 +14,7 @@ RAW="$ROOT/data/raw/slow"
 # curl's own user agent: FRED stalls on browser-like ones; set UA to override
 UA="${UA:-}"
 
-get() { # url file
-  local url="$1" out="$2"
-  if [[ -s "$out" && -z "${FORCE:-}" ]]; then return 0; fi
-  mkdir -p "$(dirname "$out")"
-  if curl -sfL ${UA:+-A "$UA"} --retry 4 --retry-delay 5 --max-time 600 -o "$out.part" "$url"; then
-    mv "$out.part" "$out"; echo "fetch $(basename "$out")"
-  else
-    rm -f "$out.part"; echo "FAILED $url" >&2
-  fi
-}
+source "$ROOT/scripts/lib-fetch.sh"
 
 # --- economy, finance, markets, energy and commodity prices (FRED, monthly/daily) ---------
 FRED_SERIES=(
@@ -173,7 +164,7 @@ fetch_openalex() {
 
 # --- catalogues for the onset evaluation -----------------------------------------------------
 fetch_ucdp() {
-  get "https://ucdp.uu.se/downloads/ucdpprio/ucdp-prio-acd-251-csv.zip" "$RAW/ucdp/acd.zip"
+  get "https://ucdp.uu.se/downloads/ucdpprio/ucdp-prio-acd-261-csv.zip" "$RAW/ucdp/acd.zip"
   # Gleditsch-Ward state codes, for UCDP's locations
   get "http://ksgleditsch.com/data/iisystem.dat" "$RAW/ucdp/iisystem.dat"
 }
@@ -192,7 +183,7 @@ fetch_market() {
   (cd "$d" && unzip -o -q ff_factors.zip && unzip -o -q ff_daily.zip && mkdir -p intl && unzip -o -q intl_countries.zip -d intl)
   get "https://raw.githubusercontent.com/datasets/s-and-p-500/main/data/data.csv" "$d/shiller.csv"
   # Shiller's CAPE to the current month (his own file stops in 2023 in the mirror)
-  get "https://www.multpl.com/shiller-pe/table/by-month" "$d/cape.html"
+  # multpl.com CAPE dropped 2 December 2026: the site refuses scripts and no pipeline script reads it
   get "https://www.federalreserve.gov/econres/notes/feds-notes/ebp_csv.csv" "$d/ebp.csv"
   # political economy (docs/REGIMES.md): BEA annual compensation, national income,
   # corporate profits, net nonresidential fixed assets, investment and GDP; the
@@ -249,3 +240,4 @@ case "${1:-all}" in
   all) for s in "${ALL[@]}"; do "fetch_$s"; done ;;
   *) "fetch_$1" ;;
 esac
+fetch_report

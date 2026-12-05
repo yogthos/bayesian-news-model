@@ -19,6 +19,7 @@ USA). Reads only files on disk.
 
   python3 -I scripts/global-monthly.py > data/derived/global-monthly.tsv
 """
+import calendar
 import csv
 import io
 import math
@@ -39,9 +40,20 @@ def line(var, y, m, value):
     return ["world", var, "m", month_end(y, m), month_end(ay, am), repr(float(value))]
 
 
+def last_weekday(y, m):
+    d = calendar.monthrange(y, m)[1]
+    while calendar.weekday(y, m, d) >= 5:
+        d -= 1
+    return d
+
+
 def fred_monthly(f):
-    """{(y, m): mean of the period's values} from a FRED csv, daily or monthly."""
+    """{(y, m): mean of the period's values} from a FRED csv, daily or
+    monthly. A daily series' last month is dropped unless its last
+    observation is on the month's last weekday (PIT audit 18: a partial
+    month is not the month's mean)."""
     acc = {}
+    last = None
     r = csv.reader(f)
     next(r)
     for d, v in r:
@@ -50,6 +62,12 @@ def fred_monthly(f):
         except ValueError:
             continue
         acc.setdefault((int(d[:4]), int(d[5:7])), []).append(x)
+        last = d
+    daily = any(len(v) > 1 for v in acc.values())
+    if daily and last:
+        y, m, day = int(last[:4]), int(last[5:7]), int(last[8:10])
+        if day < last_weekday(y, m):
+            acc.pop((y, m), None)
     return {k: sum(v) / len(v) for k, v in acc.items()}
 
 

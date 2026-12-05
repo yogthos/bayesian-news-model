@@ -128,14 +128,90 @@
     (is (not-any? #{"data/runs/r6-at/preds.tsv" "data/runs/r6-at-8ul/preds.tsv" "data/runs/r6-at-fx/preds.tsv"} lg/inputs)
         "r6-at was fit on the pre-fix catalogues, r6-at-8ul and r6-at-fx on leaky series.tsv")))
 
-(deftest the-base-of-record-is-t162-with-sovereign-defaults'-level-from-the-full-history
+(deftest the-base-of-record-is-t192-rerank
+  ;; thirty-sixth note to L1, 4 December 2026: t191-split's command with
+  ;; market crashes' year country forecasts re-ranked within each December
+  ;; origin, the origin's mean held (t192-rerank, review item 5); chosen by
+  ;; the user ("adopt"), reproduced byte for byte at a1bfd89 reading the
+  ;; same 69 inputs
+  (is (= "t192-rerank" lg/base))
+  (is (= "a1bfd89" lg/base-code))
+  (is (= "77efeb667ca946125bbdcef447677b36435027b702a0f441482f6b310dfaa616" (lg/base-files "market_crash")))
+  (is (= "0bb529c5ad717d06327e575001f4019054f008e4a16a66dc0cb0b37b88ff3860" (lg/base-files "inflation_crisis")) "the other kinds t191-split's")
+  (is (= 69 (count lg/inputs)))
+  (is (= ["--market-rerank" "true"] (take-last 2 (lg/command "t192-rerank" 24311)))))
+
+(deftest the-base-before-was-t191-split
+  ;; thirty-fifth note to L1, 4 December 2026: t189-fp's command with every
+  ;; kind scored at risk as published at the origin, inflation crises and
+  ;; fiscal consolidations also learning on it (t191-split, bnm-09t); chosen
+  ;; by the user ("adopt"), reproduced byte for byte at e4fb047 reading the
+  ;; same 69 inputs
+  (is (= "r10-avail-clip" lg/known))
+  (is (= "0bb529c5ad717d06327e575001f4019054f008e4a16a66dc0cb0b37b88ff3860" (lg/base-files "inflation_crisis")))
+  (is (= "42c3adf4b29d6150ba7cceae73b7a41cf0a52098f3c688391dc515b76a3d1b78" (lg/base-files "banking_crisis")))
+  (is (= 69 (count lg/inputs)))
+  (is (= ["--at-risk-published" "true" "--at-risk-train-published" "inflation_crisis,fiscal_consolidation"]
+         (take 4 (drop-last 2 (take-last 6 (lg/command "t191-split" 24311))))) "still in the command"))
+
+(deftest the-base-before-was-t189-fp
+  ;; thirty-fourth note to L1, 4 December 2026: t186-clip's command on the
+  ;; code where banking's recession flag reads growth as first printed by
+  ;; the origin (audit 15, t189-fp, neutral); chosen by the user ("move the
+  ;; base"), reproduced byte for byte at 2a95be9 reading these 69 inputs
+  (is (= "r10-avail-clip" lg/known))
+  (is (not= "ecb3b2021167560e10d093469ed18124b1b277a0fedfe7908085f99add847ec6" (lg/base-files "banking_crisis")) "t189-fp's banking crises")
+  (is (not= "ca024a26512068565faac2426e3a7aa96daea331cdbe45e1274653900545c224" (lg/base-files "conflict_onset")) "the scored labels changed every kind's file")
+  (is (some #{"data/raw/vintages/wdi/NY.GDP.PCAP.KD.ZG/editions.tsv"} lg/inputs))
+  (is (some #{"data/raw/vintages/wdi/SP.POP.GROW/editions.tsv"} lg/inputs))
+  (is (= "3b235ebc02159322dae1426b1fa00053cfd2fd976292f3a15e3d0d0abc149bd6" (lg/base-inputs "data/runs/r10-avail-clip/preds.tsv"))
+      "the known run as rebuilt by the 3 December refresh")
+  (is (= 69 (count lg/inputs)))
+  (is (= "r10-avail-clip" (second (drop-while #(not= "--known" %) (lg/command "t189-fp" 24311))))))
+
+(deftest the-base-before-was-t186-clip
+  ;; thirty-third note to L1, 3 December 2026: t182-rel's command on
+  ;; leak-fixes (banking onsets read as their editions listed them, t186)
+  ;; with --known r10-avail-clip; reproduced byte for byte at ea89bbd. Only
+  ;; banking crises differ in t189-fp.
+  (is (not= "56949da92ae0458955454ba9f09ac9eb01b53205506eb8f3eb5bd8854ea300fe" (lg/base-files "banking_crisis")) "t186-clip's banking crises")
+  (is (not= "4c78e3c6f5f0a7616fff09096cfbf66afc8a68ac830c132ec4200d9e79a27d96" (lg/base-files "coup")) "t186-clip's coups; t191-split's scored labels differ")
+  (is (some #{"data/runs/r10-avail-clip/preds.tsv"} lg/inputs))
+  (is (not-any? #{"data/runs/r10-avail/preds.tsv"} lg/inputs) "r10-avail's named models saturated outside the training range")
+  (is (not= "ccee2d5cc6110f2e7b4787469370b3709380391ecbf25da2fc6232c9c43d6e28" (lg/base-inputs "data/runs/r10-avail-clip/preds.tsv")) "the 2 December known run"))
+
+(deftest the-base-before-was-t182-every-input-as-published
+  ;; twenty-eighth note to L1, 30 November 2026: t168-sov-boc's command with
+  ;; --known r10-avail on the code where every input is read as published
+  ;; (bnm-7yg.8.3.6) and GDP per head is relative to its edition (step 2c);
+  ;; every kind differs from t168-sov-boc. Its pins read not= since t186-clip.
+  (is (not= "db87f516ca826f004c2639d1c9a6730f775d2dc7fbffc7f6f468219ffcd11e8c" (lg/base-files "growth_collapse")) "t182-rel's growth collapses")
+  (is (not= "726969ff5937feaf0a56c773139c4c7afe4aeda787f7ebc9168ee0a84d0a5f70" (lg/base-files "banking_crisis")) "t182-rel's banking crises")
+  (is (not-any? #{"data/runs/r7-at-fx/preds.tsv"} lg/inputs) "r7-at-fx read the series before the availability layer")
+  (is (some #{"data/raw/vintages/wdi/first-published.tsv"} lg/inputs))
+  (is (some #(str/starts-with? % "data/raw/vintages/maddison/") lg/inputs)))
+
+(deftest the-base-before-was-t168-with-the-boc-boe-sovereign-target
+  ;; twenty-seventh note to L1, 28 November 2026: t162's command with
+  ;; sovereign defaults' catalogue from the BoC-BoE database, external
+  ;; commercial default (--sovereign-catalogue boc, t168; chosen by the user
+  ;; after step 2b, which had no adoption rule); growth collapses, which
+  ;; read the catalogue, t168's; the other eleven t162's.
+  (is (str/starts-with? lg/base "t1"))
+  (is (not= "a8bbb0f402dbec24e05ad49102caa9ee80607cda86f41d18dbce90d1aed4ed70" (lg/base-files "sovereign_default")) "t168's sovereign defaults")
+  (is (not= "3f5c8951f0fcfcf84867230f26eef2930fd101051ce0c34bd9da886f3ec47aa2" (lg/base-files "growth_collapse")) "t168's growth collapses")
+  (is (some #{"data/derived/sovereign-boc.csv"} lg/inputs))
+  (is (some #{"data/derived/sovereign-boc-coverage.csv"} lg/inputs))
+  (is (= "boc" (second (drop-while #(not= "--sovereign-catalogue" %) (lg/command "ledger-x" 24323))))))
+
+(deftest the-base-before-was-t162-with-sovereign-defaults'-level-from-the-full-history
   ;; twenty-fifth note to L1, 27 November 2026: t161's command with
   ;; sovereign defaults' theory intercept from the full history's rate
   ;; (--theory-half-life-level sovereign_default, t162; adopted by the user
   ;; over a fail on the fold rule against t161, pooled AUC 0.569 -> 0.641);
   ;; the other twelve t161's.
-  (is (= "t162" lg/base))
-  (is (= "2f38f831f585495083ed109f33c06508677f9077a4af62c0b878f82688d93a6e" (lg/base-files "sovereign_default")) "t162's sovereign defaults")
+  (is (str/starts-with? lg/base "t1"))
+  (is (not= "2f38f831f585495083ed109f33c06508677f9077a4af62c0b878f82688d93a6e" (lg/base-files "sovereign_default")) "t162's, replaced by t168's")
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
     (is (= "sovereign_default" (opt "--theory-half-life-level")))
@@ -162,12 +238,12 @@
   ;; onsets (t160); the other eight t157-base's. The earlier notes' pins on
   ;; those five read not= since.
   (is (str/starts-with? lg/base "t1"))
-  (is (= "a8efdfe199ead101071d334b15bafb76d561f3245b265c9647e3c5080952e227" (lg/base-files "banking_crisis")) "t159's banking crises")
-  (is (= "0cd01bef5d08f184ef9b47f740fb37f9cbbca08e214f269b789627e4cf4bbbbf" (lg/base-files "conflict_onset")) "t160's conflict onsets")
-  (is (= "b17a80aabf5a01ce0a1c0b4ae3a75312a5e4ed0915f42e323551b50894bd751d" (lg/base-files "coup")) "t159's coups")
-  (is (= "4ad439a5f0ad1e05c3aa4d29836a7d14839d708b1eeaba64d7653f38a38b15ea" (lg/base-files "violence_surge")) "t159's violence surges")
-  (is (= "9c6f24bb523e9ce0743a951fccd5af0d191b9a939ea8e650064a023514ecbd5a" (lg/base-files "war_onset")) "t159's war onsets")
-  (is (= "0013aef32c3b6e35da62abedffdd17bff3ad60ff61d46ce2394f6199adf72b3c" (lg/base-files "inflation_crisis")) "inflation crises t157-base's")
+  (is (not= "a8efdfe199ead101071d334b15bafb76d561f3245b265c9647e3c5080952e227" (lg/base-files "banking_crisis")) "t159's banking crises")
+  (is (not= "0cd01bef5d08f184ef9b47f740fb37f9cbbca08e214f269b789627e4cf4bbbbf" (lg/base-files "conflict_onset")) "t160's conflict onsets")
+  (is (not= "b17a80aabf5a01ce0a1c0b4ae3a75312a5e4ed0915f42e323551b50894bd751d" (lg/base-files "coup")) "t159's coups")
+  (is (not= "4ad439a5f0ad1e05c3aa4d29836a7d14839d708b1eeaba64d7653f38a38b15ea" (lg/base-files "violence_surge")) "t159's violence surges")
+  (is (not= "9c6f24bb523e9ce0743a951fccd5af0d191b9a939ea8e650064a023514ecbd5a" (lg/base-files "war_onset")) "t159's war onsets")
+  (is (not= "0013aef32c3b6e35da62abedffdd17bff3ad60ff61d46ce2394f6199adf72b3c" (lg/base-files "inflation_crisis")) "inflation crises t157-base's")
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))
         ks (read-string (opt "--kind-set"))]
@@ -186,7 +262,7 @@
   ;; The earlier notes' pins on banking read not= since.
   (is (str/starts-with? lg/base "t1"))
   (is (not= "9f0219af0c38f1d0735e9e221607c1a1e5ae6698ff12a071f0b10957d9eb232a" (lg/base-files "banking_crisis")) "t156's banking crises")
-  (is (= "0013aef32c3b6e35da62abedffdd17bff3ad60ff61d46ce2394f6199adf72b3c" (lg/base-files "inflation_crisis")) "t157-recal's inflation crises")
+  (is (not= "0013aef32c3b6e35da62abedffdd17bff3ad60ff61d46ce2394f6199adf72b3c" (lg/base-files "inflation_crisis")) "t157-recal's inflation crises")
   (is (not= "7c9ab7cc0785543cb0ec8c27f58f71e8ed9491c33239a8e5eb4be68d84c8f649" (lg/base-files "conflict_onset")) "conflict onsets t150-base's")
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
@@ -207,8 +283,12 @@
   (is (not= "d3bb74dc08a93f37b62cd50587ece6ac5dd524e9349a0817fcdb1b50f6be097b" (lg/base-files "banking_crisis")) "banking unchanged")
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
-    (is (= "conflict_onset,war_onset" (opt "--release-calendar")))
     (is (nil? (opt "--release-calendar-scope")) "t151's scope not adopted")))
+
+(deftest the-base-command-passes-no-withdrawn-switch
+  ;; bnm-7yg.8.3.6: every input is read as published; the point-in-time
+  ;; switches are refused
+  (is (nil? (bnm.world-run/withdrawn-check (bnm.world-run/options (lg/command "ledger-x" 24323))))))
 
 (deftest the-base-before-was-t149-with-violence-surges'-memory
   ;; twentieth note to L1, 25 November 2026: t140-base's command with
@@ -324,7 +404,8 @@
   ;; shaped theory (t119); war onsets' theory, which failed, left out
   (is (not= "ec86c1a3afc93bf2aaf44e9c3a1aaa41c06868ab00a5a362970eddbff2c72f13" (lg/base-files "coup")) "t119's coups, replaced by t137's (eighteenth note)")
   (is (not= "25fafb6577491beb364e3809352ea2fb38bec4cc416b71596abba0f77e9c70b1" (lg/base-files "war_onset")) "war onsets unchanged")
-  (is (= "f6aa7491f6d6da849e1d97e227c0d3c621aed64e617352520b38f8d1bdf274b6" (lg/base-inputs "data/derived/onset-history.tsv")))
+  (is (not= "f6aa7491f6d6da849e1d97e227c0d3c621aed64e617352520b38f8d1bdf274b6" (lg/base-inputs "data/derived/onset-history.tsv"))
+      "rebuilt by the 2 December refresh, which t186-clip read")
   (is (some #{"data/derived/onset-history.tsv"} lg/inputs))
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
@@ -375,17 +456,13 @@
       "banking is t104-rows-rho0's, the only kind the options reach")
   (is (not= "e3828c32699e9f4acb84d2e9c2fd92e890f419ee4e302d52ef4ced39c0987442" (lg/base-files "conflict_onset"))
       "the other twelve are t80-base's (t71-stack's)")
-  (is (= "r7-at-fx" lg/known))
+  (is (not= "r7-at-fx" lg/known) "t104 to t168 read r7-at-fx; t182-rel r10-avail")
   (let [args (lg/command "ledger-x" 24323)
         opt (fn [k] (second (drop-while #(not= k %) args)))]
     (is (= "true" (opt "--without-relations")))
-    (is (= "true" (opt "--leak-fixes")))
-    (is (= "true" (opt "--pwt-stale")))
-    (is (= "true" (opt "--lag-stale")))
     (is (= "stable" (opt "--gauge-std")))
     (is (= "true" (opt "--leading")))
     (is (= "true" (opt "--leading-priors")))
-    (is (= "true" (opt "--real-lags")))
     (is (= "catalogue" (opt "--at-risk")))
     (is (= "history" (opt "--lead-std")))
     (is (= "true" (opt "--frailty-gauges")))
@@ -434,11 +511,23 @@
   ;; verdicts, the others are reported beside it (sixth note to L1)
   (doseq [[q ids] (group-by lg/issue-quarter (keys lg/issued))]
     (is (= 1 (count (filter #(= :primary (:role (lg/issued %))) ids))) q))
-  ;; r3 on t162 carries 2026-Q4's verdicts (twenty-sixth note to L1)
-  (is (= :primary (:role (lg/issued "2026-Q4-r3"))))
+  ;; r5 corrects r4's year rows (NMC 7.0) and carries 2026-Q4's verdicts
+  ;; (thirty-second note to L1); r4 (twenty-ninth), r3 (twenty-sixth) and
+  ;; r2 are reported beside it
+  (is (= :primary (:role (lg/issued "2026-Q4-r5"))))
+  (is (= :reported (:role (lg/issued "2026-Q4-r4"))))
+  (is (= :reported (:role (lg/issued "2026-Q4-r3"))))
   (is (= :reported (:role (lg/issued "2026-Q4-r2"))))
+  (is (= "t182-rel" (:base (lg/read-manifest "2026-Q4-r4"))))
   (is (= "t162" (:base (lg/read-manifest "2026-Q4-r3"))))
-  (is (= "2026-Q4-r3" (lg/previous-issue lg/issued "2027-Q1"))))
+  (testing "r4 reran r3 at r3's own commit"
+    (is (= "d2135a557f296503adc07e99231c5419a49e90b1" (get-in (lg/read-manifest "2026-Q4-r4") [:previous :at-commit])))
+    (is (true? (get-in (lg/read-manifest "2026-Q4-r4") [:previous :reproduced]))))
+  (testing "r5 reran r4 at r4's own commit, on t182-rel at 272dcdb"
+    (is (= "5dfb69cdd3b5d0a2731e382450eadb9d19c65e73" (get-in (lg/read-manifest "2026-Q4-r5") [:previous :at-commit])))
+    (is (true? (get-in (lg/read-manifest "2026-Q4-r5") [:previous :reproduced])))
+    (is (= "t182-rel" (:base (lg/read-manifest "2026-Q4-r5")))))
+  (is (= "2026-Q4-r5" (lg/previous-issue lg/issued "2027-Q1"))))
 
 (deftest every-registered-scanner-ranking-is-intact
   (doseq [[q files] lg/scanners
@@ -646,3 +735,98 @@
         "identical forecasts never claim")
     (let [r (lg/null-claim-rate issues :rate {:sims 40 :draws 100 :seed 1})]
       (is (<= 0.0 r 0.25) "outcomes drawn at the midpoint: few claims"))))
+
+(deftest pit-4-hard-rows-read-onsets-as-published
+  ;; PIT 4 (audit 16): a hard row is one without an onset published in the
+  ;; ten years (bm/ten-years?, the definition L1 names)
+  (let [o (+ 11 (* 12 2010))
+        cat {:known-lag 18 :onsets {"AAA" (sorted-set (- o 6))} :busy {} :from {"AAA" 0} :through {"AAA" (+ o 100)}}
+        row {:place "AAA" :origin o :lo o :hi (+ o 12)}]
+    (is (true? (:hard (first (lg/score-rows cat [row])))) "an onset six months before, not yet known: hard")))
+
+(deftest an-issue-runs-on-the-base's-code
+  ;; bnm-7yg.8.3.6: after every input became read as published the code no
+  ;; longer reproduced t168-sov-boc, so issues ran from 15daf44; t182-rel
+  ;; reproduces byte for byte at 2fffe8b, after the streamlining at
+  ;; bd8674e (30 November 2026), on augur v0.27.0 at 4e3f0be and with NMC 7.0
+  ;; read and the 2026 year limits lifted at 272dcdb (2 December); t186-clip
+  ;; at ea89bbd (3 December); t189-fp at 2a95be9 (4 December); t191-split at
+  ;; e4fb047 (4 December); t192-rerank at a1bfd89 (4 December)
+  (is (nil? (lg/base-code-check "")))
+  (is (thrown-with-msg? Exception #"issue from a worktree at a1bfd89" (lg/base-code-check "tools/bnm/named.clj\n")))
+  (testing "the ledger itself is not the base's model code"
+    (is (nil? (lg/base-code-check "tools/bnm/ledger.clj\n")))))
+
+(deftest the-previous-issue-reproduces-at-its-own-commit
+  ;; twenty-ninth note to L1: the previous issue is rerun by its own
+  ;; commit's bnm.ledger/reproduce, in a temporary worktree with the same
+  ;; data, removed after, pass or fail; thirtieth: on the installed jolt
+  (testing "the script reruns the issue with its manifest's command against the reference"
+    (let [s (lg/repro-script "2026-Q4-r3" "/repo" "registered/ledger/2026-Q4-r3/forecasts.tsv" :reproduce nil)]
+      (is (str/includes? s "lg/reproduce"))
+      (is (str/includes? s "\"/repo/registered/ledger/2026-Q4-r3/manifest.edn\""))
+      (is (str/includes? s "\"/repo/registered/ledger/2026-Q4-r3/forecasts.tsv\""))
+      (is (str/includes? s "\"data/ledger-inputs/2026-Q4-r3\""))
+      (is (str/includes? s "REPRODUCED"))
+      (is (not (str/includes? s "spit")))))
+  (testing "a port also writes the text and reports a mismatch as PORTED"
+    (let [s (lg/repro-script "2026-Q4-r4" "/repo" "registered/ledger/2026-Q4-r4/forecasts.tsv" :port "/repo/data/runs/p.tsv")]
+      (is (str/includes? s "(spit \"/repo/data/runs/p.tsv\" t)"))
+      (is (str/includes? s "PORTED"))
+      (is (str/includes? s "does not reproduce"))))
+  (testing "the summary is read from the run's output, nil without one"
+    (is (= {:issue "x" :reproduced true :lines 3}
+           (lg/parse-summary "REPRODUCED" "noise\nREPRODUCED {:issue \"x\" :reproduced true :lines 3}\n")))
+    (is (nil? (lg/parse-summary "REPRODUCED" "Exception: does not reproduce\n"))))
+  (let [calls (atom [])
+        fake (fn [out] (fn [& args] (swap! calls conj (vec args))
+                         (if (= "jolt" (first args)) {:exit (if out 0 1) :out (or out "") :err "boom"} {:exit 0 :out "" :err ""})))
+        opts (fn [out] {:sh (fake out) :repo "/repo" :manifest {:code-commit "abc1234" :jolt "jolt v0.8.32"} :check (constantly true)
+                        :jolt "jolt v0.8.32" :reference {:path "registered/ledger/2026-Q4-r3/forecasts.tsv" :sha "f00"}
+                        :columns ["kind"] :tmp "/tmp"})]
+    (testing "a worktree at the issue's commit, the data linked, the run inside it, the worktree removed"
+      (let [r (lg/reproduce-at-commit! "2026-Q4-r3" (opts "REPRODUCED {:issue \"2026-Q4-r3\" :reproduced true :lines 8555}"))
+            cs @calls]
+        (is (= {:issue "2026-Q4-r3" :reproduced true :lines 8555 :forecasts "f00" :columns ["kind"] :at-commit "abc1234"
+                :reference "registered/ledger/2026-Q4-r3/forecasts.tsv" :jolt "jolt v0.8.32"} r))
+        (is (some #(= ["git" "worktree" "add" "--detach" "/tmp/bnm-ledger-2026-Q4-r3" "abc1234"] %) cs))
+        (is (some #(= ["ln" "-s" "/repo/data" "/tmp/bnm-ledger-2026-Q4-r3/data"] %) cs))
+        (is (some #(and (= "jolt" (first %)) (some #{"/tmp/bnm-ledger-2026-Q4-r3"} %)) cs) "run in the worktree, on the installed jolt")
+        (is (= ["git" "worktree" "remove" "--force" "/tmp/bnm-ledger-2026-Q4-r3"] (last cs)))))
+    (reset! calls [])
+    (testing "no summary: refused, and the worktree is still removed"
+      (is (thrown-with-msg? Exception #"rerunning 2026-Q4-r3 at its own commit abc1234 failed"
+                            (lg/reproduce-at-commit! "2026-Q4-r3" (opts nil))))
+      (is (= ["git" "worktree" "remove" "--force" "/tmp/bnm-ledger-2026-Q4-r3"] (last @calls))))))
+
+(deftest a-port-absorbs-arithmetic-and-nothing-else
+  ;; thirtieth note to L1: after a jolt upgrade an issue is ported, not
+  ;; rerun on its old jolt; the port matches it up to 1e-9 relative
+  (let [e "kind\tp\na\t0.25\nb\t1234.5\n"]
+    (is (= {:rows 2 :max-diff 0.0} (lg/close-text e e)))
+    (let [r (lg/close-text e "kind\tp\na\t0.25000000000001\nb\t1234.5000000000002\n")]
+      (is (< 0 (:max-diff r) 1e-12)))
+    (is (thrown-with-msg? Exception #"not a port.*line 2" (lg/close-text e "kind\tp\na\t0.2500001\nb\t1234.5\n")) "a forecast moved")
+    (is (thrown-with-msg? Exception #"not a port" (lg/close-text e "kind\tp\nc\t0.25\nb\t1234.5\n")) "a label changed")
+    (is (thrown-with-msg? Exception #"not a port.*lines" (lg/close-text e "kind\tp\na\t0.25\n")) "a row lost")
+    (is (thrown-with-msg? Exception #"not a port.*cells" (lg/close-text e "kind\tp\na\t0.25\t1\nb\t1234.5\n")) "a column added")))
+
+(deftest the-reference-is-the-issue-on-its-jolt-else-its-port
+  (let [reg {:issued {"X" {:files {"forecasts.tsv" "aaa"}}}
+             :ports {"X" {"jolt v0.9.0" {:forecasts "bbb" :max-diff 1e-14}}}}]
+    (is (= {:path "registered/ledger/X/forecasts.tsv" :sha "aaa"} (lg/reference-for "X" {:jolt "jolt v0.8.32"} "jolt v0.8.32" reg)))
+    (is (= {:path "registered/ledger-ports/X/v0.9.0/forecasts.tsv" :sha "bbb"} (lg/reference-for "X" {:jolt "jolt v0.8.32"} "jolt v0.9.0" reg)))
+    (is (thrown-with-msg? Exception #"port --issue X" (lg/reference-for "X" {:jolt "jolt v0.8.32"} "jolt v0.9.1" reg))))
+  (testing "the base the same way"
+    (is (= {:dir (str "data/runs/" lg/base) :files lg/base-files} (lg/base-reference lg/base-jolt)))
+    (is (= {:dir (str "data/runs/" lg/base "@v0.9.0") :files {"coup" "ccc"}}
+           (lg/base-reference "jolt v0.9.0" lg/base-jolt {"jolt v0.9.0" {"coup" "ccc"}})))
+    (is (thrown-with-msg? Exception #"port --base true" (lg/base-reference "jolt v0.9.1" lg/base-jolt {}))))
+  (testing "the base and 2026-Q4-r4 were made on v0.8.32; r3 (v0.8.31) is ported to it, the first port"
+    (is (= "jolt v0.8.32" lg/base-jolt (:jolt (lg/read-manifest "2026-Q4-r4"))))
+    (is (= {} lg/base-ports))
+    (is (= "jolt v0.8.31" (:jolt (lg/read-manifest "2026-Q4-r3"))))
+    (let [{:keys [path sha]} (lg/reference-for "2026-Q4-r3" (lg/read-manifest "2026-Q4-r3") "jolt v0.8.32")]
+      (is (= "registered/ledger-ports/2026-Q4-r3/v0.8.32/forecasts.tsv" path))
+      (is (= sha (sfc/sha256-file path)) "the port on disk is the registered one")
+      (is (< (get-in lg/ports ["2026-Q4-r3" "jolt v0.8.32" :max-diff]) lg/port-tolerance)))))

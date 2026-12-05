@@ -741,3 +741,80 @@ expected forecast gain alone.
 - Ward, M., Greenhill, B. & Bakke, K. (2010). The perils of policy by
   p-value: predicting civil conflicts. *Journal of Peace Research* 47(4).
   https://doi.org/10.1177/0022343309356491
+
+## Review, 2 December 2026: How Complex Systems Fail and three crisis papers
+
+Asked by the user: what in R. I. Cook's "How Complex Systems Fail"
+(how.complexsystems.fail) applies here, with each cited source read in
+full (texts extracted locally from the published PDFs).
+
+**Cook.** Six of the 18 points carry over; the rest are about human
+operators.
+- Catastrophe needs several latent failures at once (#3, #4): joint
+  conditions, not additive inputs.
+- Systems run degraded and calm is not safety (#5, #6): the volatility
+  paradox below.
+- Near-misses carry information (#5, #18): a graded outcome, not 0/1.
+- Defences hide hazard (#2): docs/BUFFERS.md.
+- Change brings new failure forms (#14, #15): pipeline defences.
+  scripts/refresh-data.sh now runs from a frozen copy and fails if a code
+  path the ledger pins changed. In the model this means keeping the
+  forget half-lives and theory decay.
+- Root cause and hindsight (#7, #8): after a miss, no input is added
+  because it "would have caught it"; a new input still passes the nested
+  placebo test (principle 5).
+
+**Danielsson, Valenzuela & Zer (2018, RFS).**
+- Construction: σ is the standard deviation of monthly real stock
+  returns, July t-1 to June t, times √12. τ is a one-sided HP filter on
+  σ (λ 5,000), refit each year on data to date. δ_low = min(σ - τ, 0)
+  and δ_high = max(σ - τ, 0), each averaged over the 5 years before t.
+- Model: a logit of next-year banking-crisis onset (Reinhart-Rogoff
+  dates), with region and decade effects.
+- Results: the low part carries it (marginal effect about 1% per point).
+  In-sample AUC is 0.76 alone, 0.85 with credit growth; out-of-sample
+  they report only a pseudo-R² (about 20%). Stock crises respond to
+  both parts (high at 1-3 years, low at 5 or more); currency crises to
+  neither.
+- Weak spots: no effect before 1914; not significant on Romer-Romer
+  dates; full-sample winsorizing.
+- Here: T6's "calm duration" (October 2026, failed) measured macro
+  volatility, not equity returns, so the paper's signal is untested in
+  this project. With open data it can be built from Ken French's
+  monthly returns (21 markets from 1975, the US from 1926) and the
+  market layer's daily indices (43 markets from 2001).
+
+**Greenwood, Hanson, Shleifer & Sørensen (NBER 27396, 2020; JF 2022).**
+- Zones: the business R-zone is the 3-year change in business
+  credit/GDP above its 80th percentile and the 3-year real equity return
+  above its 67th. The household zone pairs household credit with house
+  prices.
+- Data: 42 countries, 1950-2016, BVX crisis dates.
+- Results: P(crisis within 3 years) is 37-45% in a zone, against about
+  8% otherwise. The joint term matters at 3 years beyond the main
+  effects (t 2.8-3.2). A global zone share adds most (R² to 19%).
+- Out of sample (expanding window from 1973) it is much weaker: R² 4.2%
+  for the business zone, 0.9% household. The cutoffs are full-sample
+  quantiles; with pre-2000 cutoffs the business zone is not
+  significant.
+- False alarms are not followed by worse GDP.
+- Here: T3 (October 2026) tested a continuous credit gap × house-growth
+  product over (t, t+2] and failed in 2003-2022. The business
+  credit × equity pair, the zone form, the 3-year window and the global
+  zone share were never tested.
+
+**Romer & Romer (2017, AER; BPEA 2019).**
+- The measure: semiannual distress on a 0-15 scale from the OECD
+  Economic Outlook (1967-2012, 24 countries; BPEA 2019: to 2017:2, 30
+  countries). A score of 7 or more is about systemic.
+- Escalation: of 63 distress runs, 42 start mild (1-3) and only 8 of
+  those reach 7.
+- Disagreements with binary catalogues are real: Spain and Turkey in the
+  1980s score zero here, while Benelux 2008 scores only 4-5.
+- Output loss scales with distress, with no nonlinearity.
+- Here: the lattice reads the AER annual mean as an input to banking's
+  year node. The series ends in 2012, and under `--backcast exclude` it
+  never feeds at all. The BPEA extension is on disk and unread
+  (PHASE-CHANGES correction, bead bnm-sv2). The semiannual levels
+  support a graded outcome: near-miss runs (France 1995-97, Korea
+  2003-05, Germany 2007-13) are what a binary target counts as calm.

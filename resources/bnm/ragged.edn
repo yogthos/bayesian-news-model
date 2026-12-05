@@ -1,0 +1,7 @@
+;; bnm-7yg.8.3.6 (docs/AVAILABILITY.md): sources whose download's ragged
+;; edge dates each unit at its own publication lag under --availability pit.
+;; Keys: the start of a data/slow/variables.tsv source; :download, the month
+;; of the download (its SOURCE.txt); :cap, months past the stored lag beyond
+;; which a unit has stopped reporting and keeps the stored lag.
+{"BIS" {:download "2026-10" :cap 12}        ; data/raw/slow/bis/SOURCE.txt: 16 October 2026
+ "FAOSTAT" {:download "2026-10" :cap 12}}   ; data/raw/slow/faostat: 16 October 2026 (releases.tsv faostat_cp)

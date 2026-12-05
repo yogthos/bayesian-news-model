@@ -155,15 +155,12 @@
   [rows panels perm cat]
   (let [exp (update-vals panels #(swap-panel % perm))
         tim (update-vals panels #(ss/shift-panel % time-lag))
-        fx (fn [ps c t] (mapv #(feature (get-in ps [% c t])) ss/family-order))
-        lag (:known-lag cat 0)]
+        fx (fn [ps c t] (mapv #(feature (get-in ps [% c t])) ss/family-order))]
     (vec (for [{:keys [c t] :as r} rows
-               :let [on (get-in cat [:onsets c] (sorted-set))
-                     fr (get-in cat [:from c])
-                     o (+ (* 12 t) 11)]
-               :when fr]
+               :when (get-in cat [:from c])
+               :let [h (wl/origin-history cat c (+ (* 12 t) 11))]]
            (assoc r :x {:real (fx panels c t) :exposure (fx exp c t) :time (fx tim c t)}
-                  :hard (wl/hard? on o) :pers (wl/persistence on lag o) :clim (wl/climatology on fr lag o))))))
+                  :hard (:hard h) :pers (:pers h) :clim (:clim h))))))
 
 ;; --- scores -------------------------------------------------------------------------------
 

@@ -1,0 +1,241 @@
+{:issue "2026-Q4-r5",
+ :quarter "2026-Q4",
+ :issued "2026-12-02",
+ :base "t182-rel",
+ :model "the world without relations",
+ :code-commit "2745ae23866cae8f5dbb20d351c5872ae6ceba1d",
+ :command
+ "jolt -A:tools -M -m bnm.world-run --out ledger-2026-Q4-r5 --without-relations true --end 24323 --known r10-avail --gauge-std stable --leading true --leading-priors true --at-risk catalogue --lead-std history --frailty-gauges true --dated-credit true --theory-offset true --theory-world true --theory-outside-panel true --recession-hold rows --kind-theory sovereign_default,inflation_crisis@monthly,currency_crisis,coup,fiscal_consolidation --shapes currency_crisis,coup,fiscal_consolidation --global-theory market_crash --global-driver-precision 10 --impute inflation_crisis,sovereign_default --aftermath-gauges growth_collapse --direction-gauges market_crash --direction-at quarter-lead,quarter-w2 --theory-decay coup,inflation_crisis,currency_crisis --set '{:learn-offsets :mixture :flow-std-from :resolved :clim-learn :current :frailty {} :discount-from :data :flow-std :stable :evidence-at :issue-joint}' --kind-set '{\"banking_crisis\" {:frailty {:rhos [0.0]} :up-net-of-downscale true} \"currency_crisis\" {:forget-half-life 10} \"violence_surge\" {:forget-half-life 10 :up-net-of-downscale true} \"conflict_onset\" {:forget-half-life 5 :up-net-of-downscale true} \"coup\" {:up-net-of-downscale true} \"war_onset\" {:up-net-of-downscale true}}' --recalibrate-intercept inflation_crisis --theory-half-life sovereign_default:10 --theory-half-life-level sovereign_default --sovereign-catalogue boc",
+ :jolt "jolt v0.8.32",
+ :deps
+ #:io.github.jlt-commons{augur
+                         #:git{:url
+                               "https://github.com/jlt-commons/augur",
+                               :tag "v0.27.0",
+                               :sha
+                               "f1b03680dbc1530a9fa5a47914a0816a48d3f13f"},
+                         dodeca
+                         #:git{:url
+                               "https://github.com/jlt-commons/dodeca",
+                               :tag "v0.1.0",
+                               :sha
+                               "20b01f749d8789ae5d6a6756649a2278d240199d"}},
+ :end 24323,
+ :issue-month 24323,
+ :origins
+ {:half-decade 24299,
+  :quarter-lead 24323,
+  :quarter-w2 24323,
+  :year 24323},
+ :inputs
+ {"data/derived/econ-coverage.csv"
+  "863b42e001b45e7eb43569b3f48eb92035d62821f3a3ea9cd543d38c1c2a4c7f",
+  "data/derived/econ-events.csv"
+  "4070fd4d07cfb6134781a40aabb36e00b6b2e07293f8987041e58be5065e2f0f",
+  "data/derived/fiscal-series.tsv"
+  "a9f63ae68d5a32dc6da723da1de8f1591576a620ba5750379c12f546444f960b",
+  "data/derived/fiscal.csv"
+  "cf8a1f4e5769901d3f09e85f4925f1b0e89dddf4f2f1b7aae1aebab8e67d98bc",
+  "data/derived/global-monthly.tsv"
+  "73eea048a95a237ec0bae3b9146cd2c8a502249995b6ada28dc0efa17ec37444",
+  "data/derived/jst-credit-gap.csv"
+  "334bac25217589ad7d1f1d9e03e41e4770655bed0bea24e4d58b54da2906e9c4",
+  "data/derived/lattice-annual.csv"
+  "6bf028adc82c45e33d7d7d4d7bcd4581092ef8853b1dbbb3ebfd2dfebab6cf03",
+  "data/derived/lattice-quarterly.csv"
+  "6d90af49651238dd955526ea825a65796bcc30cf8f4aaaa8ec1d8630173a4923",
+  "data/derived/onset-history.tsv"
+  "f6aa7491f6d6da849e1d97e227c0d3c621aed64e617352520b38f8d1bdf274b6",
+  "data/derived/political-annual.csv"
+  "8bc657fcc49bd69d52382a8237ad1f98f2ccb7237aa992a2551b243fd4108591",
+  "data/derived/political-long.csv"
+  "06a537c9f442aea6e1010a9ec7614ab44483b4917c5b283474704cad4f877563",
+  "data/derived/political-states.csv"
+  "2685bc4ff0ab40c2f88d38b9cd15f8acf809e589521896f972485fd74d13885f",
+  "data/derived/rer-annual.tsv"
+  "55897b6656b92272fdcc1e943782fe9c4a2a468643fb8ec8829aec270b9d8ed0",
+  "data/derived/sovereign-boc-coverage.csv"
+  "8cc15c5ae0b80e50dfda944156da87d63f49c8b09a7078a12b41045cbea1a080",
+  "data/derived/sovereign-boc.csv"
+  "fcc32d803e8379ee79e67654dcf800271af373b31d3a103096fdb74d57092c3a",
+  "data/fast/series.tsv"
+  "26dd587a4336b833b4bde8c50d75b6e210bb7a8d989c01c423362024b458a970",
+  "data/raw/slow/jst/jst.csv"
+  "c4e930b520a9b4488620c766292f1e2b55f3bbd67742097a634e5aa54a9c2020",
+  "data/raw/slow/kaopen/kaopen.csv"
+  "5b2d58021c0f3874f51730f0fbadba9eeb62d21beff6985abf809f1aeb5dd4dd",
+  "data/raw/slow/lv/lv2026.csv"
+  "e6725c183fa289724747e5876558014a73597099ac052d295a969acb86d11faf",
+  "data/raw/slow/pwt/pwt110-full.csv"
+  "310920974fb86512c2176110a8b790712d108584ed1ac7035aa94fe2b3040302",
+  "data/raw/slow/rr/onsets.csv"
+  "5ed893bdfe01e294aa9d8834b6906ced3b603cb7db9daa51888eb03df10a0a0d",
+  "data/raw/vintages/MANIFEST.tsv"
+  "66ee2db33ecceecfe57db8e679e8a72336a5f23ebb50b30163c218abc2afe452",
+  "data/raw/vintages/cow-nmc/4.0/tidy.tsv"
+  "e6ed7ab4c2b5cb9c059a4338bdd42250e95f5f8b4b1e2f1ac1d4f35b4571daff",
+  "data/raw/vintages/cow-nmc/5.0/tidy.tsv"
+  "f8954c77cbd0ff32fee534ec14fe2d18f9db5ecdea2478e4d1ce1a6ba90f0150",
+  "data/raw/vintages/cow-nmc/7.0/tidy.tsv"
+  "c13ecd66e2153de57c34e301fb641be24a311f7dcd4630701ab62377a83f004b",
+  "data/raw/vintages/laeven-valencia/2008-wp08224/onsets.tsv"
+  "a48ad623c7f59526be10109b335e2a297f1c75a8f104d1c4c6d296091e9271a6",
+  "data/raw/vintages/laeven-valencia/2010-wp10146/onsets.tsv"
+  "9158e5c9aee528df789c9f2c3f98dd29fe3d5dba980f2e0b995d2789950df294",
+  "data/raw/vintages/laeven-valencia/2012-wp12163/onsets.tsv"
+  "4e440f68d44dc4d4f9f8358ccf28b2a81e8d4fbd48758b11a0247bef557e2d9b",
+  "data/raw/vintages/laeven-valencia/2018-wp18206/onsets.tsv"
+  "2275c30fe1bf39a29e2a16735a0c21bee3215bc1f9d5ab7fb326c4a0d310e4eb",
+  "data/raw/vintages/maddison/hs2004-04/tidy.tsv"
+  "80783ac2ba570750ba6fc072aaab5ab8c63c3aed21959efb502e61ba48b4a5de",
+  "data/raw/vintages/maddison/hs2005/tidy.tsv"
+  "ac769a8290314596eeacc4754055d473ea005c3168c4625468d249b4ffe041e0",
+  "data/raw/vintages/maddison/hs2006-09/tidy.tsv"
+  "299d6ce76a5ba302ebec52775cac64b3aa23cf167a0caaa45025c51e71736422",
+  "data/raw/vintages/maddison/hs2006-10/tidy.tsv"
+  "18565194fda2a7b9152a89c839cd56efb05e096e22e62941aff4e4fad3293d28",
+  "data/raw/vintages/maddison/hs2007-03/tidy.tsv"
+  "c52bd861f5b40f3ef74b4a16e70b0b4d2ed05d6ce95bcafb3290dde989d919be",
+  "data/raw/vintages/maddison/hs2008-09/tidy.tsv"
+  "160961b44eb420b215036805ae17a32443636f1e73078cbd7513b19e9c86fc43",
+  "data/raw/vintages/maddison/hs2009-03/tidy.tsv"
+  "d40a2b5795b70bb9a9d6bfefd1677b5377cbe2bc50eaf095fe054dae4feecdfb",
+  "data/raw/vintages/maddison/hs2010-02/tidy.tsv"
+  "a4c9dcaf6b26e99e0ac54174aba240f3276c05eb83b5476f3bc1480326f4a96b",
+  "data/raw/vintages/maddison/md2010/tidy.tsv"
+  "a4c9dcaf6b26e99e0ac54174aba240f3276c05eb83b5476f3bc1480326f4a96b",
+  "data/raw/vintages/maddison/mpd2013-first/tidy.tsv"
+  "3a836e8294d5fb099fa3971b8dbf5b36c07a3d4da66ad56d64dbed6dcd128bf7",
+  "data/raw/vintages/maddison/mpd2013/tidy.tsv"
+  "0cf5f277eec2050184dcbb4e998feb69ed9a73605c2946b3162d62bbbd629dfe",
+  "data/raw/vintages/maddison/mpd2018/tidy.tsv"
+  "371b7a1cbcd6b77d6681ab70501b074e62e575661c33c071cfa2a9b1b5b3d59d",
+  "data/raw/vintages/maddison/mpd2020/tidy.tsv"
+  "822fdc200835f0112368fc09a5176cb69da9aeb21cd0a00d9307626e451572ad",
+  "data/raw/vintages/pwt/10.0/tidy.tsv"
+  "91327745d71136a8b0ee04e9e4aaea5d8c8246727bebb5298642700a13585514",
+  "data/raw/vintages/pwt/10.01/tidy.tsv"
+  "a0ba75ab97070b45ee4af0d387bc8f66b4a399c0e4f4e069cbad9c718d159875",
+  "data/raw/vintages/pwt/5.6/tidy.tsv"
+  "72ba57dfc3cd45fc278b072a6228d32355d693c12fd45aa398d573bed1daef3e",
+  "data/raw/vintages/pwt/6.1/tidy.tsv"
+  "9e13e4944d527dd132ef0b45273cb45e528fbb2c4704e3d16e34f25db0b1516f",
+  "data/raw/vintages/pwt/6.2/tidy.tsv"
+  "0d9dcb2af27acba5e483ad75460a04af98ce785264dbc23a673b26c393e2c60d",
+  "data/raw/vintages/pwt/6.3/tidy.tsv"
+  "c8e1a45cb6993ae3119b7ccfcaee195bf9fe9f60a2040a563d35d7080c03068e",
+  "data/raw/vintages/pwt/7.0/tidy.tsv"
+  "0516efeb4058bf3355a451b8bb7657652cb81836311c6ad7ba38ae162fedcc30",
+  "data/raw/vintages/pwt/7.1/tidy.tsv"
+  "3041a330e67ed7bc3bf5c1fdd9f8918a5eeeeef5b57b9b68be4178a72803e34c",
+  "data/raw/vintages/pwt/8.0/tidy.tsv"
+  "d0214e5637be2128d6dc64cab10546c556ca87e43018ef40ae1a3ea1defe0648",
+  "data/raw/vintages/pwt/8.1/tidy.tsv"
+  "4ac31dbb1d9021e9e0551d42015a6a34bc6249ce2bc188b4061e1a85999204b6",
+  "data/raw/vintages/pwt/9.0/tidy.tsv"
+  "dfbf6ad97fb95b1be86855745852634236b5155e14ed62b1ab1aa71cdafb6acb",
+  "data/raw/vintages/pwt/9.1/tidy.tsv"
+  "881217655761118285f2eee6c6b916ef755de81f95528b26136a9fd9f8c85430",
+  "data/raw/vintages/vdem/v10/tidy.tsv"
+  "4d80cd5ac927e427a999eee4a1d3bb10db7aaebd817cd53478f43ac565683b4c",
+  "data/raw/vintages/vdem/v11.1/tidy.tsv"
+  "3e7df796d62d495196919465f16f81b3416cfd074160a58768bc1ce4d913209e",
+  "data/raw/vintages/vdem/v11/tidy.tsv"
+  "d80535e7a0b4ef8154f8c13e3b2756c32d8852d35731316ae1f77934b5cac8d5",
+  "data/raw/vintages/vdem/v12/tidy.tsv"
+  "c0294c8036d8856b798a3a6ec2d7b4c8917c6ae6a425c6173ea3376e48f144a0",
+  "data/raw/vintages/vdem/v13/tidy.tsv"
+  "574e7d0511785fb6a16aecd3fb3337dd6e60857f6dcf95944c9eb5b6a40ca511",
+  "data/raw/vintages/vdem/v14/tidy.tsv"
+  "a96200f3d9d4c9658c9b518a21877b3d950ecc12d8c3cbae6f5d1e4f920bff59",
+  "data/raw/vintages/vdem/v15/tidy.tsv"
+  "af738edff84afccf7d5411f0fe57395802a4d8dc8a30a6307670db66107d1ae0",
+  "data/raw/vintages/wdi/first-published.tsv"
+  "c5d8b842fdf0b0d9f4119e6b5188f3f90493fa55d878f56f2214e3aaa6734cdd",
+  "data/runs/r10-avail/preds.tsv"
+  "f467c7eac7157560c6ecc588d6dab1145ba3d22eb29355fd002c8c0b026fb098",
+  "data/slow/coverage.tsv"
+  "c1937d50f6a3ff2d2eb34342e1540ebae2c19cbe6742cce7d4883b861f9e54b3",
+  "data/slow/events.tsv"
+  "4405a6d552a2fe549ae67c0b0ead5a88cbef98c0ecd8b139e437617c4ed493c0",
+  "data/slow/series.tsv"
+  "9eba3cd75dc0e5519cbac7ae4a3f6b04a873aec31f522a4c1ecaccc641bcfeee",
+  "data/slow/variables.tsv"
+  "1e2f1de00b9d9ab0855c79210480e69b7617b1c98ed3934d9aace7dbd3ccce99"},
+ :inputs-dir "data/ledger-inputs/2026-Q4-r5",
+ :previous
+ {:issue "2026-Q4-r4",
+  :reproduced true,
+  :inputs-dir "data/ledger-inputs/2026-Q4-r4",
+  :lines 8331,
+  :forecasts
+  "249cee2f718d28578a33d3f133570d84ac1cc60ef4653cce2e736d37f559ae8a",
+  :reference "registered/ledger/2026-Q4-r4/forecasts.tsv",
+  :jolt "jolt v0.8.32",
+  :at-commit "5dfb69cdd3b5d0a2731e382450eadb9d19c65e73"},
+ :data-changes {},
+ :reproduces
+ {:base "t182-rel",
+  :through 24311,
+  :kinds
+  {"banking_crisis" {:rows 222425, :differing 0},
+   "conflict_onset" {:rows 288435, :differing 0},
+   "coup" {:rows 294175, :differing 0},
+   "currency_crisis" {:rows 275184, :differing 0},
+   "fiscal_consolidation" {:rows 282695, :differing 0},
+   "food_price_shock" {:rows 268164, :differing 0},
+   "growth_collapse" {:rows 282695, :differing 0},
+   "inflation_crisis" {:rows 269568, :differing 0},
+   "market_crash" {:rows 92664, :differing 0},
+   "protest_surge" {:rows 280800, :differing 0},
+   "sovereign_default" {:rows 265356, :differing 0},
+   "violence_surge" {:rows 286416, :differing 0},
+   "war_onset" {:rows 285565, :differing 0}},
+  :base-files
+  {"banking_crisis"
+   "726969ff5937feaf0a56c773139c4c7afe4aeda787f7ebc9168ee0a84d0a5f70",
+   "conflict_onset"
+   "0d389df26af89dfb0ef15a459e4af9275382457f7f60a0092b52fdb1e3578d65",
+   "coup"
+   "873c8344e5f8a4f609723c849a110a3cf467d076847dbf7dafc4eb376e28246c",
+   "currency_crisis"
+   "8baeec7f0ad7f2a9839891c67f42185e9c7f013ce1172f98f04ef67694c74541",
+   "fiscal_consolidation"
+   "d1dd2a2f43cebbed67474e2ddcd53af375018f50e6b87a73a2e6e97f18687079",
+   "food_price_shock"
+   "a4ff29a5e3cc957256c14fd1166d256edbaaca5cb8992d6d6105e43d03e3b64f",
+   "growth_collapse"
+   "db87f516ca826f004c2639d1c9a6730f775d2dc7fbffc7f6f468219ffcd11e8c",
+   "inflation_crisis"
+   "2ec3f9e5b570621069c28cbdd00049860cfb2f5aad57e4592f6578d6db7a5538",
+   "market_crash"
+   "62d78bf895cb7121294468715b872e53d2f31c709605343508f48f6f6e04ce17",
+   "protest_surge"
+   "6cc48c8d9807b1e0cad5333f5122fe07df32ed4bd8de812ec025dfc4c6f6f3b9",
+   "sovereign_default"
+   "b044fe74d617d65b01c6abfaa59c9948c49d1fd6fc8ca1d361a0fecb06e21d3a",
+   "violence_surge"
+   "3e825896ba184caba7a9acd1c7b08f94a71d1020185b2a1cf291dbaf32a51653",
+   "war_onset"
+   "2387301664040bed2c9c811a230d3320c188e60a029a3a626ec18693c2841c7b"},
+  :base-dir "data/runs/t182-rel"},
+ :rows 8330,
+ :kinds
+ ["banking_crisis"
+  "conflict_onset"
+  "coup"
+  "currency_crisis"
+  "fiscal_consolidation"
+  "food_price_shock"
+  "growth_collapse"
+  "inflation_crisis"
+  "market_crash"
+  "protest_surge"
+  "sovereign_default"
+  "violence_surge"
+  "war_onset"],
+ :files
+ {"forecasts.tsv"
+  "cbf360f90138f9b647e53e344325c976427414f0ba623122c563b1595d213eac"},
+ :rule
+ "never edited; nothing refit between issue and outcome; scored once"}

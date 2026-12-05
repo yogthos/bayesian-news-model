@@ -27,7 +27,6 @@
 
     jolt -A:tools -M -m bnm.influence [--year 2019] [--graph path] [--topology true]"
   (:require [bnm.network :as nw]
-            [bnm.world-run :as wr]
             [clojure.java.io :as io]
             [clojure.string :as str]))
 
@@ -58,7 +57,7 @@
                           (throw (ex-info "bnm.influence: an option starts with --" {:option k})))))
         year (or (some-> (:year opts) parse-long) 2019)
         ts (tables year)
-        g (wr/read-graph (or (:graph opts) "data/runs/sequencing/graph-t44.edn"))]
+        g (read-string (slurp (or (:graph opts) "data/runs/sequencing/graph-t44.edn")))]
     (println "economies" (count ts) "in" year "(flows domestic and imported together)")
     (doseq [c ["USA" "DEU" "CHN" "JPN" "IND" "BRA" "RUS"] :when (ts c)
             :let [{:keys [flows go]} (ts c)

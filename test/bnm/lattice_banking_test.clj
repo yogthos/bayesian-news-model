@@ -1,6 +1,10 @@
 (ns bnm.lattice-banking-test
-  (:require [bnm.lattice-banking :as lb]
-            [bnm.releases]
+  (:require [bnm.aftermath :as af]
+            [bnm.benchmarks :as bm]
+            [bnm.lattice-banking :as lb]
+            [bnm.watchlist :as wl]
+            [bnm.known]
+            [bnm.stocks :as sk]
             [clojure.test :refer [deftest is testing]]))
 
 (deftest one-crisis-dated-twice-counts-once
@@ -33,26 +37,22 @@
   (is (= #{} (lb/currency-crises {2001 1.0 2003 2.0})) "no year before: unknown, not a crisis"))
 
 (deftest bnm-56c-23-banking-reads-the-penn-world-table-by-its-releases
-  ;; row y is read at December of y + 1 and read PWT at y - 1; the latest
-  ;; published at Dec 2015 was 2011 (PWT 8.0/8.1), and labour's share, the
-  ;; capital stock and TFP did not exist before 8.0 (July 2013)
-  (let [rs (bnm.releases/read-releases)
-        ys (into {} (for [y (range 1990 2020)] [y (+ 0.5 (* 0.001 (- y 1990) (- y 1990)))]))
+  ;; row y is read at December of y + 1; the latest PWT published at Dec
+  ;; 2015 held 2011 (PWT 8.0/8.1), and labour's share, the capital stock and
+  ;; TFP did not exist before 8.0 (July 2013)
+  (let [ys (into {} (for [y (range 1990 2020)] [y (+ 0.5 (* 0.001 (- y 1990) (- y 1990)))]))
         pwt {"labsh" {"AAA" ys} "csh_i" {"AAA" ys} "rtfpna" {"AAA" ys} "rkna" {"AAA" ys} "rgdpna" {"AAA" ys}}
         ix (zipmap lb/extended-names (range))
-        base (lb/extended-table [] pwt {} #{"AAA"} {})
-        fixed (lb/extended-table [] pwt {} #{"AAA"} {} {:releases rs})
-        at (fn [tb y k] (nth (tb ["AAA" y]) (ix k)))
-        late (lb/extended-table [] (update-vals pwt (fn [m] (update-vals m (fn [ys] (into {} (for [[y x] ys] [(+ y 2) x])))))) {} #{"AAA"} {})]
-    (is (some? (at base 2014 :labour-share)))
-    (is (= (at late 2014 :labour-share) (at fixed 2014 :labour-share)) "2011's value, two years staler")
-    (is (= (at late 2014 :investment-share) (at fixed 2014 :investment-share)))
-    (is (= (at late 2014 :tfp3) (at fixed 2014 :tfp3)))
-    (is (some? (at base 2010 :labour-share)))
-    (is (nil? (at fixed 2010 :labour-share)) "Dec 2011: no labour share published yet")
-    (is (nil? (at fixed 2010 :tfp3)))
-    (is (some? (at fixed 2010 :investment-share)) "the investment share was")
-    (is (= (at base 2014 :credit-wide) (at fixed 2014 :credit-wide)) "other columns untouched")))
+        tb (lb/extended-table [] pwt {} #{"AAA"} {})
+        to-2011 (lb/extended-table [] (update-vals pwt (fn [m] (update-vals m #(into {} (filter (fn [[y _]] (<= y 2011)) %))))) {} #{"AAA"} {})
+        at (fn [t y k] (nth (t ["AAA" y]) (ix k)))]
+    (is (some? (at tb 2014 :labour-share)))
+    (is (= (at to-2011 2014 :labour-share) (at tb 2014 :labour-share)) "2011's value: nothing later read")
+    (is (= (at to-2011 2014 :investment-share) (at tb 2014 :investment-share)))
+    (is (= (at to-2011 2014 :tfp3) (at tb 2014 :tfp3)))
+    (is (nil? (at tb 2010 :labour-share)) "Dec 2011: no labour share published yet")
+    (is (nil? (at tb 2010 :tfp3)))
+    (is (some? (at tb 2010 :investment-share)) "the investment share was")))
 
 (deftest bnm-9fg-a-gauge-flat-until-now-is-not-put-on-the-cap
   ;; world3 (the share of countries with an onset known in three years) is
@@ -103,9 +103,244 @@
 (deftest the-theorys-width
   ;; t120: banking's variant appends its inputs after the theory's own
   (is (= 2 (lb/theory-width {})))
-  (is (= 4 (lb/theory-width {:theory-world true :world-db {}})))
-  (is (= 5 (lb/theory-width {:theory-world true :world-db {} :contagion {}}))))
+  (is (= 4 (lb/theory-width {:theory-world true :world-db {}}))))
 
+(deftest pit-3-the-extended-pwt-profit-rate-waits-for-the-pwt-it-is-built-from
+  ;; PIT 3 (bnm-7yg.8.3.3, audit 3): EPWT is built from PWT, so a year is not
+  ;; read before PWT published it: at Dec 2015 PWT held 2011
+  (let [ys (into {} (for [y (range 1980 2020)] [y (+ 10.0 (* 0.01 (- y 1980) (- y 1980)))]))
+        ix (zipmap lb/extended-names (range))
+        at (fn [tb y k] (nth (tb ["AAA" y]) (ix k)))
+        tb (lb/extended-table [] {} {} #{"AAA"} {"epwt_profit_rate" {"AAA" ys}})
+        to-2011 (lb/extended-table [] {} {} #{"AAA"} {"epwt_profit_rate" {"AAA" (into {} (filter (fn [[y _]] (<= y 2011)) ys))}})]
+    (is (some? (at tb 2014 :profit-rate)))
+    (is (= (at to-2011 2014 :profit-rate) (at tb 2014 :profit-rate)) "nothing past 2011 read")
+    (is (= (at to-2011 2014 :profit-rate3) (at tb 2014 :profit-rate3)))))
+
+(deftest pit-3-the-oecd-valuation-reads-two-quarters-back
+  ;; PIT 3 (bnm-7yg.8.3.3, audit 14): the OECD's price-to-income and rent
+  ;; come out 4-6 months after the quarter
+  (let [t (+ 11 (* 12 2003)) q (quot (- t 2) 3)]
+    (is (= (- q 2) (lb/valuation-quarter t)))))
+
+(deftest pit-4-the-release-calendar-reaches-what-is-published-and-the-labels
+  ;; PIT 4 (bnm-7yg.8.3.4, audit 8, 9, 16): a catalogue published each year
+  ;; in month r (:release) has published through December of the year
+  ;; before once month r is reached, else the year before that; labels wait
+  ;; for the release of their window's end
+  (let [m (fn [y mo] (+ (* 12 y) (dec mo)))
+        rel {:known-lag 18 :release {:month 9}}]
+    (is (= (m 2009 12) (lb/published-through rel (m 2011 3))) "March 2011: UCDP's 2010 not out until October")
+    (is (= (m 2010 12) (lb/published-through rel (m 2011 10))))
+    (is (= (- (m 2011 3) 12) (lb/published-through {:known-lag 12} (m 2011 3))) "no calendar: the lag")
+    (is (= (m 2012 10) (lb/label-known-at rel (m 2011 2))) "a window ending Feb 2011 waits for October 2012")
+    (is (= (m 2012 10) (lb/label-known-at rel (m 2011 11))) "the release, the lag aside")
+    (is (= (+ (m 2011 2) 12) (lb/label-known-at {} (m 2011 2))) "no lag given: the lattice's 12")))
+
+(deftest pit-5-no-pwt-before-its-first-release
+  ;; PIT 5 (audit 13): PWT 5 came out May 1991; row 1988 is read at
+  ;; December 1989, before any PWT, so its PWT columns are unknown
+  (let [ys (into {} (for [y (range 1960 2020)] [y (+ 0.5 (* 0.001 (- y 1960)))]))
+        pwt {"labsh" {"AAA" ys} "csh_i" {"AAA" ys} "rtfpna" {"AAA" ys} "rkna" {"AAA" ys} "rgdpna" {"AAA" ys}}
+        ix (zipmap lb/extended-names (range))
+        tb (lb/extended-table [] pwt {} #{"AAA"} {})
+        at (fn [y k] (nth (tb ["AAA" y]) (ix k)))]
+    (is (nil? (at 1988 :investment-share)))
+    (is (some? (at 1995 :investment-share)) "after PWT 5")))
+
+(deftest credit-by-data-year-as-known-at-an-origin
+  ;; bnm-7yg.8.3.6: the BIS-or-WDI choice and the years read were taken from
+  ;; the whole file; as of an origin, only what was published by then
+  (let [q4 (fn [y] (+ 11 (* 12 y)))
+        bis (sk/series (for [y (range 2000 2012)] [(q4 y) (+ (q4 y) 6) (double y)]))
+        wdi (sk/series (for [y (range 1980 2012)] [(q4 y) (+ (q4 y) 9) (* -1.0 y)]))
+        db {["A" "finance/credit_gdp"] bis ["A" "finance/private_credit_gdp"] wdi}
+        t96 (q4 1996)]
+    (testing "legacy: the BIS's twelve years win, from the whole file"
+      (is (= 12 (count (lb/credit-by-year db "A" nil))))
+      (is (= 2011.0 (get (lb/credit-by-year db "A" nil) 2011))))
+    (testing "as of December 1996: no BIS yet, WDI through 1995"
+      (let [c (lb/credit-by-year db "A" t96)]
+        (is (= -1995.0 (get c 1995)))
+        (is (nil? (get c 1996)) "1996 published in September 1997")))
+    (testing "as of December 2012 the BIS has its ten years"
+      (is (= 2011.0 (get (lb/credit-by-year db "A" (q4 2012)) 2011))))
+    (testing "by-data-year as of t drops what was not out"
+      (is (= #{2000} (set (keys (lb/by-data-year db "A" "finance/credit_gdp" (+ (q4 2000) 6))))))
+      (is (empty? (lb/by-data-year db "A" "finance/credit_gdp" (+ (q4 2000) 5)))))))
+
+(deftest the-year-row's-names-cover-its-backcast-sources
+  ;; :loans-to-deposits is both a stabilizer and an extended dimension, JST's both times
+  (is (= [:loans-to-deposits] (for [[n c] (frequencies lb/year-raw-names) :when (> c 1)] n)))
+  (is (every? (set lb/year-raw-names) (keys lb/year-raw-sources)))
+  (is (= #{"jst" "bvx" "mv" "epwt" "wid" "gdd" "romer"} (set (vals lb/year-raw-sources))))
+  (is (every? (set (keys (bnm.known/read-first-public))) (vals lb/year-raw-sources)) "every source has a date"))
+
+(deftest a-known-floor-holds-onsets-to-their-year's-first-edition
+  ;; bnm-7yg.8.3.6: growth, inflation and currency onsets are read from
+  ;; annual WDI data; a year's onset is known no earlier than the edition
+  ;; first holding the year
+  (let [floor {1990 (+ 3 (* 12 1992)) 1991 (+ 3 (* 12 1993))}
+        cat {:onsets {"A" (sorted-set (* 12 1990) (* 12 1991))} :known-lag 18 :known-floor floor}]
+    (is (= (+ 3 (* 12 1992)) (lb/known-month cat (* 12 1990))) "April 1992, not July 1991")
+    (is (= [(* 12 1990)] (lb/known-onsets cat "A" (+ 3 (* 12 1992)))))
+    (is (= (+ 18 (* 12 1990)) (lb/known-month (dissoc cat :known-floor) (* 12 1990))) "without the floor, the lag")
+    (testing "published through the last December whose edition is out, and no later than the lag"
+      (is (= (+ 11 (* 12 1990)) (lb/published-through cat (+ 5 (* 12 1992)))))
+      (is (= (dec (* 12 1990)) (lb/published-through cat (dec (+ 3 (* 12 1992)))))
+          "before 1990's edition: the lag's month, cut to 1989's December")
+      (is (= (- (+ 7 (* 12 1993)) 18) (lb/published-through cat (+ 7 (* 12 1993)))) "the lag binds"))
+    (is (= (+ 3 (* 12 1992)) (lb/label-known-at cat (* 12 1990))) "a window resolves with its year's edition")
+    (is (= (+ 18 11 (* 12 1990)) (lb/label-known-at cat (+ 11 (* 12 1990)))) "or its lag, the later")))
+
+(deftest extended-table-reads-pwt-as-of-its-editions
+  ;; bnm-7yg.8.3.6: row y (read at December y + 1) from the newest PWT
+  ;; edition published by then holding the country
+  (let [mi (fn [y mo] (+ (* 12 y) (dec mo)))
+        csh (fn [ys] (into {} (for [y ys] [y (+ 0.2 (* 0.001 (- y 1980)))])))
+        pv {"csh_i" (bnm.known/vintages [{:vintage "5.6" :published (mi 1995 1) :rows {"A" (csh (range 1970 1993))}}
+                                         {:vintage "6.1" :published (mi 2002 10) :rows {"A" (csh (range 1970 2001)) "B" (csh (range 1970 2001))}}])}
+        ext (lb/extended-table [] {} {} ["A" "B"] {} {:pwt-vintages pv})
+        ix (zipmap lb/extended-names (range))
+        inv (fn [u y] (nth (get ext [u y]) (ix :investment-share)))]
+    (is (some? (inv "A" 1996)) "Dec 1997: PWT 5.6, through 1992")
+    (is (nil? (inv "B" 1996)) "B in no edition before 6.1")
+    (is (some? (inv "B" 2002)) "Dec 2003: PWT 6.1")))
+
+(deftest banking's-editions-read-and-date
+  (if-let [missing (seq (remove #(.exists (java.io.File. ^String %)) ["data/raw/vintages/laeven-valencia/2018-wp18206/onsets.tsv" "data/raw/slow/lv/lv2026.csv" "data/raw/slow/rr/onsets.csv" "data/slow/events.tsv"]))]
+    (println "skipped: no" (first missing))
+    (do
+  (let [eds (lb/banking-editions [])
+        by (group-by :source eds)]
+    (is (= 5 (count (by "lv"))))
+    (is (= (sort-by :published eds) eds))
+    (is (contains? (get-in (first (by "lv")) [:onsets "ARG"]) 1980) "LV 2008 lists Argentina 1980")
+    (is (not (contains? (get-in (nth (by "lv") 3) [:onsets "ARG"]) 1995)) "borderline left out")
+    (let [cat (lb/with-editions {:onsets {"AZE" (sorted-set (* 12 2015))} :known-lag 18} eds true)]
+      (is (not-any? #{(* 12 2015)} (lb/known-onsets cat "AZE" (* 12 2020))) "AZE 2015 first listed in 2026")
+      (is (some #{(* 12 2015)} (lb/known-onsets cat "AZE" (* 12 2027)))))))))
+
+(deftest a-late-listed-onset-is-unknown-to-every-reader-until-listed
+  ;; code review of 2 December 2026: Azerbaijan's 2015 onset is first listed in
+  ;; the 2026 edition; the tension resets, the aftermath kernels, the
+  ;; benchmarks and the long-run share read the final catalogue instead
+  (let [m (* 12 2015)
+        arm (* 12 2009)
+        eds [{:source "lv" :published (* 12 2012) :onsets {"ARM" #{2009}}}
+             {:source "lv" :published (+ 6 (* 12 2026)) :onsets {"ARM" #{2009} "AZE" #{2015}}}]
+        final {:onsets {"AZE" (sorted-set m) "ARM" (sorted-set arm)} :known-lag 18}
+        cat (lb/with-editions final eds false)
+        t (+ 11 (* 12 2017))
+        later (+ 11 (* 12 2026))]
+    (testing "the onsets the catalogue showed"
+      (is (empty? (lb/onsets-at cat "AZE" t)))
+      (is (= [m] (seq (lb/onsets-at cat "AZE" later))))
+      (is (= [arm] (seq (lb/onsets-at cat "ARM" t))))
+      (is (= [m] (seq (lb/onsets-at final "AZE" t))) "no editions: the final catalogue, as before"))
+    (testing "benchmarks"
+      (is (false? (bm/last-12? cat "AZE" (+ m 20))))
+      (is (false? (bm/ten-years? cat "AZE" t)))
+      (is (= 0.0 (bm/long-run-share cat ["AZE" "ARM"] "AZE" t)))
+      (is (= 0.5 (bm/long-run-share cat ["AZE" "ARM"] "AZE" later))))
+    (testing "aftermath kernels"
+      (let [row (af/known-row {"b" (:onsets final)} (fn [_ t] (lb/published-through cat t)) "b" ["b"] ["AZE" "ARM"]
+                              (fn [_ u t] (lb/onsets-at cat u t)))]
+        (let [none (af/known-row {"b" {"ARM" [arm]}} (fn [_ t] (lb/published-through cat t)) "b" ["b"] ["AZE" "ARM"])]
+          (is (= (none "AZE" t) (row "AZE" t)) "as if AZE had no onset")
+          (is (not= (none "AZE" later) (row "AZE" later)) "and counted once listed"))))
+    (testing "watch-list and ledger history: persistence, climatology, hard rows (second review, 2 December 2026)"
+      (let [cat (assoc-in cat [:from "AZE"] (* 12 1975))
+            early (* 12 1995)
+            cat (-> cat (assoc-in [:onsets "AZE"] (sorted-set early m))
+                    (assoc :as-of-onsets (fn [u tt] (cond-> (if (= u "AZE") [early] []) (>= tt (+ 6 (* 12 2026))) (conj m)))))
+            h (wl/origin-history cat "AZE" t)]
+        (is (= (- (/ (- t early) 12.0)) (:pers h)) "the 1995 onset, not the unlisted 2015 one")
+        (is (= (/ 1.0 (/ (- t (* 12 1975)) 12.0)) (:clim h)) "one onset known, not two")
+        (is (true? (:hard h)) "no onset known in the ten years to 2017")
+        (is (= (- (/ (- later m) 12.0)) (:pers (wl/origin-history cat "AZE" later))) "once listed, 2015 counts")))
+    (testing "tension resets when the onset is known by its editions"
+      (let [r (lb/resolution-months cat "AZE")]
+        (is (= 1 (count r)))
+        (is (>= (first r) (+ 6 (* 12 2026))))
+        (is (= #{(lb/known-month final m)} (set (lb/resolution-months final "AZE"))) "no editions: as before")))))
+
+(deftest the-half-decade-vector-is-masked-under-exclude
+  ;; code review, 2 December 2026: JST first public October 2016
+  (let [r {:specific-long {:credit 1.0 :mortgages 1.0 :house-prices 1.0 :credit-gap-z 1.0}
+           :invariant {:norm-long 1.0 :resonance 1.0 :since-world-wave 1.0} :process {:world-k10 1.0}}
+        jst (into {} (for [y (range 1990 2021)] [["USA" y] r]))
+        cat {:onsets {"USA" (sorted-set (* 12 2008))} :known-lag 18 :from {"USA" (* 12 1950)}}
+        fp {"jst" (+ 9 (* 12 2016))}
+        t (+ 11 (* 12 2014))
+        masked ((:half-decade (lb/annual-raw jst {} cat {:first-public fp})) "USA" t)
+        open ((:half-decade (lb/annual-raw jst {} cat {})) "USA" t)]
+    (is (= (count lb/half-raw-names) (count open)))
+    (is (= 1.0 (first open)) "allowed: the Macrohistory row is read")
+    (is (every? nil? (map #(nth masked (.indexOf lb/half-raw-names %)) (keys lb/half-raw-sources))) "before JST was public: nothing")
+    (is (= (subvec open 6 9) (subvec masked 6 9)) "the catalogue's history is kept")
+    (is (= 1.0 (first ((:half-decade (lb/annual-raw jst {} cat {:first-public fp})) "USA" (+ 11 (* 12 2017))))) "after: read")))
+
+(deftest bnm-09t-at-risk-as-published-at-the-origin
+  ;; onset January 2000 (24000), busy its year, known 18 months on
+  (let [base {:onsets {"AAA" (sorted-set 24000)}
+              :busy {"AAA" (into (sorted-set) (range 24000 24012))}
+              :from {"AAA" 0} :through {"AAA" 30000} :known-lag 18 :grid [12 0] :refractory 60}
+        pub (assoc base :at-risk-published true)
+        year (fn [cat t] (#'lb/onset-in? cat "AAA" t t (+ t 24)))]
+    (testing "a crisis not yet published leaves the row at risk, labelled by the window"
+      (is (nil? (year base 24011)) "final data: busy in 2000")
+      (is (false? (year pub 24011)) "at December 2000 nothing of 2000 is published; no onset in 2001-02"))
+    (testing "the refractory gap starts once the onset is published"
+      (is (nil? (year base 24023)))
+      (is (nil? (year pub 24023)) "known at 24018: 2002-03 are within five years")))
+  (testing "busy months after the origin are not read"
+    (let [base {:onsets {"AAA" (sorted-set)} :busy {"AAA" (sorted-set 24013)}
+                :from {"AAA" 0} :through {"AAA" 30000} :known-lag 3}
+          lead (fn [cat t] (#'lb/onset-in? cat "AAA" t (+ t 3) (+ t 12)))]
+      (is (nil? (lead base 24011)) "final data: busy in the window's run-up")
+      (is (false? (lead (assoc base :at-risk-published true) 24011)))))
+  (testing "a barred month is read once its year is over and published"
+    (let [base {:onsets {"AAA" (sorted-set)} :busy {"AAA" (sorted-set)} :from {"AAA" 0} :through {"AAA" 30000}
+                :known-lag 18 :grid [12 0] :barred {"AAA" #{24036 24048}}}
+          year (fn [cat t] (#'lb/onset-in? cat "AAA" t t (+ t 24)))
+          pub (assoc base :at-risk-published true)]
+      (is (nil? (year base 24035)) "final data: January 2003 and 2004 barred")
+      (is (false? (year pub 24035)) "at December 2002 neither 2002 nor 2003 is published")
+      (is (= #{24036} (get-in (#'lb/published-at-risk (assoc pub :known-lag 0) "AAA" 24035) [:barred "AAA"]))
+          "with no lag, 2002's bar is read at its December; 2003's year is not over"))))
+
+(deftest t191-split-learns-the-final-at-risk-set
+  ;; t191-split: under :at-risk-train-final a kind is scored at risk as
+  ;; published and learns at risk on the final data; onset January 2000,
+  ;; busy its year, known 18 months on
+  (let [base {:onsets {"AAA" (sorted-set 24000)}
+              :busy {"AAA" (into (sorted-set) (range 24000 24012))}
+              :from {"AAA" 0} :through {"AAA" 30000} :known-lag 18 :grid [12 0] :refractory 60}
+        pub (assoc base :at-risk-published true)
+        split (assoc pub :at-risk-train-final true)
+        tg (fn [cat t] (lb/onset-target cat ["AAA"] t t (+ t 24)))
+        k (fn [t] (lb/label-known-at base (+ t 24)))]
+    (testing "as before without the key"
+      (is (nil? (tg base 24011)))
+      (is (= {:y false :known-at (k 24011)} (tg pub 24011)))
+      (is (= (tg base 24011) (tg (assoc base :at-risk-train-final true) 24011)) "nothing without :at-risk-published"))
+    (testing "at risk only as published: scored, not learned"
+      (is (= {:y false :known-at (k 24011) :learn false} (tg split 24011))))
+    (testing "at risk on both: learned on the final label, scored on the published one"
+      (is (= {:y false :known-at (k 24071)} (tg pub 24071)))
+      (is (= {:y false :known-at (k 24071) :score false} (tg split 24071))))
+    (testing "an aggregate learns only its members at risk on the final data"
+      (let [two (-> split
+                    (assoc-in [:onsets "AAA"] (sorted-set 24000 24030))
+                    (assoc-in [:onsets "BBB"] (sorted-set))
+                    (assoc-in [:busy "BBB"] (sorted-set))
+                    (assoc-in [:from "BBB"] 0) (assoc-in [:through "BBB"] 30000))]
+        (is (= {:y false :known-at (k 24011) :score true}
+               (lb/onset-target two ["AAA" "BBB"] 24011 24011 24035))
+            "AAA, at risk only as published, has the onset; BBB, at risk on both, has none")))))
+
+;; bnm-suj restored for t193 (docs/CALIBRATION.md, step 3)
 (deftest a-crisis-is-busy-through-its-span
   ;; bnm-suj: events.tsv keeps onsets only, so :busy held the onset quarter
   ;; and the years inside a crisis stayed at risk; data/derived/
@@ -135,5 +370,5 @@
              :from {"IRL" 0} :through {"IRL" (* 12 2030)}}
         spans {"IRL" [[irl08 (+ (* 12 2013) 11)]]}]
     (is (= cat (lb/run-catalogue cat {})))
-    (is (true? (:unknown-past-through (lb/run-catalogue cat {:catalogue-through true}))))
     (is (= (lb/with-spans cat spans) (lb/run-catalogue cat {:banking-spans spans})))))
+

@@ -14,10 +14,14 @@
 (def probability
   "The options the escalation probabilities are recalibrated with
   (augur.calibrate): bins with these upper edges, each starting with 10
-  pseudo-observations at the raw probability, forgetting as the spread does."
+  pseudo-observations at the raw probability, forgetting as the spread does.
+  The table is keyed [channel stratum] (bnm.eval/outcomes): 4 escalation
+  channels by 3 strata, so it holds at most 12 keys (augur.calibrate
+  refuses a batch that would pass :max-keys)."
   {:edges [0.02 0.05 0.1 0.15 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 0.95 1.0]
    :shrink 10.0
-   :forget forget})
+   :forget forget
+   :max-keys 12})
 
 ;; --- spread ------------------------------------------------------------------------------
 ;; The simulations' spread misses the shocks the model has no way to see coming,
