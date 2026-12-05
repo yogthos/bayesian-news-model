@@ -277,6 +277,14 @@
   [opts]
   (flag-choice opts :at-risk-published))
 
+(defn banking-spans-choice
+  "--banking-spans true (bnm-suj, restored for t193): banking crises busy
+  from onset to end (data/derived/banking-spans.tsv,
+  bnm.lattice-banking/with-spans), so the years inside a crisis are not
+  rows at risk. Changes the target. Off by default."
+  [opts]
+  (flag-choice opts :banking-spans))
+
 (defn at-risk-train-published-choice
   "--at-risk-train-published k1,k2 (t191-split, bnm-09t), with
   --at-risk-published true: the kinds that also learn at risk as
@@ -548,6 +556,7 @@
                                                               (str "data/derived/sovereign-" % "-coverage.csv"))
                                           "sovereign_default"))
                 (at-risk cat-db (:at-risk opts)))
+      (banking-spans-choice opts) (update lb/kind lb/with-spans (lb/read-spans lb/spans-path))
       ;; every catalogue at its publication (docs/AVAILABILITY.md): the
       ;; release calendars, the WDI editions, banking's editions
       true (#(with-release-calendar % (filter % (keys release-calendars))))
@@ -584,7 +593,7 @@
    :food-outcomes :growth-outcomes :fiscal-outcomes :next-quarter :horizon-priors :fresh-frailty
    :fresh-inputs :catalogue-through :write-reference
    ;; round 3: banking and theory variants
-   :banking-coverage :banking-gauges :banking-spans :wide-credit :long-baseline :splice-credit
+   :banking-coverage :banking-gauges :wide-credit :long-baseline :splice-credit
    :credit-denominator :theory-contagion :bloc-theory :clim-prior :leading-food2 :global-gauges
    :raw-prior :global-raw-prior :global-shapes :theory-signs :theory-decay-precision :theory-decay-level])
 
@@ -749,6 +758,7 @@
    :vdem-before-v10 (vdem-before-v10-choice opts)
    :lead-delay (lead-delay-choice opts)
    :at-risk-published (at-risk-published-choice opts)
+   :banking-spans (banking-spans-choice opts)
    ;; t191-split: banking builds its own catalogue
    :at-risk-train-final (boolean (some-> (at-risk-train-published-choice opts) (contains? "banking_crisis") not))})
 

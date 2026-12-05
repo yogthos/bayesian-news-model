@@ -115,6 +115,41 @@
      :through (into {} (for [u units] [u (max (* 3 (inc cov-q)) (if (rr-units u) (* 12 2017) 0) (if (jst-units u) (* 12 2021) 0))]))
      :known-lag banking-known-lag}))
 
+;; bnm-suj: each crisis's span, onset to end (scripts/banking-spans.py);
+;; restored for t193 (docs/CALIBRATION.md, step 3)
+(def spans-path "data/derived/banking-spans.tsv")
+
+(defn read-spans
+  "{iso [[from to] ...]} in months from a spans table (iso, from YYYY-MM,
+  to YYYY-MM, source)."
+  [path]
+  (let [m (fn [s] (let [[y mo] (str/split s #"-")] (+ (* 12 (parse-long y)) (dec (parse-long mo)))))]
+    (with-open [r (io/reader path)]
+      (reduce (fn [acc line]
+                (let [[iso a b] (str/split line #"\t")]
+                  (update acc iso (fnil conj []) [(m a) (m b)])))
+              {} (doall (remove str/blank? (line-seq r)))))))
+
+(defn with-spans
+  "The catalogue `cat` with each crisis busy from its start to its end
+  (`read-spans`), for the units it covers: the years inside a crisis are
+  not at risk of a new one (world-run --banking-spans, bnm-suj)."
+  [cat spans]
+  (update cat :busy
+          (fn [busy]
+            (reduce-kv (fn [b u ss]
+                         (if (contains? b u)
+                           (update b u into (mapcat (fn [[a z]] (range a (inc z))) ss))
+                           b))
+                       busy spans))))
+
+(defn run-catalogue
+  "The catalogue `cat` as a run reads it: :banking-spans, a `read-spans`
+  map, each crisis busy to its end (bnm-suj)."
+  [cat {:keys [banking-spans]}]
+  (cond-> cat
+    banking-spans (with-spans banking-spans)))
+
 (defn possible-onset?
   "Whether the catalogue's rule could date an onset of `unit` in months
   (lo, hi] (bnm-96j, world-run --at-risk catalogue): a month on its :grid
@@ -1127,10 +1162,11 @@
   :stable, the gauges' standardizer without its flat-history cap (bnm-9fg);
   :dated-credit, the credit-family inputs from the BIS from the December
   2003 origin (bnm-9vm option A, `dated-from`); :backcast :exclude (--backcast exclude);
-  :at-risk-published (bnm-09t, `onset-in?`). Every input
+  :at-risk-published (bnm-09t, `onset-in?`); :banking-spans, each crisis
+  busy to its end (`spans-path`, bnm-suj). Every input
   as published at each origin (docs/AVAILABILITY.md)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [gauge-std dated-credit theory-offset theory-world theory-outside-panel recession-hold backcast at-risk-published at-risk-train-final]}]
+  ([end known-run {:keys [gauge-std dated-credit theory-offset theory-world theory-outside-panel recession-hold backcast at-risk-published at-risk-train-final banking-spans]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         ;; --backcast exclude: series.tsv's later compilations no earlier than public
         sopts (fn [extra] (cond-> extra (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
@@ -1144,6 +1180,8 @@
         jst (into {} (for [r (mh/build jst-rows (mh/read-intensity nil) (mh/read-regimes) (mh/read-credit-gap) dated)]
                        [[(:iso r) (:year r)] r]))
         cat (-> (catalogue jst-rows)
+                ;; --banking-spans (bnm-suj): each crisis busy to its end
+                (run-catalogue {:banking-spans (when banking-spans (read-spans spans-path))})
                 ;; known onsets as the catalogue's editions listed them (bnm-7yg.8.3.6)
                 (with-editions (banking-editions jst-rows) (not= :exclude backcast))
                 ;; --at-risk-published (bnm-09t): banking's catalogue is built here,

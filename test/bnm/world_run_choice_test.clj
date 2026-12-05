@@ -122,7 +122,7 @@
    :food-outcomes :growth-outcomes :fiscal-outcomes :next-quarter :horizon-priors :fresh-frailty
    :fresh-inputs :catalogue-through :write-reference
    ;; round 3
-   :banking-coverage :banking-gauges :banking-spans :wide-credit :long-baseline :splice-credit
+   :banking-coverage :banking-gauges :wide-credit :long-baseline :splice-credit
    :credit-denominator :theory-contagion :bloc-theory :clim-prior :leading-food2 :global-gauges
    :raw-prior :global-raw-prior :global-shapes :theory-signs :theory-decay-precision :theory-decay-level])
 
@@ -193,3 +193,17 @@
   (is (true? (wr/market-rerank-choice {:market-rerank "true"} ["coup" "market_crash"])))
   (is (= ["bnm.world-run: --market-rerank true re-ranks market_crash, which is not run" {}]
          (refusal #(wr/market-rerank-choice % ["coup"]) {:market-rerank "true"}))))
+
+;; bnm-suj restored for t193 (docs/CALIBRATION.md, step 3)
+(deftest banking-spans-reach-the-run's-catalogue
+  ;; with the flag, Ireland's 2012 (ESRB: 2008-09 to 2013-12) is busy
+  (when (.exists (java.io.File. "data/derived/banking-spans.tsv"))
+    (let [irl12 (+ (* 12 2012) 5)
+          busy (fn [opts] (contains? (get-in (wr/run-catalogues opts) ["banking_crisis" :busy "IRL"]) irl12))]
+      (is (false? (busy {})))
+      (is (true? (busy {:banking-spans "true"}))))))
+
+(deftest banking-spans-reach-the-spec-options
+  ;; t127: banking's lattice builds its own catalogue, so the flag must reach build-specs
+  (is (true? (:banking-spans (wr/spec-opts {:banking-spans "true"}))))
+  (is (not (:banking-spans (wr/spec-opts {})))))
