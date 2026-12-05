@@ -371,11 +371,11 @@ for this file.
 | t190-pub2 | 2026-12-04 | t190-pub at 984d447, the flag reaching banking | banking (12 byte for byte t190-pub) | banking log -0.0001 [-0.0011 +0.0010]; pooled +0.0041 [+0.0015 +0.0074] | user's (pending) | bnm-09t |
 | t191-split | 2026-12-04 | scored as published; inflation and fiscal learn as published, the rest the final set (e4fb047) | inflation, fiscal (in-sample choice) | 11 kinds p byte for byte t189-fp; inflation +0.0586, fiscal +0.0192; pooled +0.0060 [+0.0033 +0.0092] | yes: base of record (thirty-fifth note, 4 December) | bnm-09t |
 | t192-rerank | 2026-12-04 | t191-split with market crashes' year country forecasts re-ranked within each December origin, mean held (v2's R2 ported) | market (rerank) | identity checks hold; market within-origin AUC 0.531 to 0.739, alert cost +0.206 [+0.102 +0.337], log +0.0134 [-0.0181 +0.0428]; 3 months late keeps 80% | yes: base of record (thirty-sixth note, 4 December) | review item 5 |
-| t193-suj | 2026-12-05 | t192-rerank with `--banking-spans true` (bnm-suj, single-fix arm) | banking | pending | attribution only | step 3 |
-| t193-34 | 2026-12-05 | t192-rerank with `:flow-std-min-origins 10` (bnm-56c.34, single-fix arm) | any | pending | attribution only | step 3 |
-| t193-93n | 2026-12-05 | t192-rerank with the frailty prior-predictive start (bnm-93n, single-fix arm) | any | pending | attribution only | step 3 |
-| t193-1hu | 2026-12-05 | t192-rerank with `:common-support true` (bnm-1hu, leader form, augur v0.28.0; single-fix arm) | any | pending | attribution only | step 3 |
-| t193-fixes | 2026-12-05 | t192-rerank with all four step 3 fixes | any | pending | user's (after 2027-Q1) | step 3 |
+| t193-suj | 2026-12-05 | t192-rerank with `--banking-spans true` (bnm-suj, single-fix arm) | banking | Brier −0.00001; 2020-22 fold loss −0.00002 | attribution only | step 3 |
+| t193-34 | 2026-12-05 | t192-rerank with `:flow-std-min-origins 10` (bnm-56c.34, single-fix arm) | any | Brier −0.00016; no fold loss | attribution only | step 3 |
+| t193-93n | 2026-12-05 | t192-rerank with the frailty prior-predictive start (bnm-93n, single-fix arm) | any | Brier −0.00083, loss; 2013-19, 2020-22 | attribution only | step 3 |
+| t193-1hu | 2026-12-05 | t192-rerank with `:common-support true` (bnm-1hu, leader form, augur v0.28.0; single-fix arm) | any | Brier −0.00033; 2013-19 loss | attribution only | step 3 |
+| t193-fixes | 2026-12-05 | t192-rerank with all four step 3 fixes | any | Brier −0.00103; 2013-19, 2020-22 losses: clearly worse, not adopted | user's (after 2027-Q1) | step 3 |
 
 ### Registered and not run
 

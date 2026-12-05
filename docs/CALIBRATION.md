@@ -6459,3 +6459,30 @@ A pooled gain is not required: neutral is acceptable for a correctness fix.
 - *The leader is not in the traces.* The traces hold weights only, not the pairwise records. A weight-based proxy is the group with the largest weight over prior, but it is not the leader, since a group can beat the leader on their shared rows. To show the leader of a node, a kind of t193-1hu is replayed unscored with the averaging state kept. The replay is accepted only if its forecasts are byte-identical to t193-1hu's. It runs only if t193-1hu is clearly worse or the decomposition below needs it.
 - *If t193-1hu causes harm,* its losses are decomposed by kind and by the class of the groups whose weights moved most, before any exemption is considered. A structural exemption, or prior-predictive structural inputs before first information, would be a modelling change: a separately reviewed and registered shadow, not part of this series.
 - Script: `docs/studies/t193_groups.clj`, written before any t193 result is read.
+
+### Step 3 result (5 December 2026): t193-fixes is clearly worse; the base stays t192-rerank
+
+All five runs were made from bnm-pub at d39f188 and scored by `docs/studies/t193_score.clj` against t192-rerank: year country nodes, December origins 2003-2022, on the rows both runs issued, with the run's labels. Per-kind Brier figures come from `bnm.links --runs`. Logs are in `data/runs/logs/t193-*`.
+
+| run | pooled Brier | fold losses, 90% interval below 0 | alert cost, bench − run | AUC gain | gate |
+|---|---|---|---|---|---|
+| t193-fixes | −0.00103 [−0.00230 +0.00013] | 2013-19 −0.00146, 2020-22 −0.00385 | −0.0081 [−0.0187 +0.0055] | −0.0103 | clearly worse (i) |
+| t193-suj | −0.00001 | 2020-22 −0.00002 | −0.00003 | −0.0008 | fails (i) on a negligible fold loss |
+| t193-34 | −0.00016 | none | −0.0028 [−0.0190 +0.0120] | +0.0001 | see below |
+| t193-93n | −0.00083 [−0.00154 −0.00003] | 2013-19, 2020-22, pooled | −0.0077 [−0.0149 +0.0001] | −0.0048 | clearly worse (i) |
+| t193-1hu | −0.00033 | 2013-19 −0.00070 | −0.0033 | −0.0008 | clearly worse (i) |
+
+- *Scope (iii).* It held for every run:
+  - t193-suj changed banking only;
+  - the other arms may change any kind, and every arm changed all 13.
+  - The t193-fixes-nosuj check is running; its result will be added when it finishes.
+- *Gate (ii).* No alert-cost interval lies wholly below 0.
+- *A contradiction in the registration, disclosed.* Gate (i) is the fold rule, which requires a pooled Brier gain. The same entry also says a pooled gain is not required. Both were written before any result, and the error is mine. It does not decide t193-fixes, which loses non-thin folds under either reading. It decides only the attribution arm t193-34, which has no fold loss and a pooled −0.00016. That reading is left to the user and is not chosen here.
+- *Attribution (Brier by kind; t193-fixes: market −0.0115, food −0.0053, growth −0.0013; violence +0.0022, fiscal +0.0014, coup +0.0013).*
+  - **Market:** 93n −0.0079, 34 −0.0021, 1hu −0.0007.
+  - **Food:** 34 −0.0044, 93n −0.0034.
+  - **Growth:** 34 −0.0017, 1hu −0.0015, 93n −0.0013.
+  - **Banking:** 34 +0.0018, but in t193-fixes it is −0.0001.
+  - The largest single cost is the frailty prior-predictive start (93n), in market crashes. The 10-origin standardizer (34) costs food and growth but gains banking, coups and fiscal. Common support (1hu) is small and spread, worst in war (−0.0016) and growth.
+- *bnm-1hu group diagnostics* (`data/runs/logs/t193-1hu-groups.txt`). The largest log-weight changes are large in both structural and source-late groups, ±8 to ±17 in log weight, mostly moves to or from the 1e-6 floor. They do not separate the two classes. t193-1hu's 2013-19 loss falls mostly in war and growth. The registered replay that keeps the averaging state is the next step if that is pursued.
+- *Decision.* Per the registration, t193-fixes is not adopted and no recombination is made here. Any recombination, for example 34 with suj, or 34 alone, is a new registered run on the user's call. The 2027-Q1 issue stays on t192-rerank.
