@@ -6518,3 +6518,15 @@ All five runs were made from bnm-pub at d39f188 and scored by `docs/studies/t193
   - Under common support, credit-wide (source-late, from 1967) leads banking from 2010, at weights of 0.97-1.00. This holds in t193-1hu and in t193-fixes-nosuj until 2020, so `up` cannot take over early and 34's gain is gone. Decomposed: fixes-nosuj against 34 is −0.0018; suj within the combination is −0.00016.
   - The floor fault above likely prolongs credit-wide's lead; not separated here.
 - **Classes:** 1hu implementation; 93n approach (propagation); 34 not clearly worse; suj negligible (its 2020-22 loss is −0.00002).
+
+**bnm-57e fix, registered (5 December 2026, before any code or run; the user: "fix the bug in augur and tag a new release ... then see if it addresses the issue").**
+- *The fix.* After each period's update, every pairwise record D_jk is clamped to [−B, B], with B = log(n / 1e-6) for n models. In log terms this is the bound the posterior's per-period floor puts on any model's deficit to the top under equal priors (bnm's case), so a model behind by the floor recovers once it has won back B discounted nats, as under the posterior.
+  - The output floor, the leader form, issue-time liveness and the all-live byte identity are unchanged.
+  - Through the base, a deficit can reach 2B; that is kept.
+- *Tests (augur, test first):*
+  - in the planted takeover world (the leader's signal dies at period 60, one model never live), the new leader passes 0.5 within 5 periods of the posterior's switch (now 28 against 3);
+  - every existing test still passes.
+- *Release:* augur v0.29.0, pinned in bnm.
+- *Check run t193-1hu-floor:* t193-1hu's command at the new pin, scored by `docs/studies/t193_score.clj` against t192-rerank under the harm screen as the user read it (gate (i) a non-thin fold loss not overridden by dominance; (ii); (iii) any kind). It is also compared with t193-1hu for war, growth and banking.
+  - It answers one question: does the fix remove 1hu's harm?
+  - It is not a candidate. No recombination or adoption follows from it before the 2027-Q1 issue, and t193-fixes is not rerun unless the user asks.

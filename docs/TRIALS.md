@@ -376,6 +376,7 @@ for this file.
 | t193-93n | 2026-12-05 | t192-rerank with the frailty prior-predictive start (bnm-93n, single-fix arm) | any | Brier −0.00083, loss; 2013-19, 2020-22 | attribution only | step 3 |
 | t193-1hu | 2026-12-05 | t192-rerank with `:common-support true` (bnm-1hu, leader form, augur v0.28.0; single-fix arm) | any | Brier −0.00033; 2013-19 loss | attribution only | step 3 |
 | t193-fixes | 2026-12-05 | t192-rerank with all four step 3 fixes | any | Brier −0.00103; 2013-19, 2020-22 losses: clearly worse, not adopted | user's (after 2027-Q1) | step 3 |
+| t193-1hu-floor | 2026-12-05 | t193-1hu with the bnm-57e floor fix (augur v0.29.0) | any | pending | check only: does the fix remove 1hu's harm | step 3 |
 
 ### Registered and not run
 
@@ -457,7 +458,7 @@ for this file.
 
 ### Counts
 
-- Scored runs in the table above: 157 rows, of which 144 candidates, 4 attribution arms (t193-suj, t193-34, t193-93n, t193-1hu) and 9 diagnostic or information runs (t52-fx31, t61-mc-sub, t61-mc-p0, t67-annual103, t83-diag-free, t95-trace, t103-trace, t157-recal-all, t162-recal-fiscal). 35 of the rows were adopted in whole or for some kinds.
+- Scored runs in the table above: 158 rows, of which 144 candidates, 5 attribution arms or checks (t193-suj, t193-34, t193-93n, t193-1hu, t193-1hu-floor) and 9 diagnostic or information runs (t52-fx31, t61-mc-sub, t61-mc-p0, t67-annual103, t83-diag-free, t95-trace, t103-trace, t157-recal-all, t162-recal-fiscal). 35 of the rows were adopted in whole or for some kinds.
 - Registered and not run: 5 (t76-both, t86-ldelay, t86-nolead, t86-ydelay, t164-food).
 - Not counted: 5 corrected bases, 17 adoption builds, 21 off-path, reproduction and version checks, 3 superseded first runs.
 - Unnumbered harness run families, 11-12 November: 8.
