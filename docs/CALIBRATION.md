@@ -6205,8 +6205,14 @@ Disclosed from the build: test 5 (a common shift changes nothing) holds to 1e-6,
 - Pooled alert cost over all kinds: +0.016 [+0.007, +0.027], a gain.
 - Grade "ranking", with log skill +0.073 and p/rate 1.29.
 - Episodes unchanged: 2007 and 2008 caught, 2006 missed (mean p 0.147 against 0.156).
-- Read with care, as bnm.alerts notes: market crashes' alerts on 2013-22 alone still cost more than never alerting (0.478 against 0.332).
+- *Correction, written after this result.* As first written, this line quoted bnm.alerts' R4 note (0.478 against 0.332) as if it were this run's figure. That note was a fixed table from 28 November, so it did not describe this run. Computed from the rows: on origins 2013-22, market crashes' alerts cost 0.669 in t191-split and 0.478 in t192-rerank, against 0.347 for never alerting. The re-rank cuts that decade's cost by 0.191, but alerts there still cost more than never alerting. Matching the old table's 0.478 is a coincidence.
+- *Bug fixed:* bnm.alerts' R4 note now computes the cost and the never-alerting cost from the run's own 2013-22 rows (test first, in alerts_test), and the alerts log is regenerated.
 
 *3-month-late check:* with every input read 3 months early, the AUC change is +0.168 [+0.100, +0.240], 80% of the on-time +0.208. By the registered label, the claim is **"selects countries at risk"**.
 
 *Decision.* The user's. The guide (v2's gate and the identity checks) is met. Development sample only, and the first forward evidence is the 2027-Q1 scoring.
+
+**Base move to t192-rerank (registered 4 December 2026, before the check).** The user: "adopt". The steps are as for t191-split.
+1. **Byte-for-byte check, recorded as an issue runs it.** Run the base's command (bnm.ledger/command, end 24311) plus `--market-rerank true` into data/runs/t192-rerank-repro, under `bnm.ledger/recording`, from the worktree bnm-pub at the commit that adds the bnm.alerts R4 fix on top of c7cfe46. That fix changes no forecast, but it is under the ledger's code paths, so base-code has to include it. All 13 forecasts.tsv must equal t192-rerank's. The files it opens go to data/runs/logs/t192-rerank-repro-inputs.edn. Expected: the same 69 inputs with the same hashes, since the re-rank reads data/slow/series.tsv and variables.tsv, which are already inputs.
+2. **If they are equal,** bnm.ledger moves (ledger test first): `base` "t192-rerank", `base-code` that commit, `base-files` t192-rerank's 13 sha256s, and `command` with the flag. `inputs` and `base-inputs` stay as recorded. Then the full suite and the docs: HANDOVER, PHASE-CHANGES (the thirty-sixth note to L1), TRIALS and the bd memory. Any other difference stops the move.
+3. **If any kind differs,** the base stays t191-split and the difference is diagnosed.

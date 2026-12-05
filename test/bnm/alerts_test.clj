@@ -114,11 +114,16 @@
   (is (some #{["growth_collapse" 2019]} al/outliers)))
 
 (deftest r4's-caution-notes-the-kinds-whose-alerts-lost-to-never-alerting
-  ;; R4 (28 November 2026): at market crashes and sovereign defaults, alerts
-  ;; at p >= 0.2 cost more than never alerting on 2013-22; kept, with a note
-  (is (= #{"market_crash" "sovereign_default"} (set (keys al/r4-caution))))
-  (let [lines (al/caution-lines ["coup" "market_crash" "sovereign_default"])]
-    (is (= 2 (count lines)))
-    (is (every? #(re-find #"R4" %) lines))
-    (is (re-find #"market_crash" (first lines))))
-  (is (empty? (al/caution-lines ["coup"]))))
+  ;; R4 (28 November 2026): a kind whose alerts at p >= 0.2 cost more than
+  ;; never alerting on origins 2013-22 is shown with a note. Computed from
+  ;; the run's own rows: a fixed table went stale when the base moved
+  ;; (t192-rerank's report printed t182-rel's 0.478 for t191-split's 0.669)
+  (let [d (fn [y] (+ (* 12 y) 11))
+        cs {"market_crash" {["AAA" (d 2014)] [0.5 false] ["BBB" (d 2014)] [0.5 false] ["CCC" (d 2015)] [0.1 true]
+                            ["AAA" (d 2005)] [0.5 true]}
+            "coup" {["AAA" (d 2014)] [0.01 false] ["BBB" (d 2015)] [0.3 true]}}
+        lines (al/caution-lines cs 0.2 4.0)]
+    (is (= 1 (count lines)))
+    (is (re-find #"market_crash's alerts at p >= 0.2 cost 2.000 on 2013-22 against 1.333 for never alerting" (first lines))
+        "2013-22 only: 1 miss x 4 + 2 false alarms over 3 rows, against 1 onset x 4 over 3")
+    (is (empty? (al/caution-lines {"market_crash" {["AAA" (d 2005)] [0.5 false]}} 0.2 4.0)) "no rows in 2013-22")))

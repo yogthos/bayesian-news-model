@@ -137,20 +137,21 @@
    ["growth_collapse" (+ 8 (* 12 2008)) (+ 2 (* 12 2009))]
    ["growth_collapse" (+ 11 (* 12 2019)) (+ 5 (* 12 2020))]])
 
-(def r4-caution
-  "Kinds whose alerts at p >= 0.2 cost more than never alerting on origins
-  2013-2022 (R4, docs/CALIBRATION.md, 28 November 2026): {kind [cost
-  constant]}. Their alerts are kept and shown with a note (the user's
-  decision)."
-  {"market_crash" [0.478 0.332]
-   "sovereign_default" [0.161 0.159]})
-
 (defn caution-lines
-  "The notes for the kinds in `ks` that R4 found costlier than never alerting."
-  [ks]
-  (for [k ks :let [[c n] (r4-caution k)] :when c]
-    (format "note: %s's alerts at p >= 0.2 cost %.3f on 2013-22 against %.3f for never alerting (R4); shown, read with care"
-            k c n)))
+  "R4 (docs/CALIBRATION.md, 28 November 2026): a note for each kind of `cs`
+  ({kind {[place origin] [p y]}}) whose alerts at `t` cost more than never
+  alerting on its rows at origins 2013-2022, both computed from those rows.
+  Such alerts are kept and shown (the user's decision)."
+  [cs t miss-cost]
+  (for [[k fs] (sort-by key cs)
+        :let [rows (for [[[_ o] r] fs :when (<= 2013 (quot (long o) 12) 2022)] r)
+              n (count rows)]
+        :when (pos? n)
+        :let [{:keys [cost pos]} (confusion rows t miss-cost)
+              never (/ (* (double miss-cost) pos) n)]
+        :when (> cost never)]
+    (format "note: %s's alerts at p >= %.1f cost %.3f on 2013-22 against %.3f for never alerting (R4); shown, read with care"
+            k t cost never)))
 
 (defn label
   "An origin's label: its year at the year scale, its year and month else."
@@ -203,7 +204,7 @@
            (if-let [{:keys [diff lo hi]} (when bs (cost-diff cs bs t miss-cost reps))]
              (format "  %6s  %+.4f [%+.4f %+.4f]%s" "" diff lo hi (cond (pos? lo) " GAIN" (neg? hi) " LOSS" :else ""))
              "")))
-    (doseq [l (caution-lines ks)] (say "%s" l))
+    (doseq [l (caution-lines cs t miss-cost)] (say "%s" l))
     (say "")
     (say "Episodes: %s origins with at least %d resolved rows and a %s; caught when the mean issued p >= %.3f." (if (= "year" scale) "December" "quarter-end") min-rows rule-text t)
     (say "rate>=t: episodes whose realized rate itself reaches the threshold, which an origin-level calibrated forecast would alert on.")
