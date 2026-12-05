@@ -187,3 +187,9 @@
     (is (true? (:at-risk-train-final (wr/spec-opts {:at-risk-published "true" :at-risk-train-published "inflation_crisis"}))))
     (is (false? (:at-risk-train-final (wr/spec-opts {:at-risk-published "true" :at-risk-train-published "banking_crisis"}))))
     (is (false? (:at-risk-train-final (wr/spec-opts {:at-risk-published "true"}))))))
+
+(deftest t192-market-rerank
+  (is (false? (wr/market-rerank-choice {} ["market_crash"])))
+  (is (true? (wr/market-rerank-choice {:market-rerank "true"} ["coup" "market_crash"])))
+  (is (= ["bnm.world-run: --market-rerank true re-ranks market_crash, which is not run" {}]
+         (refusal #(wr/market-rerank-choice % ["coup"]) {:market-rerank "true"}))))

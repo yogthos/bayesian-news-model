@@ -370,6 +370,7 @@ for this file.
 | t190-pub | 2026-12-04 | t189-fp with `--at-risk-published true` (at risk as published at the origin; 5d4d140) | 12 of 13 (flag missed banking) | pooled log +0.0041 [+0.0015 +0.0073] on its rows; inflation +0.0586, fiscal +0.0192; conflict -0.0115, food -0.0078, war -0.0017 | user's (pending) | bnm-09t |
 | t190-pub2 | 2026-12-04 | t190-pub at 984d447, the flag reaching banking | banking (12 byte for byte t190-pub) | banking log -0.0001 [-0.0011 +0.0010]; pooled +0.0041 [+0.0015 +0.0074] | user's (pending) | bnm-09t |
 | t191-split | 2026-12-04 | scored as published; inflation and fiscal learn as published, the rest the final set (e4fb047) | inflation, fiscal (in-sample choice) | 11 kinds p byte for byte t189-fp; inflation +0.0586, fiscal +0.0192; pooled +0.0060 [+0.0033 +0.0092] | yes: base of record (thirty-fifth note, 4 December) | bnm-09t |
+| t192-rerank | 2026-12-04 | t191-split with market crashes' year country forecasts re-ranked within each December origin, mean held (v2's R2 ported) | market (rerank) | pending | user's (pending) | review item 5 |
 
 ### Registered and not run
 
@@ -450,7 +451,7 @@ for this file.
 
 ### Counts
 
-- Scored runs in the table above: 151 rows, of which 142 candidates and 9 diagnostic or information runs (t52-fx31, t61-mc-sub, t61-mc-p0, t67-annual103, t83-diag-free, t95-trace, t103-trace, t157-recal-all, t162-recal-fiscal). 34 of the rows were adopted in whole or for some kinds.
+- Scored runs in the table above: 152 rows, of which 143 candidates and 9 diagnostic or information runs (t52-fx31, t61-mc-sub, t61-mc-p0, t67-annual103, t83-diag-free, t95-trace, t103-trace, t157-recal-all, t162-recal-fiscal). 34 of the rows were adopted in whole or for some kinds.
 - Registered and not run: 5 (t76-both, t86-ldelay, t86-nolead, t86-ydelay, t164-food).
 - Not counted: 5 corrected bases, 17 adoption builds, 21 off-path, reproduction and version checks, 3 superseded first runs.
 - Unnumbered harness run families, 11-12 November: 8.

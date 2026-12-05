@@ -73,6 +73,7 @@
             [bnm.lattice :as lt]
             [bnm.lattice-banking :as lb]
             [bnm.macrohistory :as mh]
+            [bnm.market-rerank :as mr]
             [bnm.aftermath :as af]
             [bnm.year-gauges :as yg]
             [bnm.lattice-political :as lp]
@@ -316,6 +317,17 @@
   without the option."
   [{v :recalibrate-intercept}]
   (when v (set (str/split v #","))))
+
+(defn market-rerank-choice
+  "--market-rerank true (t192-rerank): market crashes' year country
+  forecasts re-ranked within each December origin from 2003 after the run
+  (bnm.market-rerank), the origin's mean held. Refused when market_crash is
+  not among the kinds `ks` run. Off by default."
+  [opts ks]
+  (let [on (flag-choice opts :market-rerank)]
+    (when (and on (not (some #{"market_crash"} ks)))
+      (throw (ex-info "bnm.world-run: --market-rerank true re-ranks market_crash, which is not run" {})))
+    on))
 
 (defn theory-outside-panel-choice
   "--theory-outside-panel true (bnm-ris, t156), with --theory-offset: the
@@ -795,10 +807,15 @@
         recal (or (recalibrate-intercept-choice opts) #{})
         _ (when-let [bad (seq (remove (set (keys results)) recal))]
             (throw (ex-info (str "bnm.world-run: --recalibrate-intercept names a kind not run: " (str/join "," (sort bad))) {})))
+        rerank (when (market-rerank-choice opts (keys results))
+                 (mr/options (cats "market_crash")
+                             (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts))))
         finished (into {} (for [[k s] results]
                             [k (cond-> (lt/finish s)
                                  ;; --recalibrate-intercept (bnm-7yg.4): the year level, after the run
-                                 (recal k) (update :forecasts ri/recalibrate 2003))]))]
+                                 (recal k) (update :forecasts ri/recalibrate 2003)
+                                 ;; --market-rerank (t192-rerank): the ranking within each origin
+                                 (and rerank (= k "market_crash")) (update :forecasts mr/rerank rerank))]))]
     (if (= "true" smoke)
       (let [fails (into {} (for [[k r] (sort-by key finished)]
                              (do (println "==" k) [k (smoke/checks (specs k) r k end)])))]
