@@ -6098,3 +6098,37 @@ R2 is preferred only if it passes and its AUC change over R1 has a point estimat
 The size of the gain warrants a robustness check in stage 1's registration: the same re-ranking with every input read 3 months late (as --lead-delay tested --leading). If the gain is largely gone at 3 months, the signal is a crash already under way at the origin, which is real-time knowable but a different claim from selectivity.
 
 *Routing.* Stage 1 is a separate registration: an exact port as a residual re-ranking after the run, as its own trial, with the 3-month-late check. Development sample only, as disclosed at registration.
+
+**Market selectivity: design review received after the stage 0 result, and a corrected pilot (v2; registered 4 December 2026, before any v2 number).** A review of the design arrived after v1 had run. Its points are applied here as a correction, in the way bnm-15w corrected the usability scoring. v1's figures stay on record above. v2 decides the routing, and the stopping rule below applies to v2.
+
+*Disclosed corrections to v1:*
+1. **The weights claim was wrong.** The design said the year node puts about 95% of its weight on `up`. That came from the 22 November diagnosis of t133-base and does not hold for t191-split. At market crashes' year country node, 2003-2022, `up` averages 0.0001, while fiscal (0.518), base (0.263) and down (0.165) carry the weight. The problem is not that the year node follows the quarter nodes.
+2. **v1's shift used the wrong rows.** v1 computed each origin's shift c_t over labelled rows only. In real time it has to be over every year country row issued at the origin, resolved or not.
+3. **v1 trained on the wrong labels.** It used the scored labels, which are at risk as published. Under t191-split, market crashes learn on the final at-risk set.
+4. **v1 could learn from wave timing.** Its slopes could pick up between-origin wave timing, because features were not centred within each origin.
+
+*v2, otherwise as registered for v1:*
+- **Training rows:** market crashes' learning rows. At each origin t' from 1980, lb/onset-target on the base's catalogue (which carries :at-risk-train-final) gives the label learned, and rows marked :learn false are dropped. Each row is used once its lb/label-known-at is by t.
+- **Within-origin fitting:** features (history, and for R2 the four financial inputs as standardized for v1) are centred within each training origin over that origin's training rows. The offset is the base's logit and the intercept is free. Slopes therefore come from differences within each origin.
+- **Prediction:** at t, features are centred over every issued year country row at t (from forecasts.tsv, labelled or not). The slopes are applied, then c_t is set by bisection so the mean p over those same issued rows equals the base's.
+- **Missing values** read 0 after standardization (the cross-country mean). Coverage of each R2 input on scored rows is reported per input.
+- **Scoring rows:** the base's scored rows (bnm.usability/year-rows), as for v1.
+
+*Added evaluations, all fixed before scoring:*
+- **Waves.** A wave origin is one whose onset rate on the scored rows is at least 1.5 times the mean rate over 2003-2022 (R4's rule). A post-wave origin is the year after a wave origin that is not itself a wave. Every other origin is calm.
+- **AUC by regime:** within-origin AUC change on non-wave origins (calm and post-wave together), with an interval over draws of those years.
+- **Alerts by regime:** false-alarm rates on calm and on post-wave origins.
+- **History benchmark:** within-origin AUC against raw history (bnm.usability/history) on the same rows, for the base and the variant.
+- **Better constant rule:** alert cost against the cost of never or always alerting, whichever is lower.
+
+*Gate for v2.* A variant passes when all of these hold:
+1. The AUC change's lower bound is above 0.
+2. The non-wave AUC change's interval is not wholly below 0.
+3. The log interval is not wholly below 0.
+4. The alert-cost interval is not wholly above 0.
+5. The false-alarm rate does not rise.
+R2 beats R1 if its paired AUC change over R1 is positive and its log interval over R1 is not wholly below 0, on identical rows. A passing variant is a **selectivity fix** if its within-origin AUC is at least history's (point estimate), and a **partial result** otherwise.
+
+*Stopping rule.* If neither R1 nor R2 passes, market-crash tuning on 2003-2022 stops entirely. No further transforms, interactions, feature substitutions or weighting variants are tested on these years until forward evidence, a new target or new information is available. If one passes, stage 1 is the exact registered port, with no tuning between pilot and port.
+
+*Stage 1 coherence boundary, recorded now.* An exact post-run port changes only year country probabilities. It does not update quarter forecasts, aggregates (subregion, region, world) or internal states read by other nodes. Holding each origin's mean country p does not hold its probability of any crash. Stage 1 would be registered as a year country output correction, with aggregate coherence out of scope unless decided separately.
