@@ -6188,3 +6188,25 @@ The full suite must pass.
 The label goes in the result.
 
 **Decision.** The user's. The guide is v2's gate (met) and the identity checks. If adopted, the base command gains the flag by the t191-split procedure (a recorded repro, then the ledger move). This is a development-sample result, and the first forward evidence is the 2027-Q1 scoring.
+
+**t192-rerank: result (4 December 2026, 19:53-20:46 at c7cfe46; data/runs/logs/t192-rerank-run.txt, t192-rerank-scores.txt, t192-rerank-alerts.txt, t192-rerank-late.txt).**
+
+*Identity checks: all hold.*
+- The other 12 kinds are byte for byte t191-split's.
+- Market crashes' rows other than year country rows at December origins from 2003 are byte for byte.
+- Market crashes' year country p equal v2's R2 exactly: maximum difference 0.0 over the 940 rows of 2003-2022. The December 2023-2025 origins are re-ranked too, as registered.
+
+Disclosed from the build: test 5 (a common shift changes nothing) holds to 1e-6, not 1e-9. The 2e-9 differences are augur.logit/fit's Newton stopping tolerance, and the comment in the test says so.
+
+*Scores against t191-split, market crashes, 2003-2022:*
+- Within-origin AUC 0.739, against 0.531.
+- Log +0.0134 [-0.0181, +0.0428] and Brier +0.0037 [-0.0076, +0.0140], within noise. Pooled over all kinds: log +0.0010 [-0.0014, +0.0033].
+- Alert cost 0.570 against 0.776, dcost **+0.206 [+0.102, +0.337], a gain**, and below the better constant rule (0.741). Hit rate 61.7%, false alarms 35.2%.
+- Pooled alert cost over all kinds: +0.016 [+0.007, +0.027], a gain.
+- Grade "ranking", with log skill +0.073 and p/rate 1.29.
+- Episodes unchanged: 2007 and 2008 caught, 2006 missed (mean p 0.147 against 0.156).
+- Read with care, as bnm.alerts notes: market crashes' alerts on 2013-22 alone still cost more than never alerting (0.478 against 0.332).
+
+*3-month-late check:* with every input read 3 months early, the AUC change is +0.168 [+0.100, +0.240], 80% of the on-time +0.208. By the registered label, the claim is **"selects countries at risk"**.
+
+*Decision.* The user's. The guide (v2's gate and the identity checks) is met. Development sample only, and the first forward evidence is the 2027-Q1 scoring.
