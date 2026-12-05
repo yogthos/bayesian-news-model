@@ -6345,3 +6345,34 @@ This is a read-only audit. It has no variants and adds no breakdowns after the n
 - **By origin regime,** fixed by the R4 and market v2 rule. A wave origin's rate on the scored rows is at least 1.5 times the kind's 2003-2022 mean. A post-wave origin is the year after a wave that is not itself one. Calm origins are the rest. For each set: within-origin AUC, log gain over climatology and alert cost.
 - **Intervals:** an origin-block bootstrap (bnm.usability/draws over origin years, 2000 draws, seed 1), 90%. Country rows are not counted as independent.
 - **Use.** This tells which of bnm-1dw and bnm-56c.15 are still live, and where, and routes the step 4 slate. It is not an adoption test and produces no candidate.
+
+**Step 2 result (5 December 2026; docs/studies/status_audit.clj at 3442375's successor, data/runs/logs/status-t192-rerank.txt).** As registered. 90% intervals over origin blocks. Gains are positive when better.
+
+| kind | p/rate | mean p vs rate r | within-origin AUC | log gain vs climatology | vs own history | alerts vs better constant | hit / false alarms |
+|---|---|---|---|---|---|---|---|
+| conflict | 0.94 | +0.17 | 0.912 [0.895, 0.927] | +0.109 [+0.090, +0.128] | +0.041 [+0.025, +0.057] | +0.159 [+0.119, +0.201] | 0.60 / 0.075 |
+| war | 1.43 | -0.09 | 0.914 [0.888, 0.937] | +0.036 [+0.026, +0.046] | +0.020 [+0.010, +0.030] | +0.016 [+0.001, +0.033] | 0.37 / 0.024 |
+| coup | 0.90 | +0.17 | 0.877 [0.861, 0.893] | +0.056 [+0.050, +0.061] | +0.066 [+0.059, +0.072] | +0.045 [+0.031, +0.062] | 0.32 / 0.015 |
+| violence | 1.19 | +0.67 | 0.826 [0.801, 0.853] | +0.076 [+0.069, +0.084] | +0.064 [+0.050, +0.078] | +0.071 [+0.051, +0.091] | 0.46 / 0.086 |
+| protest | 1.32 | +0.10 | 0.828 [0.784, 0.871] | +0.025 [+0.018, +0.032] | +0.007 [+0.001, +0.014] | +0.024 [+0.012, +0.037] | 0.41 / 0.027 |
+| inflation | 0.74 | +0.24 | 0.816 [0.788, 0.847] | +0.011 [+0.009, +0.013] | +0.016 [+0.011, +0.022] | 0 (never alerts) | 0 / 0 |
+| banking | 1.34 | -0.15 | 0.736 [0.638, 0.798] | +0.006 [+0.002, +0.009] | +0.030 [+0.019, +0.042] | 0 (never alerts) | 0 / 0 |
+| currency | 1.39 | +0.20 | 0.736 [0.693, 0.776] | +0.016 [+0.007, +0.025] | +0.001 [-0.011, +0.014] | +0.006 [-0.006, +0.018] | 0.15 / 0.017 |
+| market | 1.29 | +0.50 | 0.739 [0.659, 0.834] | +0.073 [-0.044, +0.191] | +0.136 [+0.014, +0.263] | +0.171 [-0.176, +0.338] | 0.62 / 0.352 |
+| sovereign | 1.02 | +0.19 | 0.649 [0.608, 0.696] | +0.005 [+0.003, +0.007] | +0.031 [+0.023, +0.040] | -0.001 [-0.002, -0.000] | 0 / 0.001 |
+| food | 1.04 | +0.24 | 0.650 [0.607, 0.703] | +0.026 [+0.001, +0.048] | +0.091 [+0.038, +0.147] | +0.056 [-0.118, +0.166] | 0.52 / 0.339 |
+| fiscal | 1.07 | +0.08 | 0.572 [0.545, 0.601] | +0.006 [-0.016, +0.027] | +0.024 [-0.001, +0.047] | +0.050 [-0.038, +0.110] | 0.80 / 0.687 |
+| growth | 0.87 | +0.39 | 0.460 [0.383, 0.516] | +0.032 [-0.026, +0.112] | +0.084 [+0.014, +0.185] | +0.081 [-0.041, +0.277] | 0.28 / 0.048 |
+
+*Regimes* (within-origin AUC; alert cost against the better constant rule):
+- Growth ranks backwards outside waves: calm 0.386 and post-wave 0.386, waves 0.498.
+- Market crashes' alerts cost more than the better constant in waves (1.319 against 0.133: crashes missed) and in calm years (0.443 against 0.298: false alarms).
+- Food's alerts in waves cost 1.055 against 0.543.
+- Fiscal ranks at chance in waves (0.490).
+- Conflict, war, coup, violence and protest beat the constant rule in every regime set, except protest's post-wave (0.074 against 0.072) and war's calm (0.088, equal).
+
+*Reading, for routing only:*
+- **bnm-1dw is no longer live as filed.** No kind's origin mean p now runs against its rate. The filed figures were -0.28 to -0.64. Now banking is -0.15 and war -0.09, which is noise over 20 origins (the r sd is about 0.22). Sovereign, inflation, currency and coup are now positive.
+- **bnm-56c.15 has narrowed.** Every p/rate is inside 0.67-1.5. Five kinds over-forecast by 1.3-1.4 (war, currency, banking, protest, market). Market crashes' top quintile issues 0.60 against a rate of 0.41. Growth's quintiles are not monotone.
+- **Currency crises add nothing over the country's own history on probability** (log gain +0.001 [-0.011, +0.014]), though they rank above it (0.736 against 0.648). The usability grade said "probabilities", which held against climatology.
+- **Sovereign defaults' rare alerts cost slightly more than never alerting** (-0.001, wholly below 0): 0.1% false alarms and no hits.
