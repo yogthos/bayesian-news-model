@@ -6500,3 +6500,21 @@ All five runs were made from bnm-pub at d39f188 and scored by `docs/studies/t193
      - t193-fixes against t193-fixes-nosuj: suj inside the combination;
      - t193-fixes-nosuj against t193-34: 93n and 1hu on top of 34;
      - with t193-93n and t193-1hu alone as references.
+
+**Step 3 diagnosis (5 December 2026; read-only, as registered).**
+- **bnm-1hu: implementation, my error.**
+  - *The fault.* The registered rule keeps the floor "so a weight never underflows to a share it cannot recover from". In the posterior the floor is applied every period, and the floored weight is the next period's prior, so a losing model's deficit is capped near log(n/1e-6). In augur v0.28.0's common-support path, the floor is applied only to the output weights. The pairwise records are never floored, so a deficit grows without bound and must be won back in full.
+  - *Planted check* (augur's test world, forget 0.99; one model never live, which forces the path). After the leader's signal dies at period 60, the posterior hands the lead to the better model in 3 periods; common support takes 28.
+  - *The same signature in the traces.* War: in t192-rerank `all` takes the lead from history around 2012, but in t193-1hu history holds it until about 2018. War's fold losses (2010-12 −0.0015, 2013-19 −0.0037) fall in that window. Growth's loss is in 2007-09 (−0.0082), where the base's weight runs 0.62 against 0.54.
+  - The registered replay with the averaging state was not needed to classify this: the weights traces and the planted check show the mechanism. If the user wants the replay, it remains available.
+  - *No fix is made here.* Changing how the floor bounds the records changes the registered rule and needs the user's decision and a new registration. v0.28.0 is used by no base or issue.
+- **bnm-93n: approach (propagation), not shown to be implementation.**
+  - The change acts only at each node's first frailty origin, as designed: market in 1964, food in 2007.
+  - Market's frailty state then differs by 0.1-0.3 at every origin through 2022 and never rejoins. The online lattice carries the perturbation forward through the base model's learned coefficients and the grid's candidate records.
+  - Market's losses are 2013-19 (−0.0103) and 2020-22 (−0.0142), 50 years after the change. In food, the grid then chooses rho 0.8 over 0.5 in 2015-21 and issues a smaller shock in 2020 (+1.61 against +2.14), which is food's 2020-22 loss.
+  - The traces cannot separate a systematic effect of the first-origin prior from path dependence: any perturbation at 1964 could move 2013-22 this much. A placebo perturbation would separate them, but it is not registered and is not run.
+- **The banking interaction: a consequence of 1hu.**
+  - Alone, 34 moves banking's lead to `up` in 2013, against 2018 in t192-rerank, and gains +0.0018.
+  - Under common support, credit-wide (source-late, from 1967) leads banking from 2010, at weights of 0.97-1.00. This holds in t193-1hu and in t193-fixes-nosuj until 2020, so `up` cannot take over early and 34's gain is gone. Decomposed: fixes-nosuj against 34 is −0.0018; suj within the combination is −0.00016.
+  - The floor fault above likely prolongs credit-wide's lead; not separated here.
+- **Classes:** 1hu implementation; 93n approach (propagation); 34 not clearly worse; suj negligible (its 2020-22 loss is −0.00002).
