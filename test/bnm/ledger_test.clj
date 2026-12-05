@@ -128,20 +128,31 @@
     (is (not-any? #{"data/runs/r6-at/preds.tsv" "data/runs/r6-at-8ul/preds.tsv" "data/runs/r6-at-fx/preds.tsv"} lg/inputs)
         "r6-at was fit on the pre-fix catalogues, r6-at-8ul and r6-at-fx on leaky series.tsv")))
 
-(deftest the-base-of-record-is-t191-split
+(deftest the-base-of-record-is-t192-rerank
+  ;; thirty-sixth note to L1, 4 December 2026: t191-split's command with
+  ;; market crashes' year country forecasts re-ranked within each December
+  ;; origin, the origin's mean held (t192-rerank, review item 5); chosen by
+  ;; the user ("adopt"), reproduced byte for byte at a1bfd89 reading the
+  ;; same 69 inputs
+  (is (= "t192-rerank" lg/base))
+  (is (= "a1bfd89" lg/base-code))
+  (is (= "77efeb667ca946125bbdcef447677b36435027b702a0f441482f6b310dfaa616" (lg/base-files "market_crash")))
+  (is (= "0bb529c5ad717d06327e575001f4019054f008e4a16a66dc0cb0b37b88ff3860" (lg/base-files "inflation_crisis")) "the other kinds t191-split's")
+  (is (= 69 (count lg/inputs)))
+  (is (= ["--market-rerank" "true"] (take-last 2 (lg/command "t192-rerank" 24311)))))
+
+(deftest the-base-before-was-t191-split
   ;; thirty-fifth note to L1, 4 December 2026: t189-fp's command with every
   ;; kind scored at risk as published at the origin, inflation crises and
   ;; fiscal consolidations also learning on it (t191-split, bnm-09t); chosen
   ;; by the user ("adopt"), reproduced byte for byte at e4fb047 reading the
   ;; same 69 inputs
-  (is (= "t191-split" lg/base))
-  (is (= "e4fb047" lg/base-code))
   (is (= "r10-avail-clip" lg/known))
   (is (= "0bb529c5ad717d06327e575001f4019054f008e4a16a66dc0cb0b37b88ff3860" (lg/base-files "inflation_crisis")))
   (is (= "42c3adf4b29d6150ba7cceae73b7a41cf0a52098f3c688391dc515b76a3d1b78" (lg/base-files "banking_crisis")))
   (is (= 69 (count lg/inputs)))
   (is (= ["--at-risk-published" "true" "--at-risk-train-published" "inflation_crisis,fiscal_consolidation"]
-         (take-last 4 (lg/command "t191-split" 24311)))))
+         (take 4 (drop-last 2 (take-last 6 (lg/command "t191-split" 24311))))) "still in the command"))
 
 (deftest the-base-before-was-t189-fp
   ;; thirty-fourth note to L1, 4 December 2026: t186-clip's command on the
@@ -740,9 +751,9 @@
   ;; bd8674e (30 November 2026), on augur v0.27.0 at 4e3f0be and with NMC 7.0
   ;; read and the 2026 year limits lifted at 272dcdb (2 December); t186-clip
   ;; at ea89bbd (3 December); t189-fp at 2a95be9 (4 December); t191-split at
-  ;; e4fb047 (4 December)
+  ;; e4fb047 (4 December); t192-rerank at a1bfd89 (4 December)
   (is (nil? (lg/base-code-check "")))
-  (is (thrown-with-msg? Exception #"issue from a worktree at e4fb047" (lg/base-code-check "tools/bnm/named.clj\n")))
+  (is (thrown-with-msg? Exception #"issue from a worktree at a1bfd89" (lg/base-code-check "tools/bnm/named.clj\n")))
   (testing "the ledger itself is not the base's model code"
     (is (nil? (lg/base-code-check "tools/bnm/ledger.clj\n")))))
 

@@ -5542,3 +5542,10 @@ Not adopted. No L1 note, no ledger change, no forecast.
 - *Checks.* The 11 kinds' p are byte for byte t189-fp's, and inflation and fiscal are byte for byte t190-pub2's. t191-split-repro, recorded at e4fb047, equals t191-split byte for byte on all 13 kinds and reads the same 69 inputs with the same hashes.
 - *Ledger.* `base` t191-split, `base-code` e4fb047, `base-files` t191-split's (every file changes, since the scored labels change), `command` with the two flags. `inputs`, `base-inputs` and `known` are unchanged.
 - *Issues.* The 2027-Q1 issue goes out on t191-split and is scored at risk as published. 2026-Q4-r5 and its correction note are unchanged.
+
+**Thirty-sixth note to amendment L1, 4 December 2026** (decided by the user: "adopt", after t192-rerank; L1 itself unchanged). The base of record becomes **t192-rerank**: t191-split's command with `--market-rerank true` (review item 5; docs/CALIBRATION.md, t192-rerank).
+- *What changes.* Market crashes' year country forecasts at December origins from 2003 are re-ranked within each origin after the run: a logistic with the issued p as offset, fitted on the learning rows known by the origin, with the country's published crash history and four financial inputs centred within each origin, then shifted so the origin's mean p is unchanged. Quarter forecasts, aggregates and internal states are untouched (the registered coherence boundary). Every other kind is t191-split's byte for byte.
+- *Why.* Market crashes' within-origin AUC 0.531 to 0.739; alert cost +0.206 [+0.102, +0.337] better; log +0.0134 [-0.0181, +0.0428], neutral. With the inputs 3 months late the re-rank keeps 80% of its AUC gain.
+- *Checks.* t192-rerank-repro, recorded at a1bfd89, equals t192-rerank byte for byte on all 13 kinds and reads the same 69 inputs with the same hashes.
+- *Ledger.* `base` t192-rerank, `base-code` a1bfd89 (adds the bnm.alerts R4 fix, which changes no forecast), `base-files` t191-split's with market crashes' new hash, `command` with the flag. `inputs`, `base-inputs` and `known` are unchanged.
+- *Issues.* The 2027-Q1 issue goes out on t192-rerank. 2026-Q4-r5 and its correction note are unchanged.
