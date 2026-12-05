@@ -6301,3 +6301,47 @@ Alert cost is (4 × misses + false alarms) / rows at p ≥ 0.2. The false-alarm 
 - docs/studies/growth_shadow_gate.clj refuses until lb/label-known-at says the labels are known, and until each shadow.tsv matches its manifest. Run today, it refuses: December 2026's labels are known from month 24365 (June 2030).
 - *Identity and coverage check on real data, no score* (docs/studies/growth_shadow_identity.clj, at December 2025, which is never issued): 171 year country rows. Income is observed for 168 of them and openness for 154. Baa is observed at 39 of the 46 Decembers 1980-2025 and the VIX at 35. Both variants hold the origin's mean p and give finite p on every row.
 - *Noted while testing, consequence of check (d) as registered:* a base that issues almost no p ≥ 0.2 has a false-alarm rate near 0, so any re-rank that lifts some countries above 0.2 fails (d). That is what (d) asks for. It is recorded here so a failure on (d) at the gate is not read as a surprise.
+
+## Open problems: reconciliation and the t192-rerank status audit (plan approved 5 December 2026)
+
+The user approved a four-step plan after a pasted review: (1) reconcile the record, (2) measure t192-rerank, (3) fix the live correctness bugs, (4) keep modelling changes forward-only. The review made five changes:
+- every open or in-progress P1 correctness bead is reconciled, not only the three I had listed;
+- the audit measures usefulness as well as calibration;
+- step 3 runs one combined candidate plus pre-registered single-fix arms, kept for attribution;
+- the step 3 gate is "adopt unless clearly worse";
+- bnm-1hu uses rule (b).
+
+No pre-2003 skill check is used anywhere: 1975-2002 has already shaped directions (step 2d) and level analyses. Earlier data serves only implementation and point-in-time sanity checks.
+
+**Step 1, reconciliation (5 December 2026).** Every open and in-progress P1 correctness bead was checked against t192-rerank's command and code.
+- *Closed as fixed in the base:*
+  - bnm-7yg.8.3.5: releases fixed 3 December; the recession flag on first prints came with t189-fp.
+  - bnm-56c.26: no p = 0.5 country year row at any December origin from 1982. Food has none at all; protest and violence have them only in 1980-81, before their data.
+  - bnm-09t: scoring as published came with t191-split; the training split was the user's decision.
+  - bnm-96j: `--at-risk catalogue`.
+  - bnm-9fg: `:flow-std :stable` and `--gauge-std stable`.
+  - bnm-jnw: `:discount-from :data`.
+  - bnm-x6o: wdi-reader reads each series at its own publication lag, with no switch.
+- *Merged:* bnm-zkb into bnm-56c.15 (market crashes' level).
+- *Carried forward:*
+  - step 3 (live code bugs): bnm-93n, bnm-56c.34 and bnm-1hu;
+  - step 2 then step 4 (modelling): bnm-1dw, bnm-56c.15, bnm-g5t.29, and bnm-11y (its standardizer cause is fixed by `--lead-std history`; the zero weight that remains is the averaging's pooling of level and ranking).
+- *Raised for the user:* bnm-suj (P2). Banking's catalogue has no crisis ends, so mid-crisis rows are scored as non-onsets. It is a live correctness bug and its flag is off (t127 failed, before many later fixes). Whether it joins step 3 as a fourth arm is the user's call.
+
+### Step 2: status audit of t192-rerank (registered 5 December 2026, before any number)
+
+This is a read-only audit. It has no variants and adds no breakdowns after the numbers are seen. Tool: docs/studies/status_audit.clj; output: data/runs/logs/status-t192-rerank.txt.
+- **Rows.** Every kind's year country rows at December origins 2003-2022, scored as the base scores them (at risk as published: the y column of forecasts.tsv), with bnm.benchmarks' benchmarks (bnm.usability/year-rows).
+- **Calibration:**
+  - p/rate;
+  - the correlation over the 20 origins between the origin's mean p and its rate (bnm-1dw's measure);
+  - quintiles of p pooled over all rows, each with its mean p and rate, and whether the rate rises across the quintiles.
+- **Scores against benchmarks** (positive means better): log and Brier gain over causal climatology (`:rate`, the level's past rate known at the origin) and over the place's own history (`:clim`, its own past rate smoothed toward the level's).
+- **Ranking:** within-origin AUC (pooled by pairs) and pooled AUC, reported separately; history's within-origin AUC beside them.
+- **Alerts at p ≥ 0.2,** cost (4 × misses + false alarms) / rows:
+  - the model's cost against never alerting and always alerting;
+  - the change against the better of those two constant rules;
+  - hit rate and false-alarm rate.
+- **By origin regime,** fixed by the R4 and market v2 rule. A wave origin's rate on the scored rows is at least 1.5 times the kind's 2003-2022 mean. A post-wave origin is the year after a wave that is not itself one. Calm origins are the rest. For each set: within-origin AUC, log gain over climatology and alert cost.
+- **Intervals:** an origin-block bootstrap (bnm.usability/draws over origin years, 2000 draws, seed 1), 90%. Country rows are not counted as independent.
+- **Use.** This tells which of bnm-1dw and bnm-56c.15 are still live, and where, and routes the step 4 slate. It is not an adoption test and produces no candidate.
