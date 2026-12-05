@@ -1049,12 +1049,20 @@
   ;; the standardizer's gate counted rows: a node of twenty places passed
   ;; ten on its first informed origin, so its flows were scaled by one
   ;; moment's spread across places (with 165 countries, a quarter of food's
-  ;; flows at the cap of 5 there). :flow-std-min-origins, which gated them
-  ;; by origins, was never adopted and is withdrawn
+  ;; flows at the cap of 5 there). :flow-std-min-origins, which gates them
+  ;; by origins, is back for t193 at the registered 10 (docs/CALIBRATION.md,
+  ;; step 3)
   (testing "the row gate (the default): live from the second informed origin"
     (is (= 167 (first (live-origins (many-place-world {}))))))
-  (testing "withdrawn: refused, not run without it"
-    (is (thrown? clojure.lang.ExceptionInfo (many-place-world {:flow-std-min-origins 10})))))
+  (testing ":flow-std-min-origins 10: live from the eleventh"
+    (let [live (live-origins (many-place-world {:flow-std-min-origins 10}))]
+      (is (= (+ 155 (* 12 10)) (first live)) live)
+      (is (= (vec (range 275 360 12)) live) "and every origin after")))
+  (testing "without it, the row gate exactly"
+    (is (= (:forecasts (many-place-world {})) (:forecasts (many-place-world {:flow-std-min-origins nil})))))
+  (testing "a value that is not a positive integer is refused"
+    (is (thrown? clojure.lang.ExceptionInfo (many-place-world {:flow-std-min-origins 0})))
+    (is (thrown? clojure.lang.ExceptionInfo (many-place-world {:flow-std-min-origins :ten})))))
 
 (defn- common-shock-world
   "`places` sharing one signal (the same at every place at an origin, as a

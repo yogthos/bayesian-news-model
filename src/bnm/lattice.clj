@@ -1509,6 +1509,8 @@
    :clim-prior (fn [scale level]) -> [onsets rows], the counts climatology
    reads while the node has no resolved outcome (bnm-56c.26; an even rate,
    0.5, without),
+   :flow-std-min-origins n, the flows read 0 until the standardizer has
+   seen n origins, not rows (bnm-56c.34, t193 at 10),
    :flow-std-from :resolved, the node's flows standardized over its
    origins from its first resolved outcome on, nothing observed (its
    flows 0) before it (bnm-56c.33: before it the states its flows read
@@ -1632,7 +1634,7 @@
   #{:world-gauges :world-width :world-offset :regime :regime-clim
     :stack :quiet-learn :group-shrink :downscale-learn :hold-links
     :late-entry :presence :evidence-from :shrink-per-input :weight-prior :tension-decay
-    :up-lag :flow-std-min-origins})
+    :up-lag})
 
 (defn start
   "The lattice's state before its first month: what `step` advances."
@@ -1754,6 +1756,10 @@
                            (throw (ex-info "bnm.lattice: :clim-learn takes :current" {:clim-learn (:clim-learn spec)})))
                        _ (when-not (#{:all :resolved} (:flow-std-from spec :all))
                            (throw (ex-info "bnm.lattice: :flow-std-from takes :all or :resolved" {:flow-std-from (:flow-std-from spec)})))
+                       ;; bnm-56c.34 (t193): flows read 0 until n origins are observed
+                       min-origins (:flow-std-min-origins spec)
+                       _ (when-not (or (nil? min-origins) (and (integer? min-origins) (pos? min-origins)))
+                           (throw (ex-info "bnm.lattice: :flow-std-min-origins takes a positive integer" {:flow-std-min-origins min-origins})))
                        ;; the offset, and whether it is climatology (:clim, its log odds):
                        ;; with an :offset that has nothing to say, the rate among the
                        ;; node's resolved outcomes (or the prior's, before any)
@@ -1831,7 +1837,10 @@
                                              {:keys [os read down clim]} (offsets-of place t)
                                              {:keys [x reads stated tension strain resolved]} (inputs spec st scale scale-spec level-ix place t g)
                                              raw-flows (subvec x (inc g-width))
-                                             x (into (subvec x 0 (inc g-width)) (standardize flow-std raw-flows))]]
+                                             x (into (subvec x 0 (inc g-width))
+                                                     (if (and min-origins (< (long (:origins flow-std 0)) (long min-origins)))
+                                                       (mapv (constantly 0.0) raw-flows)
+                                                       (standardize flow-std raw-flows)))]]
                                    {:place place :x x :raw-flows raw-flows :os os :down down :clim clim
                                     :reads (cond-> reads read (conj read))
                                     :stated stated :tension tension :strain strain :resolved resolved}))
@@ -1947,7 +1956,10 @@
                        ;; flows read 0. The default, :all, counts every origin (the
                        ;; registered issues' code)
                        st (if (or (not= :resolved (:flow-std-from spec)) (flows-informed? st k))
-                            (assoc-in st [:flow-std k] (reduce (fn [sd {:keys [raw-flows]}] (observe sd raw-flows)) flow-std made))
+                            (assoc-in st [:flow-std k] (cond-> (reduce (fn [sd {:keys [raw-flows]}] (observe sd raw-flows)) flow-std made)
+                                                         ;; counted only under the option, so the state
+                                                         ;; without it is the base's
+                                                         (and min-origins (seq made)) (assoc :origins (inc (long (:origins flow-std 0))))))
                             st)
                        st (-> st
                               (assoc-in [:models k] model)
