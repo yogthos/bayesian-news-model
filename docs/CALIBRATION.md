@@ -6376,3 +6376,50 @@ This is a read-only audit. It has no variants and adds no breakdowns after the n
 - **bnm-56c.15 has narrowed.** Every p/rate is inside 0.67-1.5. Five kinds over-forecast by 1.3-1.4 (war, currency, banking, protest, market). Market crashes' top quintile issues 0.60 against a rate of 0.41. Growth's quintiles are not monotone.
 - **Currency crises add nothing over the country's own history on probability** (log gain +0.001 [-0.011, +0.014]), though they rank above it (0.736 against 0.648). The usability grade said "probabilities", which held against climatology.
 - **Sovereign defaults' rare alerts cost slightly more than never alerting** (-0.001, wholly below 0): 0.1% false alarms and no hits.
+
+### Step 3: the live correctness bugs, five runs (registered 5 December 2026, before any code or run)
+
+The user approved the step 3 design after a second pasted review ("approved for registration"). It closed bnm-1dw, kept bnm-56c.15 open in its narrowed form, approved the step 4 slate and added bnm-suj as a fourth fix. The review's amendments A-C are folded in. The user approved an augur release for rule (b) ("push a new augur release as needed").
+
+**The fixes,** each test first:
+1. **bnm-56c.34, standardizer start by origins.** `:flow-std-min-origins 10` comes back from bnm.lattice/withdrawn-keys at the already registered value, 10, which is not tuned. A flow input reads 0 at a node until the node has seen 10 origins, counted as origins and not rows. The current refusal test (lattice_test, t-withdrawn) is replaced by tests of the gate.
+2. **bnm-93n, frailty's first origins.** Until a node's frailty has filtered its first origin, the shared state is issued and learned at an uninformed prior (mean 0, the frailty's prior variance) instead of the grid's tie-break choice with sd 0. After that, frailty is unchanged.
+3. **bnm-1hu, rule (b): common-support comparison, in augur.dynamic's averaging (a new augur release).**
+   - **Liveness.** A model is live at a period when it had input at issue time: its group's inputs were present for the rows issued then. Liveness is never inferred from a model's weight.
+   - **Pairwise records.** For models j and k, D_jk is the forgetting-discounted sum of (log score of j - log score of k), and n_jk the discounted count of scored rows, over periods when both were live. A pair with no shared live period contributes no observation.
+   - **Scores.** s minimizes the sum over pairs with n_jk > 0 of n_jk (s_j - s_k - D_jk)^2, with the base model's (always live) s fixed at 0. When every model is live at every period, D is consistent and s is each model's discounted log score relative to the base, which is what the weights are now.
+   - **Weights.** In log space, log w_k = log prior_k + s_k, normalized by log-sum-exp. The existing recovery floor is kept: w ← (1 - 1e-6) w + 1e-6 / n, so a weight never underflows to a share it cannot recover from.
+   - **Byte identity.** While every model has been live at every period so far, the existing update runs unchanged, so all-live nodes give byte-identical weights.
+   - **No live period yet.** A group with no live period has no pairwise observation and stays at its prior share. The always-live base keeps the comparison graph connected.
+   - **Tests (augur):**
+     - all-live invariance (byte-identical);
+     - a late informative group gains weight within its first years live;
+     - a late noise group gains none;
+     - recovery after a severe early loss through the floor;
+     - a pair with zero shared origins contributes nothing;
+     - a group with no live periods stays at its prior while the base keeps the graph connected.
+   - In bnm the rule is the spec key `:common-support true`.
+4. **bnm-suj, banking crisis spans.** `--banking-spans true` comes back, as it stood before the streamlining (ea8b5df). Each banking crisis is busy from onset to end, read from data/derived/banking-spans.tsv, in the lattice's own catalogue and the scoring catalogue. That file's sha256 goes into the recorded inputs.
+
+**Runs,** one at a time from the bnm-pub worktree at the commit that holds all four fixes. Each run is t192-rerank's command plus:
+
+| run | adds | kinds allowed to change, and how |
+|---|---|---|
+| t193-34 | `:flow-std-min-origins 10` in `--set` | any of the 13: flow inputs read 0 at a node's first 9 origins |
+| t193-93n | the frailty first-origin prior (spec key, named at build) | any kind whose nodes carry frailty (the base's `:frailty {}` and the `--kind-set` frailty entries); others byte-identical |
+| t193-1hu | `:common-support true` | any kind whose averaged nodes have a group that goes live after the node's first origin; nodes with every group live throughout give byte-identical weights |
+| t193-suj | `--banking-spans true` | banking_crisis only; the other 12 byte-identical to t192-rerank |
+| t193-fixes | all four | the union; the other 12 kinds byte-identical to the same command without `--banking-spans` |
+
+**Scoring.** Every run is scored against t192-rerank: `bnm.links --folds` (folds 2003-06, 2007-09, 2010-12, 2013-19, 2020-22), pooled Brier and log, alerts at p ≥ 0.2 (bnm.alerts) and within-origin AUC, for year country rows at December origins 2003-2022.
+- **Banking under spans (amendment A):** t192-rerank's forecasts are rescored on the arm's spanned at-risk rows only. These are the rows the arm issues and scores, with its labels; spans only remove mid-crisis rows, so no kept row's label changes. Folds, proper scores, AUC and alert cost are all computed on those identical rows.
+
+**Gate: adopt unless clearly worse,** fixed now. A run is clearly worse if any of these hold:
+- (i) it fails the fold rule as amended 18 and 20 November and dominance does not override (bnm.links/fold-verdict, dominance-verdict);
+- (ii) its pooled alert-cost change interval lies wholly below 0;
+- (iii) a kind or mechanism outside its row of the scope table changes.
+
+A pooled gain is not required: neutral is acceptable for a correctness fix.
+- **t193-fixes is the candidate.** The four single-fix arms are for attribution only, and no arm is chosen by its score.
+- **If t193-fixes is clearly worse,** the arms say which fix did it. Any recombination is a new registered run.
+- **Adoption** is the user's call and takes effect only after the 2027-Q1 issue, which stays on t192-rerank.
