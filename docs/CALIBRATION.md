@@ -6151,3 +6151,40 @@ The rows: 2,162 issued year country rows from 1980, of which 1,372 are learning 
 *Reading.* The selectivity gain holds after the review's corrections (learning rows, within-origin fitting, shift over all issued rows), and it holds in calm years, not only in the 2006-08 wave. It is the financial inputs', not history's. It is still a development-sample result (market crashes tuned on 2003-2022 since t113).
 
 *Routing.* Stage 1 is a separate registration: the exact port of v2's R2 as a year country output correction, with aggregates out of scope as recorded, and with the 3-month-late check. Under the stopping rule, there is no tuning between pilot and port.
+
+## t192-rerank: market crash re-ranking as a year country output correction (stage 1; registered 4 December 2026, before any code or run)
+
+The user: "go", on the stage 1 design posted for review. This is the exact port of v2's R2, with no tuning between pilot and port (the stopping rule).
+
+**The change.** A new namespace, bnm.market-rerank, behind `--market-rerank true`, applied after the run where --recalibrate-intercept already runs (bnm.world-run). At each December origin t from 2003, market crashes' year country forecasts are re-ranked:
+1. The fit uses learning rows (December origins from 1980; the label from lb/onset-target, :learn false dropped) whose lb/label-known-at is by t.
+2. Features are R2's: the published history, and the 24-month run-up, 12-month volatility, their product and the 3-year credit change, each standardized across the catalogue's countries observed at t, a missing value reading 0. They are centred within each origin.
+3. The fit is augur.logit/fit with ridge prior 1.0, intercept free, and the base's logit as offset.
+4. The slopes are applied to every year country row issued at t, centred over those rows. One shift then holds their mean p at the run's own.
+
+**Scope (the coherence boundary).** Only market crashes' year country probabilities at December origins from 2003 change. Quarter forecasts, aggregates, internal states and every other kind are untouched, and an origin's probability of any crash is not held.
+
+**Tests first.**
+1. With all slopes at zero, the output equals the input.
+2. Each origin's mean p over issued rows is held to 1e-12.
+3. Only market year country rows at December origins from 2003 change.
+4. Changing a label known only after t leaves origin t unchanged.
+5. A constant added to every country's feature at an origin changes nothing.
+6. The flag is refused unless market crashes are run.
+The full suite must pass.
+
+**Run t192-rerank:** the base's command (bnm.ledger/command, end 24311) plus `--market-rerank true`, from the bnm-pub worktree at the commit that adds it.
+
+**Identity checks, before any score.** Any difference stops the trial and is diagnosed.
+- The other 12 kinds are byte for byte t191-split's.
+- Market crashes' rows other than year country rows at December origins from 2003 are byte for byte t191-split's.
+- Market crashes' year country p equal v2's R2 to 1e-12 on 2003-2022.
+
+**Scoring.** v2's evaluations on t192-rerank's own output (expected to equal v2's), plus bnm.alerts and bnm.usability.
+
+**3-month-late check** (an interpretation label, not a gate). The same re-rank with every input read 3 months late, scored as v2.
+- If it keeps at least half of R2's AUC gain over the base, the claim is "selects countries at risk".
+- If not, the claim is "spots crashes under way": knowable in real time, but a smaller claim.
+The label goes in the result.
+
+**Decision.** The user's. The guide is v2's gate (met) and the identity checks. If adopted, the base command gains the flag by the t191-split procedure (a recorded repro, then the ledger move). This is a development-sample result, and the first forward evidence is the 2027-Q1 scoring.
