@@ -6218,3 +6218,79 @@ Disclosed from the build: test 5 (a common shift changes nothing) holds to 1e-6,
 3. **If any kind differs,** the base stays t191-split and the difference is diagnosed.
 
 **Result, 4 December 2026.** t192-rerank-repro, recorded at a1bfd89 from bnm-pub, equals t192-rerank byte for byte on all 13 kinds and read the same 69 inputs with the same hashes as `bnm.ledger/base-inputs`. bnm.ledger moved: `base` t192-rerank, `base-code` a1bfd89, `base-files` with market crashes' new sha256 (77efeb66…), `command` ending `--market-rerank true`. The base of record is t192-rerank (the thirty-sixth note to L1).
+
+## Growth regimes as a forward-only shadow (review item 4; registered 4 December 2026, before any code or number)
+
+The user: "forward". t192-rerank stays as it is for 2027-Q1, so the first out-of-sample evaluation is clean. Growth regimes are registered as a forward-only shadow. Nothing is retuned on 2003-2022 (step 2h's stopping rule stands), and nothing is adopted unless the prospective gate below passes. The draft was reviewed (pasted review, 4 December). It corrected the resolution dates, which I had put six months early because I used the lattice's default 12-month lag instead of growth's 18 (bnm.economic-events/catalogue). It also tightened the inference, applied the gate to G2 on its own, pinned G2's terms and added the manifest. All of that is folded in below.
+
+**What stays fixed.** The 2027-Q1 issue, bnm.ledger and the base are untouched. The shadow never feeds an issue. **No historical score:** neither variant is scored on any origin before December 2026, not even as a diagnostic. Fitting on resolved history is allowed; choosing between specifications on it is not. Code checks on history are identity checks only (origin mean held, other rows unchanged), and they print no score.
+
+**Variants (two only).** Both are applied with bnm.market-rerank's `rerank`, unchanged: growth collapses' year country rows at the December origin, with the issued t192-rerank p as the offset. Features are centred within each origin, augur.logit/fit has prior 1.0, and one shift holds the origin's mean p over every issued row. The learning rows are growth's under lb/onset-target (`:learn false` dropped), from December origins 1980 on, with known-at ≤ t. Quarter rows, aggregates and the other 12 kinds are untouched.
+- **Country features at origin t,** each standardized across growth's catalogue countries observed at t (mean 0, population sd 1), with a missing value reading 0:
+  - *income:* log of `economy/gdp_per_capita` read at t − 12 (stale 30);
+  - *openness:* `trade/openness` read at t (stale 30).
+  - Both are read as the shared-state pilot read them, except that income is logged; the pilot standardized the level. Logged is fixed here, without a score.
+- **World gauges at origin t,** read point in time by bnm.named/leading:
+  - *baa12:* the 12-month change in the US Baa-Treasury spread (FRED BAA10Y, `finance/spread_baa`);
+  - *vix12:* the 12-month change in the log VIX (`finance/vix`);
+  - each stale after 3 months.
+  - Each is standardized by its mean and population sd over the December origins from 1980 to t at which it is observed (training-only, rolling). A gauge missing at t (the VIX before 1990, or a stale value) reads 0, so its interactions are 0 at that origin.
+- **G1 (regime-blind):** [income, openness].
+- **G2 (regime-dependent):** [income, openness, income × baa12, income × vix12, openness × baa12, openness × vix12], where each product uses the standardized values. A gauge is common to an origin, so its own effect is a common shift that the centring and the mean hold remove. The products give each country feature a slope that moves with world stress.
+- **Disclosed:** both forms were motivated by development-sample results. G1's two features come from the shared-state pilot's M2 (growth within-origin AUC +0.112 on 2003-2022). G2's interaction form comes from the review's reading that quiet years and global waves hit different countries (step 2d A's regime-dependent inputs, t184-quiet and t185-quiet-level). This is why both are judged only forward.
+
+**Issuance.** At each December origin from December 2026 through December 2028, the shadow is run on the issued base run after that January's refresh (the first is bnm-ewf's run for 2027-Q1). Its files go to `shadow/growth-regimes/<YYYY>-12/` in the repository, never under `registered/`. Each origin gets a manifest, `manifest.edn`, holding:
+- the code commit and the feature specification (this section, the variant's term list and the functions that compute it);
+- the base command, and the base run name that supplied the offset (t192-rerank's command at that end);
+- the input filenames and sha256s;
+- the shadow output filenames and sha256s;
+- the origin and the creation timestamp.
+
+The manifest's sha256 is recorded in this file and committed before any of the origin's outcomes are published. A later implementation that does not reproduce a recorded output byte for byte is not the shadow.
+
+**When outcomes resolve.** Under lb/label-known-at with growth's 18-month known lag, the year windows (24 months from the origin) resolve as follows:
+
+| Origin | Window closes | Resolves |
+|---|---|---|
+| December 2026 | December 2028 | June 2030 |
+| December 2027 | December 2029 | June 2031 |
+| December 2028 | December 2030 | June 2032 |
+
+A determination is made only when lb/label-known-at, on the catalogue edition then, says an origin's labels are known. A WDI edition floor can delay a year further. The calendar date alone never advances the gate.
+
+**Signs.** For every difference, positive is better:
+- AUC: candidate − base.
+- Log score and alert cost: base − candidate.
+- False-alarm rate: base − candidate.
+
+Alert cost is (4 × misses + false alarms) / rows at p ≥ 0.2. The false-alarm rate is the share of non-onset rows at p ≥ 0.2.
+
+**Inference.**
+- A country-block bootstrap: 2000 draws, seed 1, with the same country draw used across all three origins.
+- The 90% intervals are **conditional on these three origins**. The windows overlap and share any global wave, so the intervals are not a generalization over time.
+- Within-origin AUC is pooled by pairs (bnm.usability/origin-pairs, pooled-auc).
+- The gate script is written and committed with the shadow code, before any shadow output.
+
+**Gate, at the full determination (expected June 2032).** It is judged against t192-rerank on the same rows: growth's year country rows at the three origins, scored as the base scores them (at risk as published).
+- **G1 passes only if all of these hold:**
+  - (a) pooled within-origin AUC change: the interval's lower end is above 0;
+  - (a′) the AUC change's point estimate is above 0 in at least two of the three origins;
+  - (b) the log-score change's interval is not wholly below 0;
+  - (c) the alert-cost change's interval is not wholly below 0;
+  - (d) the false-alarm rate does not rise (point estimate ≥ 0).
+- **G2 passes only if all of these hold:**
+  - G1 passes;
+  - G2 itself meets (a)-(d) against t192-rerank;
+  - G2 − G1's pooled AUC change has an interval whose lower end is above 0.
+- **Reported in every case:**
+  - each origin's AUC change separately, plus hit and false-alarm rates for base, G1 and G2;
+  - a descriptive comparison of December 2026 with December 2028, whose windows do not overlap. That comparison is a check only: it is neither a variant nor a way to rescue a failure.
+- **If G1 fails:** the result is **"no prospective evidence established"**. With three origins and perhaps 40-60 collapses the power is low, so a failure does not show that regimes do not exist. The experiment still closes exactly as registered: no rescue variants, and no further growth-regime work scored on these origins.
+- **If a variant passes:** it becomes a candidate, and adoption is the user's call.
+
+**Interim (expected June 2030).** When the December 2026 origin's labels are known, its numbers are reported descriptively only. There is no adoption, and no change to G1, G2, the gate or the code.
+
+**Build (no scoring of history).** Test first:
+1. `bnm.growth-shadow`: the features above, G1 and G2 options for `bnm.market-rerank/rerank`, and identity tests (the origin mean is held, only growth's December year country rows change, and G2 reduces to G1 when the gauges read 0).
+2. A shadow issue tool that writes the outputs and the manifest.
+3. The gate script, docs/studies/growth_shadow_gate.clj, which refuses to run until lb/label-known-at says the origins are known.
