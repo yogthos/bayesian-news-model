@@ -6530,3 +6530,24 @@ All five runs were made from bnm-pub at d39f188 and scored by `docs/studies/t193
 - *Check run t193-1hu-floor:* t193-1hu's command at the new pin, scored by `docs/studies/t193_score.clj` against t192-rerank under the harm screen as the user read it (gate (i) a non-thin fold loss not overridden by dominance; (ii); (iii) any kind). It is also compared with t193-1hu for war, growth and banking.
   - It answers one question: does the fix remove 1hu's harm?
   - It is not a candidate. No recombination or adoption follows from it before the 2027-Q1 issue, and t193-fixes is not rerun unless the user asks.
+
+**t193-1hu-floor result (5 December 2026): the fix does not remove 1hu's harm, and the fix itself is faulty.**
+- *Against t192-rerank:* Brier −0.00056 [−0.00123 +0.00021]; fold losses 2013-19 (−0.00132) and 2020-22 (−0.00226); alert cost −0.0037 [−0.0102 +0.0030]; AUC gain −0.0004. Clearly worse on (i).
+- *Against t193-1hu:* pooled −0.00023 [−0.00099 +0.00047]. War −0.00143 against −0.00157 (about unchanged), growth −0.00119 against −0.00148. Market gains +0.0029 on t193-1hu, but conflict loses −0.0046, a new loss.
+- *War's hand-off moved earlier* (violence holds the top weight from 2013, against history until about 2018 in t193-1hu), but war's loss stayed.
+- *The fault, mine, in v0.29.0.* The leader is the model with the largest record against the base. Where the base sits at the floor, every good model's record against it saturates at +B, so the leader is an arbitrary one of them (Clojure's `max-key` takes the last tie). Every model more than B ahead of that leader is then clamped to +B against it and ties with the others.
+  - Conflict 2003 shows it: `down` 0.46 and history 0.49, where the posterior (t192-rerank) and t193-1hu both give 0.01 and 0.99.
+  - The composition through the base, D(k, base) + D(base, leader), saturates the same way: two clamped records sum to 0.
+- So the check cannot answer whether bounding the records removes 1hu's harm.
+
+**bnm-57e corrected fix, registered (5 December 2026, before any code or run; the same request).**
+- *The leader* is the unbeaten model: the one whose smallest clamped record against any other model is largest (maximin). A pair with no shared row is compared through the base.
+- *Through the base,* the records are kept raw as well as clamped. A path through the base sums the raw records, then clamps the sum to [−B, B].
+- *Unchanged:* the per-pair clamp, the output floor, issue-time liveness and the all-live byte identity.
+- *Tests (augur, test first):*
+  - a world where the base sits far below three good models, with the arbitrary tie-break picking the weakest: the best model's weight is above 0.9, as under the posterior (fails under v0.29.0);
+  - a model sharing no row with the leader, with both far above the base: its weight follows the raw records' sum;
+  - every existing test still passes.
+- *Release:* augur v0.29.1, pinned in bnm.
+- *Check run t193-1hu-floor2:* t193-1hu's command at the new pin, scored and compared as t193-1hu-floor was (against t192-rerank under the harm screen, and against t193-1hu for war, growth, banking and conflict).
+  - It is not a candidate. No recombination or adoption follows from it before the 2027-Q1 issue.
