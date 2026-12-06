@@ -71,6 +71,7 @@
             [bnm.economic-events :as ee]
             [bnm.kinds :as kinds]
             [bnm.lattice :as lt]
+            [bnm.snapshot :as snap]
             [bnm.lattice-banking :as lb]
             [bnm.macrohistory :as mh]
             [bnm.market-rerank :as mr]
@@ -807,13 +808,27 @@
                          [k (cond-> sp
                               (or (= "true" smoke) (:trace-groups opts)) (assoc :trace :inputs))]))
         _ (println "running the world")
-        results (let [ks (keys specs)]
-                  (loop [states (into {} (for [k ks] [k (lt/start (specs k))]))]
+        save-at (some-> (:save-at opts) parse-long)
+        results (let [ks (keys specs)
+                      ;; --resume-from path: the states a --save-at run wrote (docs/LIBRARY.md)
+                      init (if-let [from (:resume-from opts)]
+                             (let [{:keys [kinds]} (snap/read-file from)]
+                               (when-not (= (set ks) (set (keys kinds)))
+                                 (throw (ex-info "bnm.world-run: --resume-from holds other kinds" {:kinds (sort (keys kinds))})))
+                               (into {} (for [k ks] [k (snap/data->state (specs k) (kinds k))])))
+                             (into {} (for [k ks] [k (lt/start (specs k))])))]
+                  (loop [states init]
                     (let [t (:t (first (vals states)))]
                       (when (zero? (mod t 120)) (println "world at" (quot t 12)))
-                      (if (> t end)
-                        states
-                        (recur (into {} (pmap (fn [[k s]] [k (lt/step (specs k) s)]) states)))))))
+                      (when (= t save-at)
+                        ;; --save-at t --save-to path: every kind's state before month t
+                        (snap/write-file! (:save-to opts)
+                              {:format 1 :t t
+                                               :kinds (into (sorted-map) (for [[k s] states] [k (snap/state->data s)]))})
+                        (println "saved the world before" t "to" (:save-to opts)))
+                      (cond (> t end) states
+                            (and save-at (= t save-at) (= "true" (:stop-after-save opts))) (System/exit 0)
+                            :else (recur (into {} (pmap (fn [[k s]] [k (lt/step (specs k) s)]) states)))))))
         recal (or (recalibrate-intercept-choice opts) #{})
         _ (when-let [bad (seq (remove (set (keys results)) recal))]
             (throw (ex-info (str "bnm.world-run: --recalibrate-intercept names a kind not run: " (str/join "," (sort bad))) {})))

@@ -39,3 +39,11 @@
         (is (= (pr-str (:forecasts a)) (pr-str (:forecasts b))))
         (is (= (pr-str (:book a)) (pr-str (:book b))))
         (is (= (pr-str (:models a)) (pr-str (:models b))))))))
+
+(deftest a-file-is-written-whole-and-read-back
+  (let [f (java.io.File/createTempFile "snap" ".edn")
+        v {:a (sorted-map 2 [0.5 -0.0]) :b #{:x}}]
+    (snap/write-file! f v)
+    (is (= v (snap/read-file f)))
+    (is (not (.exists (java.io.File. (str f ".tmp")))) "no temporary file left behind")
+    (.delete f)))

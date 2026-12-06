@@ -10,42 +10,66 @@
 
 (declare write!)
 
-(defn- write-all! [^StringBuilder sb xs]
+(defn- write-all! [^java.io.Writer sb xs]
   (loop [xs (seq xs) first? true]
     (when xs
-      (when-not first? (.append sb " "))
+      (when-not first? (.write sb " "))
       (write! sb (first xs))
       (recur (next xs) false))))
 
-(defn- write! [^StringBuilder sb x]
+(defn- write! [^java.io.Writer sb x]
   (cond
     (or (nil? x) (boolean? x) (string? x) (keyword? x) (symbol? x) (int? x) (double? x))
-    (.append sb (pr-str x))
+    (.write sb (pr-str x))
 
     (and (map? x) (sorted? x))
-    (do (.append sb "#bnm/sorted-map [") (write-all! sb (mapcat identity x)) (.append sb "]"))
+    (do (.write sb "#bnm/sorted-map [") (write-all! sb (mapcat identity x)) (.write sb "]"))
 
     (map? x)
-    (do (.append sb "{") (write-all! sb (mapcat identity x)) (.append sb "}"))
+    (do (.write sb "{") (write-all! sb (mapcat identity x)) (.write sb "}"))
 
     (and (set? x) (sorted? x))
-    (do (.append sb "#bnm/sorted-set [") (write-all! sb x) (.append sb "]"))
+    (do (.write sb "#bnm/sorted-set [") (write-all! sb x) (.write sb "]"))
 
-    (set? x) (do (.append sb "#{") (write-all! sb x) (.append sb "}"))
-    (vector? x) (do (.append sb "[") (write-all! sb x) (.append sb "]"))
-    (seq? x) (do (.append sb "(") (write-all! sb x) (.append sb ")"))
+    (set? x) (do (.write sb "#{") (write-all! sb x) (.write sb "}"))
+    (vector? x) (do (.write sb "[") (write-all! sb x) (.write sb "]"))
+    (seq? x) (do (.write sb "(") (write-all! sb x) (.write sb ")"))
 
     :else (throw (ex-info (str "bnm.snapshot: not data, not written: " (type x)) {:type (str (type x))})))
   sb)
 
-(defn write-str
-  "`x` as text that read-str reads back as `x`."
-  [x]
-  (str (write! (StringBuilder.) x)))
-
 (def ^:private readers
   {'bnm/sorted-map (fn [kvs] (apply sorted-map kvs))
    'bnm/sorted-set (fn [xs] (apply sorted-set xs))})
+
+(defn write-to!
+  "Writes `x` to `w` as text that read-from reads back as `x`, streamed: a
+  whole world's state is too large to hold as one string."
+  [^java.io.Writer w x]
+  (write! w x)
+  nil)
+
+(defn write-str
+  "`x` as text that read-str reads back as `x`."
+  [x]
+  (let [w (java.io.StringWriter.)] (write! w x) (str w)))
+
+(defn write-file!
+  "Writes `x` to the file at `path`, whole or not at all: to a temporary
+  file beside it, renamed into place once written."
+  [path x]
+  (let [tmp (java.io.File. (str path ".tmp"))]
+    (with-open [w (java.io.BufferedWriter. (java.io.FileWriter. tmp) 1048576)]
+      (write! w x))
+    (when-not (.renameTo tmp (java.io.File. (str path)))
+      (throw (ex-info (str "bnm.snapshot: could not move " tmp " to " path) {:path (str path)})))
+    nil))
+
+(defn read-file
+  "The value write-file! wrote to `path`."
+  [path]
+  (with-open [r (java.io.PushbackReader. (java.io.BufferedReader. (java.io.FileReader. (str path)) 1048576))]
+    (edn/read {:readers readers} r)))
 
 (defn read-str
   "The value write-str wrote."
