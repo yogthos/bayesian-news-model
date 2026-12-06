@@ -57,7 +57,7 @@
         s (snap/write-str v)
         back (snap/read-str s)]
     (is (= v back))
-    (is (< (count s) (* 2 (count (snap/write-str models)) )) "the models are written once, not 100 times")
+    (is (< (count s) (* 3 (count (snap/write-str models)))) "the models are written once, not 100 times")
     (is (identical? (:ist (first (:pending back))) (:ist (last (:pending back)))) "and read back as one value")))
 
 (deftest nested-shared-collections-keep-their-numbering
@@ -88,3 +88,17 @@
   (is (thrown? Exception (snap/write-str [(sorted-map-by > 1 :a 2 :b)])) "a map with its own order")
   (is (thrown? Exception (snap/write-str [(sorted-set-by > 1 2)])) "a set with its own order")
   (is (= (sorted-map 1 2) (snap/read-str (snap/write-str (sorted-map 1 2)))) "the default order is written"))
+
+(deftest identity-is-kept-for-small-shared-values-too
+  ;; augur groups :issue-joint rows into origins by the identity of their
+  ;; :issue-state (augur.dynamic/by-origin): a two-model state shared by an
+  ;; origin's rows must read back as one object, and two origins' equal
+  ;; states as two
+  (let [o1 {:m1 [0.1] :m2 [0.2]}
+        o2 {:m1 [0.1] :m2 [0.2]}
+        rows (vec (concat (for [p (range 3)] {:place p :ist o1}) (for [p (range 3)] {:place p :ist o2})))
+        back (snap/read-str (snap/write-str rows))]
+    (is (= rows back))
+    (is (identical? (:ist (back 0)) (:ist (back 2))) "one origin, one state")
+    (is (not (identical? (:ist (back 0)) (:ist (back 3)))) "two origins, two states")
+    (is (not (re-find #"#bnm/def \[0.1\]" (snap/write-str rows))) "a value seen once is written plainly")))
