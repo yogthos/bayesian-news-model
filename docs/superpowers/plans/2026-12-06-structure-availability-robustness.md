@@ -45,7 +45,7 @@
 
 - [x] **Step 1: Record the already settled dispositions**
 
-- `bnm-cnf` is 4/4 complete and eligible to close; no signal-layer refactor is queued here.
+- `bnm-cnf` is 4/4 complete and was closed on 6 December 2026; no signal-layer refactor is queued here.
 - `bnm-7yg.8.8` is closed as dropped by `b70e44e`; it is not part of the January issue.
 - `bnm-7yg.9` is routed to the built food shadow `bnm-z62`, not opened as another food project.
 - `bnm-7yg.8.3.7` is closed with its recorded outcomes: growth tuning stopped, the banking recognition pilot failed its gate, and `t182-rel` was superseded by the current base.
@@ -69,9 +69,12 @@ bd show bnm-cnf
 bd show bnm-7yg.8.8
 bd show bnm-7yg.8.3.6.3
 bd show bnm-7yg.8.3.6.4
-python3 -I scripts/vintages/manifest.py
+shasum -a 256 data/raw/vintages/MANIFEST.tsv
+grep -n 'vintages/MANIFEST.tsv" "' tools/bnm/ledger.clj
 ```
-Expected: the residual list contains only unfinished work; the four shadow beads (`bnm-dmp`, `bnm-z62`, `bnm-rjz`, `bnm-dpw`) remain open for issuance.
+Expected: the residual list contains only unfinished work; the four shadow beads (`bnm-dmp`, `bnm-z62`, `bnm-rjz`, `bnm-dpw`) remain open for issuance; the manifest's hash equals the ledger's.
+
+Do not run `scripts/vintages/manifest.py` to check: it rewrites `data/raw/vintages/MANIFEST.tsv`, a ledger-hashed input. (It was run once on 6 December 2026; the rewritten file hashed to the registered `66ee2db…`, so no input changed.)
 
 - [ ] **Step 4: Record and, after approval, commit the status-only change**
 
@@ -94,12 +97,12 @@ git commit -m "Reconcile structure, availability, and robustness work"
 - Create: `registered/ledger/2027-Q1/*`
 
 **Interfaces:**
-- Consumes: `bnm-ewf`, the `t192-rerank` base command, and the four existing `*-shadow-issue` entry points.
+- Consumes: `bnm-ewf`, the `t192-rerank` base command (`bnm.ledger/base`, base-code `a1bfd89`), and the four existing `*-shadow-issue` entry points.
 - Produces: one primary issue and four immutable shadow origins; no R3 output.
 
 - [ ] **Step 1: Update the refresh checklist before any download**
 
-Update `bnm-ewf`'s stale references from `t186-clip` to `t192-rerank`. Around 2027-01-25, obtain approval for the refresh and for the issue. Run the registered backup and refresh phases, `onsets-6`, the known run, readiness checks, and the Jolt port required by the installed runtime.
+Update every stale base reference in `bnm-ewf`: the description names `t186-clip` (model code `ea89bbd`, worktree `bnm-leakfix`) and its 4 December note `t189-fp` (base-code `2a95be9`, worktree `bnm-recfix`). The base is `t192-rerank` on base-code `a1bfd89`; run `onsets-6`, the known run and readiness from a worktree whose model code matches `a1bfd89` (`bnm.ledger/base-code-check` enforces this). Around 2027-01-25, obtain approval for the refresh and for the issue. Run the registered backup and refresh phases, `onsets-6`, the known run, readiness checks, and the Jolt port required by the installed runtime (`port --base true` is valid here: it ports unmodified base code).
 
 Verify:
 ```bash
@@ -116,7 +119,14 @@ jolt -A:tools -M -m bnm.ledger issue --issue 2027-Q1 --date <approved-date>
 ```
 Expected: the issue is written once under `registered/ledger/2027-Q1/`; the previous issue and base reproduce as the ledger requires. No R3 stack or reference shadow is issued.
 
-- [ ] **Step 3: Issue all four registered shadows**
+- [ ] **Step 3: Run the banking data-availability check before any banking issue**
+
+```bash
+jolt -A:tools -M docs/studies/banking_shadow_coverage.clj <base-run> <end>
+```
+Pass the new run and end explicitly: without arguments the study reads `t192-rerank` at December 2025 (24311). Record each input's latest month and coverage beside the manifest. If commodity ToT is older than nine months, keep `stale-9`: B1/B2 issue as registered with missing exposure reading zero, and the origin is marked `data-limited / effectively base`. It still counts among the five origins. The model is not changed.
+
+- [ ] **Step 4: Issue all four registered shadows**
 
 ```bash
 jolt -A:tools -M -m bnm.growth-shadow-issue <base-run> 2026 <end>
@@ -124,11 +134,7 @@ jolt -A:tools -M -m bnm.food-shadow-issue <base-run> 2026 <end>
 jolt -A:tools -M -m bnm.fiscal-shadow-issue <base-run> 2026 <end>
 jolt -A:tools -M -m bnm.banking-shadow-issue <base-run> 2026 <end>
 ```
-Expected: each writer refuses overwrite, emits finite probabilities, changes only its registered December year-country rows, and records its code, inputs, outputs, and SHA-256.
-
-- [ ] **Step 4: Apply the banking data-availability check without changing the model**
-
-Before the banking command, run `docs/studies/banking_shadow_coverage.clj`. Record each input's latest month and coverage beside the manifest. If commodity ToT is older than nine months, keep `stale-9`: B1/B2 issue as registered with missing exposure reading zero, and the origin is marked `data-limited / effectively base`. It still counts among the five origins.
+Expected: each writer refuses overwrite, emits finite probabilities, changes only its registered December year-country rows, and records its code, inputs, outputs, and SHA-256. Banking runs only after Step 3's record exists.
 
 - [ ] **Step 5: Record the manifests and commit after approval**
 
@@ -153,28 +159,25 @@ Record every manifest SHA-256 in `docs/CALIBRATION.md` before outcomes exist. Co
 - Consumes: the residual metadata list from Task 0 and the existing `bnm.known` edition/as-of primitives.
 - Produces: per-source, series, unit, period, and vintage availability with no country silently inheriting another country's publication date.
 
-- [ ] **Step 1: Write failing per-country availability tests**
+- [ ] **Step 1: Write failing tests for what is not yet covered**
 
-Add cases proving that:
-- two units covered by different releases become available on different months;
-- a unit absent from a release reads nothing rather than inheriting a global release date;
-- per-onset known months and catalogue edition floors choose the latest edition known at `t`, never a later one;
-- a held edition whose schema or units disagree with `releases.tsv` fails validation.
+Already covered and passing, not to be rewritten: per-unit release coverage and unheld releases (`known_test` `a-release-counts-only-for-the-units-it-covers`, `a-release-not-held-on-disk-is-not-read`, `read-year-is-strict-and-per-unit`), catalogue editions (`a-catalogue-as-of-its-editions`), and release/held agreement (`releases_test` `the-release-table-and-the-held-editions-agree`). Add only:
+- the shipped `releases.tsv` rows that gain a `units` list read those units and no others, through `load-series`;
+- a `units` list naming an ISO code absent from the source's own coverage fails validation.
 
 Run `jolt -A:test -M -m bnm.test-runner`; expect the new cases to fail before implementation.
 
 - [ ] **Step 2: Add the residual coverage metadata**
 
-Fill only documented country lists and onset dates from Task 0. Regenerate `data/raw/vintages/MANIFEST.tsv`. Keep approximate dates marked approximate and leave unknown coverage unknown.
+Fill only documented country lists from Task 0 (Maddison 1995/2001/2003 books, NMC 1.0/3.0, PWT 5, IRR releases). Keep approximate dates marked approximate and leave unknown coverage unknown. Regenerating `data/raw/vintages/MANIFEST.tsv` changes a ledger-hashed input: do it only if its content must change, and record the new hash as an input change, after the Q1 issue.
 
 - [ ] **Step 3: Verify source-level and full-suite checks**
 
 ```bash
-python3 -I scripts/vintages/manifest.py
 python3 scripts/check-feeds.py
 jolt -A:test -M -m bnm.test-runner
 ```
-Expected: all pass; every new source has its manifest and feed row; no base forecast file is modified.
+Expected: all pass; no base forecast file is modified.
 
 - [ ] **Step 4: Record the A2 result and commit after approval**
 
@@ -182,50 +185,52 @@ Close `bnm-7yg.8.3.6.3` only when the residual list is empty and the tests demon
 
 ---
 
-### Task 3: Complete A3 vintage coverage and honest backcast masks
+### Task 3: Read the vintages already on disk and record reconstruction limits
+
+No downloads. Every edition is already held and hashed (`data/raw/vintages/MANIFEST.tsv`). Existing uses stay as they are: WDI edition values already feed banking's first-print recession flag (`tools/bnm/lattice_banking.clj` `:recession-growth`, `kn/read-edition-table`), and ALFRED's findings already set FRED publication lags (`tools/bnm/named.clj` `real-lags`).
 
 **Files:**
-- Modify: `scripts/vintages/wdi_fetch.py`
-- Modify: `scripts/vintages/manifest.py`
-- Modify: `resources/bnm/releases.tsv`
+- Modify: `tools/bnm/named.clj` (`load-series`: substitute first-archived WDI values where an edition is held)
+- Modify: `tools/bnm/known.clj` (edition store reads for WDI; UCDP ACD editions as a catalogue)
+- Modify: `tools/bnm/world_run.clj` (the UCDP catalogue consumer: `release-calendars`, `with-release-calendar`)
 - Modify: `resources/bnm/backcast-sources.edn`
-- Modify: `tools/bnm/known.clj`
-- Test: `test/bnm/known_test.clj`
-- Test: `test/bnm/releases_test.clj`
-- Create: `data/raw/vintages/<new-source>/SOURCE.txt` and hashed vintage files
-- Modify: `docs/FEEDS.md`
+- Test: `test/bnm/named_test.clj`, `test/bnm/known_test.clj`, `test/bnm/world_run_test.clj`
+- Create: `docs/AVAILABILITY.md` section "Unavailable vintages" (the register)
 
 **Interfaces:**
-- Consumes: the vintage gaps from Task 0 and the availability metadata from Task 2.
-- Produces: verified editions usable by `bnm.known/as-of`; sources without held editions are explicitly revised or masked under `--backcast exclude`, never described as fully reconstructed.
+- Consumes: the held WDI editions (`data/raw/vintages/wdi/<code>/editions.tsv`), the UCDP ACD editions (`data/raw/vintages/ucdp-acd/<version>/onsets.tsv`), and `data/raw/alfred`.
+- Produces: `load-series` values as first archived for the six WDI codes; UCDP onsets as each edition listed them (`kn/catalogue-as-of`); an explicit register of what cannot be reconstructed.
 
-- [ ] **Step 1: Write failing vintage-selection tests**
+- [ ] **Step 1: Write failing reader tests**
 
-Use two synthetic editions with different values for one country-year. Assert that:
-- `as-of` selects the newest edition published by `t`;
-- a later edition cannot alter an earlier origin;
-- with no held edition, `--backcast exclude` returns missing before first publication;
-- a source with only a later revision is labelled revised, not as-published.
+Already covered and passing, not to be rewritten: `as-of-reads-the-newest-vintage-published-holding-the-unit`, `a-backcast-column-reads-nothing-before-its-source-was-public`, `an-edition-table-reads-as-a-vintage-store`. Add only:
+- `load-series` returns a WDI country-year's first-archived value at an origin before its revision, and the revised value after;
+- the recession flag's existing reads are unchanged (same values as `recession-of-prints` today);
+- a UCDP conflict listed first in a later edition is not an onset at origins before that edition's month; approximate months stay flagged approximate;
+- UCDP 4-2015 (month unknown) is dated no earlier than the next edition with a known month.
 
 Run the targeted tests and confirm they fail first.
 
-- [ ] **Step 2: Fetch and register only the missing vintages**
+- [ ] **Step 2: Implement the readers**
 
-After download approval, use the existing WDI/V-Dem/UCDP scripts. Each downloaded directory gets `SOURCE.txt`, a manifest entry, and hashes. Do not bypass an authentication wall or infer an exact release date from file contents.
+WDI: substitute first-archived values in `load-series` for the six held codes only; the other codes stay revised. UCDP: match ACD editions (a conflict's first year) to the episode catalogue through `kn/catalogue-as-of`, keeping the October release calendar. ALFRED: edition values are not read directly; lags stay as `real-lags` sets them, and that limit is written in the register.
 
-- [ ] **Step 3: Verify reproducibility and feeds**
+- [ ] **Step 3: Write the unavailable-vintage register**
+
+In `docs/AVAILABILITY.md`: V-Dem v6-v8 (archive behind an email form; pre-v10 reads nothing under exclude), UCDP 4-2015's month, WDI values before the 2002 editions (left-censored), WDI codes beyond the six held, ALFRED edition values, and every source in the Backcasts table still read as revised.
+
+- [ ] **Step 4: Verify**
 
 ```bash
-python3 -I scripts/vintages/manifest.py
-python3 -I scripts/vintages/hashes.py
+python3 -I scripts/vintages/hashes.py data/raw/vintages
 python3 scripts/check-feeds.py
 jolt -A:test -M -m bnm.test-runner
 ```
-Expected: all pass, hashes are stable on rerun, and the backcast table states exactly which sources remain revised or left-censored.
+Expected: all pass, vintage hashes unchanged (nothing downloaded), no base forecast file modified.
 
-- [ ] **Step 4: Record the A3 result and commit after approval**
+- [ ] **Step 5: Record the A3 result and commit after approval**
 
-Close `bnm-7yg.8.3.6.4` with the coverage and reconstruction limits stated explicitly.
+Close `bnm-7yg.8.3.6.4` with the register as its stated reconstruction limits.
 
 ---
 
@@ -285,12 +290,13 @@ Re-run the metrics tool and select only duplication/abstraction items still pres
 
 - [ ] **Step 3: Require forecast identity for every refactor**
 
-Write/refresh structural tests first, then:
+Write/refresh structural tests first, then run the base's command (`bnm.ledger/command`, end `bnm.ledger/base-end`) on the refactored worktree into a new output directory and byte-compare every kind's forecasts with the base's:
 ```bash
 jolt -A:test -M -m bnm.test-runner
-jolt -A:tools -M -m bnm.ledger port --base true
+jolt -A:tools -M -e "(require '[bnm.ledger :as lg] '[bnm.world-run :as wr]) (apply wr/-main (lg/command \"refactor-check\" lg/base-end))"
+for k in data/runs/t192-rerank/*/forecasts.tsv; do cmp "$k" "data/runs/refactor-check/${k#data/runs/t192-rerank/}"; done
 ```
-Expected: the full suite passes and the refactored code reproduces the registered base within the ledger's numerical tolerance. No historical score is consulted when selecting the refactor.
+Expected: the full suite passes and all 13 kinds' `forecasts.tsv` are byte-identical. `bnm.ledger port --base true` is not this check: it refuses code that differs from base-code (`tools/bnm/ledger.clj` `port-base!`) and same-runtime or already-ported runs; it is only for porting unmodified base code to a new jolt. No historical score is consulted when selecting the refactor.
 
 - [ ] **Step 4: Close the structural epic by disposition, not by implementing P3 ideas**
 
@@ -361,13 +367,15 @@ For credit, pin 1/3/5-year changes and separate credit/GDP numerator and denomin
 
 Run the new tests and confirm failure first.
 
-- [ ] **Step 2: Run the registered testbed scenarios**
+- [ ] **Step 2: Run baseline and candidate on the same scenarios and seeds**
 
+`bnm.testbed` has no option for these forms today (its CLI takes `--scenario --seeds --signals --guard --theory --blocs --set`). Add one `--variant` option to `bnm.testbed/-main` (`credit-135`, `credit-split`, `std-realized-vol`), then each study runs the current signals and the variant on identical seeds and prints paired differences in the testbed's metrics (`:auc :log-skill :ece :alert-cost :constant-cost`):
 ```bash
-jolt -A:tools -M -m bnm.testbed --scenario credit-waves --seeds 1,2,3,4,5
-jolt -A:tools -M -m bnm.testbed --scenario commodity-bust --seeds 1,2,3,4,5
-jolt -A:tools -M -m bnm.testbed --scenario null --seeds 1,2,3,4,5
+jolt -A:tools -M docs/studies/credit_benchmarks.clj --scenarios credit-waves,commodity-bust,null --seeds 1,2,3,4,5
+jolt -A:tools -M docs/studies/standardizer_benchmarks.clj --scenarios credit-waves,commodity-bust,null --seeds 1,2,3,4,5
 ```
+A development diagnostic on real data, if Step 3 permits one, goes through `docs/studies/robustness_evaluation.clj <baseline-run> <candidate-run>` (Task 6).
+
 Expected: pre-registered signal recovery in credit waves, no gain over the constant rule in the null, and no standardizer cap driven by a single origin's cross-section.
 
 - [ ] **Step 3: Gate any data candidate once**
@@ -401,13 +409,15 @@ Pin within-origin and origin-level measures separately, k-of-n/correlated-null b
 
 Run the new tests and confirm failure first.
 
-- [ ] **Step 2: Run synchronized, mixed-channel, and null scenarios**
+- [ ] **Step 2: Run baseline and candidate on synchronized, mixed-channel, and null scenarios**
 
+Extend Task 7's `--variant` with `absorption`, `hc-max` and `bsadf`; each study prints paired baseline/variant differences on identical seeds:
 ```bash
-jolt -A:tools -M -m bnm.testbed --scenario synchronized --seeds 1,2,3,4,5
-jolt -A:tools -M -m bnm.testbed --scenario mixed-channels --seeds 1,2,3,4,5
-jolt -A:tools -M -m bnm.testbed --scenario null --seeds 1,2,3,4,5
+jolt -A:tools -M docs/studies/synchrony_sparse.clj --variants absorption,hc-max --scenarios synchronized,mixed-channels,null --seeds 1,2,3,4,5
+jolt -A:tools -M docs/studies/house_bsadf.clj --scenarios credit-waves,null --seeds 1,2,3,4,5 --null-sims 2000
 ```
+Development diagnostics on real data go through `docs/studies/robustness_evaluation.clj <baseline-run> <candidate-run>`.
+
 Expected: any gain is above the existing norm/breadth reference, not merely above chance; the correlated null does not inflate alerts; BSADF does not claim timing merely because it fires inside a boom.
 
 - [ ] **Step 3: Permit at most one candidate per family**
@@ -441,7 +451,11 @@ Run the new tests and confirm failure first.
 
 - [ ] **Step 2: Test the mechanisms without historical model selection**
 
-Use credit waves, eras, commodity bust, and null scenarios. Require the frailty candidate not to reproduce the anti-phase signature and the detector to improve pre-registered delay/false-alarm tradeoffs over the reaction layer. Null alerts must not exceed the constant rule.
+```bash
+jolt -A:tools -M docs/studies/turn_detector_gate.clj --scenarios credit-waves,eras,commodity-bust,null --seeds 1,2,3,4,5 --null-sims 2000
+jolt -A:tools -M -m bnm.testbed --variant frailty-<registered-form> --scenario eras --seeds 1,2,3,4,5
+```
+The gate script prints, per scenario, the detector's detection delay and false-alarm rate beside the reaction layer's on identical seeds, and the frailty variant's paired metrics beside the base signals. Use credit waves, eras, commodity bust, and null scenarios. Require the frailty candidate not to reproduce the anti-phase signature and the detector to improve pre-registered delay/false-alarm tradeoffs over the reaction layer. Null alerts must not exceed the constant rule.
 
 - [ ] **Step 3: Issue forward-only shadows only after separate design reviews**
 
