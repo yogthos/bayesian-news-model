@@ -80,3 +80,11 @@
         back (snap/read-str (snap/write-str [a b]))]
     (is (= [a b] back))
     (is (not (identical? (first back) (second back))) "only the same object is written once")))
+
+(defrecord ^:private Probe [a])
+
+(deftest what-would-read-back-as-something-else-is-refused
+  (is (thrown? Exception (snap/write-str {:r (->Probe 1)})) "a record")
+  (is (thrown? Exception (snap/write-str [(sorted-map-by > 1 :a 2 :b)])) "a map with its own order")
+  (is (thrown? Exception (snap/write-str [(sorted-set-by > 1 2)])) "a set with its own order")
+  (is (= (sorted-map 1 2) (snap/read-str (snap/write-str (sorted-map 1 2)))) "the default order is written"))

@@ -20,7 +20,7 @@
   often it occurs."
   8)
 
-(declare write!)
+(declare write! refuse-lossy!)
 
 (defn- write-all! [ctx xs]
   (let [^java.io.Writer w (:w ctx)]
@@ -50,7 +50,7 @@
       (.write w (pr-str x))
 
       (or (map? x) (set? x) (vector? x) (seq? x))
-      (if (< (count x) shared-min)
+      (if (do (refuse-lossy! x) (< (count x) shared-min))
         (write-coll! ctx x)
         (if-let [n (.get seen x)]
           (.write w (str "#bnm/ref " n))
@@ -60,6 +60,19 @@
               (.put seen x (.size seen)))))
 
       :else (throw (ex-info (str "bnm.snapshot: not data, not written: " (type x)) {:type (str (type x))})))))
+
+(def ^:private default-comparator (.comparator (sorted-map)))
+
+(defn- refuse-lossy!
+  "Throws for a value that would read back as something else: a record (read
+  back as a plain map) or a sorted collection with its own comparator (read
+  back in the default order)."
+  [x]
+  (when (record? x)
+    (throw (ex-info (str "bnm.snapshot: a record would read back as a map: " (type x)) {:type (str (type x))})))
+  (when (and (sorted? x) (not= default-comparator (.comparator x)))
+    (throw (ex-info "bnm.snapshot: a sorted collection with its own comparator would read back in the default order"
+                    {:comparator (str (.comparator x))}))))
 
 (defn- writing [w] {:w w :seen (java.util.IdentityHashMap.)})
 
