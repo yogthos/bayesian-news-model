@@ -47,3 +47,15 @@
     (is (= v (snap/read-file f)))
     (is (not (.exists (java.io.File. (str f ".tmp")))) "no temporary file left behind")
     (.delete f)))
+
+(deftest shared-structure-is-written-once-and-read-back-shared
+  ;; a lattice state shares structure (every place of a level holds the same
+  ;; models at issue): written flat, a 2003 world is 2 GB and reads back into
+  ;; more memory than it took
+  (let [models (into {} (for [i (range 50)] [i (vec (range 20))]))
+        v {:pending (vec (for [p (range 100)] {:place p :ist models}))}
+        s (snap/write-str v)
+        back (snap/read-str s)]
+    (is (= v back))
+    (is (< (count s) (* 2 (count (snap/write-str models)) )) "the models are written once, not 100 times")
+    (is (identical? (:ist (first (:pending back))) (:ist (last (:pending back)))) "and read back as one value")))

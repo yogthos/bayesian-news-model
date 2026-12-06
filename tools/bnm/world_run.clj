@@ -812,7 +812,9 @@
         results (let [ks (keys specs)
                       ;; --resume-from path: the states a --save-at run wrote (docs/LIBRARY.md)
                       init (if-let [from (:resume-from opts)]
-                             (let [{:keys [kinds]} (snap/read-file from)]
+                             (let [t0 (System/nanoTime)
+                                   {:keys [kinds]} (snap/read-file from)
+                                   _ (println (format "read %s in %.0f s" from (/ (- (System/nanoTime) t0) 1e9)))]
                                (when-not (= (set ks) (set (keys kinds)))
                                  (throw (ex-info "bnm.world-run: --resume-from holds other kinds" {:kinds (sort (keys kinds))})))
                                (into {} (for [k ks] [k (snap/data->state (specs k) (kinds k))])))
@@ -822,10 +824,10 @@
                       (when (zero? (mod t 120)) (println "world at" (quot t 12)))
                       (when (= t save-at)
                         ;; --save-at t --save-to path: every kind's state before month t
-                        (snap/write-file! (:save-to opts)
+                        (let [t0 (System/nanoTime)] (snap/write-file! (:save-to opts)
                               {:format 1 :t t
                                                :kinds (into (sorted-map) (for [[k s] states] [k (snap/state->data s)]))})
-                        (println "saved the world before" t "to" (:save-to opts)))
+                        (println (format "saved the world before %d to %s in %.0f s" t (:save-to opts) (/ (- (System/nanoTime) t0) 1e9)))))
                       (cond (> t end) states
                             (and save-at (= t save-at) (= "true" (:stop-after-save opts))) (System/exit 0)
                             :else (recur (into {} (pmap (fn [[k s]] [k (lt/step (specs k) s)]) states)))))))
