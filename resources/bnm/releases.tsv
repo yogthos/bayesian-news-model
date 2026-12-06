@@ -1,32 +1,67 @@
-source	release	published	last_year	adds	note	last_month
-maddison	Monitoring the World Economy 1820-1992	1995-12	1992		OECD 1995; year only (dated December)	
-maddison	The World Economy: A Millennial Perspective	2001-12	1998		OECD 2001; year only	
-maddison	The World Economy: Historical Statistics	2003-12	2001		OECD 2003; year only. Website updates 2006-2009 left out: dates not verified, so the table errs stale	
-maddison	Maddison Database 2010	2010-12	2008		rug.nl/ggdc/historicaldevelopment/maddison/releases; year only	
-maddison	Maddison Project Database 2013	2013-12	2010		year only	
-maddison	Maddison Project Database 2018	2018-12	2016		year only	
-maddison	Maddison Project Database 2020	2020-12	2018		year only	
-maddison	Maddison Project Database 2023	2024-12	2022		page dated 2024; taken as 2024 so the table errs stale	
-nmc	1.0	1993-04	1985		ICPSR 9903 release 9 April 1993	
-nmc	3.0	2005-05	2001		update concluded May 2005 (NMC v5.0 documentation)	
-nmc	4.0	2010-06	2007		update concluded June 2010 (NMC v5.0 documentation)	
-nmc	5.0	2017-02	2012		correlatesofwar.org news, 10 February 2017	
-nmc	6.0	2021-07	2016		correlatesofwar.org news, 22 July 2021	
-nmc	7.0	2026-06	2022		correlatesofwar.org news, 3 June 2026 (not in data/raw, which holds 6.0)	
-pwt	5 (Mark 5)	1991-05	1988		Summers and Heston, QJE May 1991; month approximate	
-pwt	5.6	1995-01	1992		month approximate	
-pwt	6.1	2002-10	2000		devec.subwiki.org list of PWT versions	
-pwt	6.2	2006-09	2004		GGDC / devec.subwiki.org	
-pwt	6.3	2009-08	2007		GGDC / devec.subwiki.org	
-pwt	7.0	2011-06	2009		devec.subwiki.org	
-pwt	7.1	2012-11	2010		devec.subwiki.org	
-pwt	8.0	2013-07	2011	labsh,rkna,rnna,rtfpna	ALFRED source 94; capital stocks, TFP and labour's share first published	
-pwt	8.1	2015-04	2011		ALFRED	
-pwt	9.0	2016-06	2014	irr	ALFRED; the internal rate of return first published	
-pwt	9.1	2019-04	2017		ALFRED	
-pwt	10.0	2021-01	2019		ALFRED	
-pwt	10.01	2023-01	2019		ALFRED	
-pwt	11.0	2025-10	2023		ALFRED	
-faostat_cp	CP March 2023 update	2023-07	2023		FAO data release 20 July 2023 (General and food consumer price indices inflation rates. March 2023 update); monthly indices published quarterly; newest month taken as named	2023-03
-faostat_cp	CP March 2025 update	2025-06	2025		FAO highlights 18 June 2025 (March 2025 update); newest month taken as named	2025-03
-faostat_cp	bulk download 16 October 2026	2026-10	2026		data/raw/slow/faostat/cpi.zip as downloaded: 198 of 204 areas end March 2026, so April 2026 was not out 6.5 months on (FAO calendar: March 2026 release delayed)	2026-03
+source	release	published	last_year	adds	note	last_month	units	held	vintage	approx
+maddison	Monitoring the World Economy 1820-1992	1995-12	1992		OECD 1995; year only (dated December)					
+maddison	The World Economy: A Millennial Perspective	2001-12	1998		OECD 2001; year only					
+maddison	The World Economy: Historical Statistics	2003-12	2001		OECD 2003; year only. Website updates 2006-2009 left out: dates not verified, so the table errs stale					
+maddison	Maddison Database 2010	2010-02	2008		rug.nl/ggdc/historicaldevelopment/maddison/releases; year only				maddison/Maddison Database 2010 (GGDC re-post)	
+maddison	Maddison Project Database 2013	2013-01	2010		year only				maddison/MPD 2013 launch	
+maddison	Maddison Project Database 2018	2018-01	2016		year only				maddison/MPD 2018	
+maddison	Maddison Project Database 2020	2020-11	2018		year only				maddison/MPD 2020	
+maddison	Maddison Project Database 2023	2024-04	2022		page dated 2024; taken as 2024 so the table errs stale				maddison/MPD 2023	
+nmc	1.0	1993-04	1985		ICPSR 9903 release 9 April 1993					
+nmc	3.0	2005-05	2001		update concluded May 2005 (NMC v5.0 documentation)					
+nmc	4.0	2010-06	2007		update concluded June 2010 (NMC v5.0 documentation)				cow-nmc/4.0	
+nmc	5.0	2017-02	2012		correlatesofwar.org news, 10 February 2017				cow-nmc/5.0	
+nmc	6.0	2021-07	2016		correlatesofwar.org news, 22 July 2021					
+nmc	7.0	2026-06	2022		correlatesofwar.org news, 3 June 2026; held as an edition (data/raw/vintages/cow-nmc/7.0), the file on disk is 6.0				cow-nmc/7.0	
+pwt	5 (Mark 5)	1991-05	1988		Summers and Heston, QJE May 1991; month approximate					
+pwt	5.6	1995-01	1992		month approximate				pwt/5.6	
+pwt	6.1	2002-10	2000		devec.subwiki.org list of PWT versions				pwt/6.1	
+pwt	6.2	2006-09	2004		GGDC / devec.subwiki.org				pwt/6.2	
+pwt	6.3	2009-08	2007		GGDC / devec.subwiki.org				pwt/6.3	
+pwt	7.0	2011-06	2009		devec.subwiki.org				pwt/7.0	
+pwt	7.1	2012-11	2010		devec.subwiki.org				pwt/7.1	
+pwt	8.0	2013-07	2011	labsh,rkna,rnna,rtfpna	ALFRED source 94; capital stocks, TFP and labour's share first published				pwt/8.0	
+pwt	8.1	2015-04	2011		ALFRED				pwt/8.1	
+pwt	9.0	2016-06	2014		ALFRED; the internal rate of return first published				pwt/9.0	
+pwt	9.1	2019-04	2017	irr	ALFRED				pwt/9.1	
+pwt	10.0	2021-01	2019		ALFRED				pwt/10.0	
+pwt	10.01	2023-01	2019		ALFRED				pwt/10.01	
+pwt	11.0	2025-10	2023		ALFRED					
+faostat_cp	CP March 2023 update	2023-07	2023		FAO data release 20 July 2023 (General and food consumer price indices inflation rates. March 2023 update); monthly indices published quarterly; newest month taken as named	2023-03				
+faostat_cp	CP March 2025 update	2025-06	2025		FAO highlights 18 June 2025 (March 2025 update); newest month taken as named	2025-03				
+faostat_cp	bulk download 16 October 2026	2026-10	2026		data/raw/slow/faostat/cpi.zip as downloaded: 198 of 204 areas end March 2026, so April 2026 was not out 6.5 months on (FAO calendar: March 2026 release delayed)	2026-03				
+irr	Reinhart & Rogoff, QJE 119(1)	2004-02	2001		QJE February 2004 (NBER w8963 May 2002; data files online by April 2006, the earliest Wayback capture); taken at the QJE, so the table errs stale					
+irr	IRR background material (first update)	2008-09	2007		Reinhart UMD page: absent in the 5 Dec 2006 Wayback capture, present 5 Sep 2008					
+irr	IRR update to 2010	2011-11	2010		Ilzetzki LSE data page: 1945-2009 on 9 Aug 2011, 1945-2010 on 7 Nov 2011					
+irr	IRR 2016 data	2017-10	2016		NBER w23134 Feb 2017; files on carmenreinhart.com between 10 Sep and 21 Oct 2017					
+irr	IRR 2019 regime file	2022-03	2019		ilzetzki.com: anchors to 2019 in Nov 2021, the regime file to 2019 first in the 25 Mar 2022 capture					
+irr	IRR beta, October 2026	2026-10	2025		ilzetzki.com Beta Version October 2026 (Wayback: absent 16 Sep 2026, present 12 Oct 2026); the files in data/raw/slow/irr					
+vdem	first public	2016-01			first complete public dataset 4 January 2016 (Notre Dame news release; Lindberg, Monkey Cage, Feb 2016)					
+jst	first public	2016-10			expanded 17-country database online October 2016 with NBER WP 22743 (Econbrowser, Oct 2016); 2011 14-country version not published as data					
+wid	first public	2017-01			wid.world launch, January 2017 (WTID top shares for some countries from 2011)					y
+bvx	first public	2021-02			data with Baron, Verner and Xiong, QJE 136(1), 2021 (NBER WP 26908, March 2020)					y
+mv	first public	2021-01			Mueller and Verner credit allocation data, working paper 2021 (unverified month)					y
+gdd	first public	2018-05			IMF Global Debt Database launched 14 May 2018 (IMF; infoDOCKET)					
+romer	first public	2017-10			Romer and Romer, AER 107(10), October 2017					y
+gmd	first public	2025-01			Global Macro Database, 2025 (unverified month)					y
+epwt	first public	2007-01			Extended Penn World Tables, early versions about 2007 (unverified)					y
+gdelt	first public	2013-04			GDELT public launch, April 2013, with its 1979 backfile					y
+wgi	first public	1999-10			first Worldwide Governance Indicators (Kaufmann, Kraay and Zoido-Lobaton, 1999; month unverified)					y
+gpr	first public	2022-04			historical Geopolitical Risk index (Caldara and Iacoviello, AER 2022)					y
+epu	first public	2016-11			Baker, Bloom and Davis, QJE 131(4), November 2016 (index online earlier; unverified)					y
+openalex	first public	2022-01			OpenAlex launch, January 2022					y
+lv	WP/08/224	2008-10	2007		Laeven and Valencia, title page October 2008				laeven-valencia/WP/08/224	
+lv	WP/10/146	2010-06	2009		title page June 2010				laeven-valencia/WP/10/146	
+lv	WP/12/163	2012-06	2011		title page June 2012				laeven-valencia/WP/12/163	
+lv	WP/18/206	2018-09	2017		title page September 2018				laeven-valencia/WP/18/206	
+lv	WP/26/94	2026-05	2025		IMF WP/26/94 (data/raw/slow/lv/lv2026.csv); month unverified					y
+rr	This Time Is Different	2009-09			Reinhart and Rogoff, Princeton University Press, September 2009; the crisis data online about then					y
+esrb	Occasional Paper 13	2017-07			ESRB financial crises database (Lo Duca et al.), July 2017					y
+vdem	v10	2020-03	2019		vdemdata repository tag commit (data/raw/vintages/vdem)				vdem/v10	y
+vdem	v11	2021-03	2020		vdemdata repository tag commit (data/raw/vintages/vdem)				vdem/v11	y
+vdem	v11.1	2021-04	2020		vdemdata repository tag commit (data/raw/vintages/vdem)				vdem/v11.1	y
+vdem	v12	2022-03	2021		vdemdata repository tag commit (data/raw/vintages/vdem)				vdem/v12	y
+vdem	v13	2023-03	2022		vdemdata repository tag commit (data/raw/vintages/vdem)				vdem/v13	y
+vdem	v14	2024-03	2023		vdemdata repository tag commit (data/raw/vintages/vdem)				vdem/v14	y
+vdem	v15	2025-03	2024		vdemdata repository tag commit (data/raw/vintages/vdem)				vdem/v15	y
+vdem	v16	2026-03	2025		V-Dem v16, on disk (data/raw/slow/vdem); month as the earlier March releases					y

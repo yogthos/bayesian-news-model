@@ -33,7 +33,7 @@
   random derangement seeded by --seed, bnm.fast/derange-source) or --null
   shift (the family read `shift-months` of --seed before the origin).
   With --placebo, each country reads the family's inputs at the next
-  country in sorted order (bnm.world-run/placebo-source).
+  country in sorted order (`placebo-source`).
 
   Without relations the kinds do not read each other, so each kind's
   lattice runs on its own (the same forecasts as stepping them together).
@@ -48,7 +48,6 @@
             [bnm.named :as nm]
             [bnm.slow-train :as st]
             [bnm.stocks :as sk]
-            [bnm.world-gauges :as wg]
             [bnm.world-run :as wr]
             [clojure.string :as str]))
 
@@ -58,10 +57,24 @@
   "(fn [country t]) -> {:food :energy :fertiliser :open}: food imports, fuel
   imports less fuel exports (shares of merchandise trade), agriculture's
   share of output and trade over output, as fractions, read two years
-  before the origin; nil where unknown (bnm.world-gauges/exposure-fn, which
-  the world state's exposure reads too)."
+  before the origin (bnm.named/structure's rule: fixed before the shock,
+  past WDI's revisions); nil where unknown."
   [db]
-  (wg/exposure-fn db))
+  (fn [c t]
+    (let [g (fn [v] (some-> (db [c v]) (sk/value (- t 24) {:stale 30}) (/ 100.0)))
+          imp (g "energy/fuel_imports_share") exp (g "energy/fuel_exports_share")]
+      {:food (g "food/imports_share")
+       :energy (when (and imp exp) (- imp exp))
+       :fertiliser (g "economy/agriculture_share")
+       :open (g "trade/openness")})))
+
+(defn placebo-source
+  "The placebo's map from each country to the next in sorted order (the
+  last to the first), other places to themselves."
+  [countries]
+  (let [cs (vec (sort countries))
+        m (zipmap cs (conj (subvec cs 1) (first cs)))]
+    (fn [place] (get m place place))))
 
 (def group-of {:commodities :fast/commodities :fx :fast/fx :ports :fast/ports :noise :fast/noise :planted :fast/planted})
 
@@ -117,7 +130,7 @@
         ks (if kinds (str/split kinds #",") (sort (keys kinds/tiers)))
         countries (filter #(= 3 (count %)) (mapcat (comp keys :from) (vals cats)))
         seed (or (some-> seed parse-long) 1)
-        source (cond (= "true" placebo) (wr/placebo-source countries)
+        source (cond (= "true" placebo) (placebo-source countries)
                      (= "derange" null) (fast/derange-source countries seed)
                      :else identity)
         inputs (case family

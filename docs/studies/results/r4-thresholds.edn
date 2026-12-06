@@ -1,0 +1,5 @@
+;; R4 (bnm-7yg.8.9): fitted on t168-sov-boc's origins 2003-2012, frozen
+{:per-kind {"banking_crisis" 0.06 "conflict_onset" 0.16 "coup" 0.13 "currency_crisis" 0.3 "fiscal_consolidation" 0.23 "food_price_shock" 0.53 "growth_collapse" 0.15 "inflation_crisis" 0.08 "market_crash" 0.25 "protest_surge" 0.2 "sovereign_default" 0.12 "violence_surge" 0.15 "war_onset" 0.34}
+ :pooled 0.24
+ :wave-c 1.5
+ :verdict nil}

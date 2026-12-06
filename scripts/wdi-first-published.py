@@ -10,7 +10,7 @@ dated to the April edition two years on: the sixteen months the 2002-2004
 editions show (bnm.named/load-series :first-published).
 
   data/derived/wdi-first-published.tsv   iso, var, year, month (YYYY-MM)
-  data/derived/wdi-editions.tsv          year, month: the first edition holding
+  resources/bnm/wdi-editions.tsv         year, month: the first edition holding
                                          the year for 100 countries or more
 
 Run with python3 -I scripts/wdi-first-published.py (standard library only).
@@ -19,7 +19,7 @@ import json, os, sys
 
 RAW = "data/raw/wdi-archives"
 OUT = "data/derived/wdi-first-published.tsv"
-EDITIONS = "data/derived/wdi-editions.tsv"
+EDITIONS = "resources/bnm/wdi-editions.tsv"
 # the archive's series and the series.tsv variable whose year it dates
 SERIES = {"NY.GDP.PCAP.KD.ZG": "economy/gdp_per_capita", "SP.POP.GROW": "people/population"}
 MONTHS = {m: i + 1 for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"])}

@@ -1,43 +1,10 @@
 (ns bnm.links-test
-  "bnm-56c.2: the weighting candidates are opt-in. The default run still
-  reproduces t48-world-norel byte for byte (market crashes and food price
-  shocks) on t48's own inputs, read from the
-  first ledger issue's archive (data/ledger-inputs/2026-Q4/): the data on
-  disk were rebuilt after it (bnm-8ul)."
+  "bnm-56c.2: the weighting candidates are opt-in. (The default run
+  reproduced t48-world-norel byte for byte until the point-in-time reading
+  became the only one, bnm-7yg.8.3.6; it does at bnm.world-run/last-switched.)"
   (:require [bnm.fast-run :as fr]
-            [bnm.kinds :as kinds]
-            [bnm.lattice :as lt]
-            [bnm.ledger :as lg]
             [bnm.links :as links]
-            [bnm.world-run :as wr]
-            [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]))
-
-(def bench "data/runs/t48-world-norel")
-(def archive "t48's inputs, as archived with the first ledger issue." "data/ledger-inputs/2026-Q4")
-
-(defn- written
-  "{file text} as bnm.world-run writes a kind's result."
-  [kind r]
-  (let [dir (str (System/getProperty "java.io.tmpdir") "/bnm-links-test-" kind)]
-    (#'wr/write-kind dir kind r)
-    (into {} (for [f ["forecasts.tsv" "preds.tsv" "weights.tsv"]] [f (slurp (str dir "/" f))]))))
-
-(deftest the-default-run-is-the-base-of-record
-  (if-not (and (.exists (io/file bench "market_crash" "forecasts.tsv")) (.exists (io/file archive)))
-    (println "skipped: no" bench "or" archive)
-    ;; two kinds: market crashes, which a group with nothing in it cost
-    ;; most, and food price shocks, the 2020-2022 fold the candidates lose
-    (doseq [kind ["market_crash" "food_price_shock"]]
-      (let [end (+ (* 12 2025) 11)
-            ;; no :flow-std-from: bnm-56c.33's fix is an option the base of
-            ;; record sets, and the default is the code these issues ran on
-            [r] (lg/recording #(lt/run (get (wr/build-specs [kind] end (kinds/catalogues)) kind))
-                              (lg/redirect-to archive lg/inputs))
-            got (written kind r)]
-        (doseq [[f text] got]
-          (testing (str kind "/" f)
-            (is (= (slurp (io/file bench kind f)) text) (str kind "/" f " differs from " bench))))))))
 
 (deftest set-merges-and-removes
   (is (= {:a 1 :c 3} (fr/with-set {:a 1 :b 2} {:b nil :c 3}))))

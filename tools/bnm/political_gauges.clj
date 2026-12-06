@@ -17,7 +17,7 @@
   (urban growth, the working-age share, infant mortality), elite
   overproduction (tertiary enrolment against growth, Turchin 2003) and
   polarization (the top's income share against the bottom half's)."
-  (:require [bnm.releases :as rel]
+  (:require [bnm.known :as kn]
             [clojure.java.io :as io]
             [clojure.string :as str]))
 
@@ -83,31 +83,37 @@
 (def year-names
   [:polyarchy :anocracy :polyarchy3 :physical-integrity :physical-integrity3 :repression :repression3
    :participation :military-executive :neopatrimonial :social-exclusion :economic-exclusion :rule-of-law :assembly
-   :log-gdppc :growth3 :population-growth3 :urban-growth5 :soldiers-per-capita :spending-per-soldier3
+   :rel-gdppc :growth3 :population-growth3 :urban-growth5 :soldiers-per-capita :spending-per-soldier3
    :infant-mortality :working-age :tertiary5 :inflation :food-inflation :top10 :bottom50
    ;; austerity as Ponticelli & Voth measure it (data/derived/fiscal.csv)
    :spending-growth :balance-change])
+
+(def year-sources
+  "The backcast source of each `year-names` dimension held only as one later
+  file (resources/bnm/releases.tsv (first public); --backcast exclude): V-Dem's, WID's
+  and the Global Macro Database's fiscal series. Maddison, NMC and WDI are
+  dated by their releases and editions."
+  (merge (zipmap (take 14 year-names) (repeat "vdem"))
+         {:top10 "wid" :bottom50 "wid" :spending-growth "gmd" :balance-change "gmd"}))
 
 (defn- change [ys y k] (when-let [a (get ys y)] (when-let [b (get ys (- y k))] (- a b))))
 (defn- lg [x] (when (and x (pos? x)) (Math/log x)))
 (defn- slog [x] (when x (* (Math/signum (double x)) (Math/log1p (Math/abs (double x))))))
 (defn- by-year [annual v iso] (get-in annual [v iso] {}))
 
-(defn splice
-  "--fresh-inputs: the log series `mad` ({year log-level}) as read through
-  year `pm`, carried on past pm by the year-on-year log changes of
-  `fresh` ({year log-level}, the years known at the origin): growth rates
-  spliced, the level always Maddison's. Returns [read-year {year
-  log-level}]: [pm mad] itself when mad has no value at pm or fresh has
-  nothing after it."
-  [mad pm fresh]
-  (if-not (and (get mad pm) (seq fresh))
-    [pm mad]
-    (loop [k (inc pm) acc (into {} (filter #(<= (key %) pm)) mad)]
-      (let [a (get fresh k) b (get fresh (dec k))]
-        (if (and a b)
-          (recur (inc k) (assoc acc k (+ (get acc (dec k)) (- a b))))
-          (if (= k (inc pm)) [pm mad] [(dec k) acc]))))))
+(def ^:private median-log
+  "The median of the logs of `rows`' ({unit {year level}}) positive values
+  for year `y`, nil without any."
+  (memoize (fn [rows y]
+             (let [xs (sort (keep #(when-let [x (get % y)] (when (pos? x) (Math/log x))) (vals rows)))
+                   n (count xs)]
+               (when (pos? n)
+                 (if (odd? n) (nth xs (quot n 2)) (/ (+ (nth xs (dec (quot n 2))) (nth xs (quot n 2))) 2.0)))))))
+
+(def file-releases
+  "bnm.known/read-releases as the annual file (NMC 6.0) reads it, read once:
+  NMC 7.0 is held as an edition only (`year-row`'s :vintages)."
+  (delay (kn/through-release (kn/read-releases) "nmc" "6.0")))
 
 (defn year-row
   "The year gauges for a country in data year `y`, in year-names' order (nil
@@ -117,30 +123,55 @@
   known at that year's end, each value's publication applied) as known at
   the origin, data year + 1.
 
-  opts :releases (bnm.releases/read-releases; bnm-56c.23): Maddison and
-  NMC no later than the latest year published by the origin (December of
-  :origin-year, by default y + 1), not the fixed offset, which ran up to
-  five years ahead of their releases. :urban-log: urban growth after 2016
-  (WDI's share) as the five-year log change, NMC's unit before it, not
-  the change in share points over 100. :fresh ((fresh iso var) -> {year
-  log-level} known at the origin; --fresh-inputs): log GDP per head,
-  growth3 and population growth carried past Maddison's read year by
-  WDI's growth per head and population growth (`splice`). Without them,
-  the base's reading."
+  Maddison and NMC are read no later than the latest year published by
+  the origin (December of :origin-year, by default y + 1) for the country
+  (bnm.known/read-year over :releases, by default resources/bnm/
+  releases.tsv: a release covering other countries publishes nothing
+  here), or, with :vintages {var store}, from the newest edition published
+  by the origin holding the country (bnm.known/as-of); before the oldest
+  held edition through the release table, the file's values a backcast
+  (nothing with :backcast :exclude, except V-Dem's under :vdem-before-v10
+  :file). Urban growth is
+  NMC's five-year log change as published, else WDI's share's. GDP per
+  head is read against the median over countries of the same edition and
+  year (:rel-gdppc), since editions change base year."
   ([annual wdi iso y] (year-row annual wdi iso y {}))
-  ([annual wdi iso y {:keys [releases origin-year urban-log fresh]}]
-  (let [v (fn [k] (get-in annual [k iso y]))
-        vy (fn [k] (by-year annual k iso))
+  ([annual wdi iso y {:keys [releases origin-year vintages backcast vdem-before-v10]}]
+  (let [releases (or releases @file-releases)
         p (dec y)
         origin (+ 11 (* 12 (or origin-year (inc y))))
-        ;; Maddison's and NMC's read year: the offset's, or the latest published
-        pm (if releases (rel/read-year releases "maddison" origin p) p)
-        pn (if releases (rel/read-year releases "nmc" origin p) p)
+        ;; a variable with editions held by the origin is read from the newest
+        ;; holding the country (nothing when it does not); before the oldest
+        ;; held edition, through the release table: the file's values at the
+        ;; published years, a backcast (none under :backcast :exclude)
+        edition? (fn [k] (when-let [st (get vintages k)] (kn/held-by? st origin)))
+        vy (fn [k] (if (edition? k)
+                     (or (:series (kn/as-of (get vintages k) iso origin)) {})
+                     ;; :vdem-before-v10 :file (t188): V-Dem's current file before
+                     ;; its oldest held edition, masked from its first public
+                     ;; release by the lattice (docs/AVAILABILITY.md)
+                     (if (and (get vintages k) (= :exclude backcast)
+                              (not (and (= :file vdem-before-v10) (str/starts-with? k "vdem_"))))
+                       {}
+                       (by-year annual k iso))))
+        v (fn [k] (get (vy k) y))
+        newest (fn [k] (when-let [ys (seq (keys (vy k)))] (min (long p) (long (apply max ys)))))
+        pm (if (edition? "mad_gdppc") (newest "mad_gdppc") (kn/read-year releases "maddison" iso origin p))
+        pn (if (edition? "nmc_tpop") (newest "nmc_tpop") (kn/read-year releases "nmc" iso origin p))
         gdppc (update-vals (vy "mad_gdppc") lg)
+        ;; the cross-section GDP per head is read in: the edition the country's
+        ;; values come from, or the file through the release table
+        cross (if (edition? "mad_gdppc")
+                (let [v (:vintage (kn/as-of (get vintages "mad_gdppc") iso origin))]
+                  (some #(when (= v (:vintage %)) (:rows %)) (get vintages "mad_gdppc")))
+                (get annual "mad_gdppc"))
         pop (update-vals (vy "mad_pop") lg)
-        ;; --fresh-inputs: each carried on by WDI past Maddison's read year
-        [pg gdppc] (if fresh (splice gdppc pm (fresh iso "economy/gdp_per_capita")) [pm gdppc])
-        [pp pop] (if fresh (splice pop pm (fresh iso "people/population")) [pm pop])
+        pg pm pp pm
+        ;; log GDP per head less the median over countries of the same source
+        ;; and year (bnm-7yg.8.3.7): editions change base year, the median's
+        ;; ratio does not
+        rel (fn [y y0] (when-let [x (get gdppc y)]
+                         (when-let [m (median-log cross y0)] (- x m))))
         tpop (vy "nmc_tpop") upop (vy "nmc_upop")
         urban (into {} (for [[yr t] tpop :let [u (get upop yr)] :when (and u (pos? t) (pos? u))] [yr (Math/log (/ u t))]))
         per-soldier (into {} (for [[yr m] (vy "nmc_milex") :let [s (get (vy "nmc_milper") yr)] :when (and s (pos? s) (pos? m))]
@@ -158,16 +189,13 @@
      (neg (v "vdem_csreprss")) (neg (change (vy "vdem_csreprss") y 3))
      (v "vdem_cspart") (v "vdem_ex_military") (v "vdem_neopat") (v "vdem_xpe_exlsocgr") (v "vdem_xpe_exlecon")
      (v "vdem_rule") (v "vdem_caassemb")
-     (get gdppc pg) (change gdppc pg 3) (change pop pp 3)
-     ;; urbanization: material capabilities to 2016, WDI's urban share after
-     ;; (NMC where the offset's year has it, read at its release's year)
-     (if (some? (change urban p 5))
-       (change urban pn 5)
-       (if urban-log
+     (when (and pg pm) (rel pg (min (long pg) (long pm)))) (change gdppc pg 3) (change pop pp 3)
+     ;; urbanization: NMC's as published by the origin, else WDI's share,
+     ;; both as five-year log changes
+     (or (when pn (change urban pn 5))
          (when-let [a (w "people/urban_share" q)]
            (when-let [b (w "people/urban_share" (- q 5))]
-             (when (and (pos? a) (pos? b)) (Math/log (/ a b)))))
-         (some-> (wchange "people/urban_share" q 5) (/ 100.0))))
+             (when (and (pos? a) (pos? b)) (Math/log (/ a b))))))
      soldiers (change per-soldier pn 3)
      (w "people/infant_mortality" q) (w "people/working_age_share" q) (wchange "people/tertiary_enrolment" q 5)
      (slog (w "economy/inflation" q)) (slog (w "food/food_inflation" q))

@@ -9,9 +9,7 @@
             [bnm.store-test]
             [bnm.slow-test]
             [bnm.stocks-test]
-            [bnm.catalogue-through-test]
             [bnm.release-calendar-test]
-            [bnm.clim-prior-test]
             [bnm.recalibrate-intercept-test]
             [bnm.trade-test]
             [bnm.polecon-test]
@@ -30,12 +28,11 @@
             [bnm.lattice-test]
             [bnm.lattice-golden-test]
             [bnm.lattice-regional-test]
-            [bnm.world-state-test]
-            [bnm.world-gauges-test]
-            [bnm.world-term-test]
-            [bnm.lead-test-test]
             [bnm.lattice-political-test]
             [bnm.releases-test]
+            [bnm.known-test]
+            [bnm.leak-attribution-test]
+            [bnm.lags-test]
             [bnm.hazard-revised-test]
             [bnm.compose-test]
             [bnm.node-test]
@@ -66,26 +63,16 @@
             [bnm.cycles-test]
             [bnm.lattice-banking-test]
             [bnm.dated-credit-test]
-            [bnm.banking-gauges-test]
-            [bnm.wide-credit-test]
             [bnm.lead-delay-test]
             [bnm.signals-test]
             [bnm.signal-decl-test]
             [bnm.named-decl-test]
-            [bnm.banking-coverage-test]
             [bnm.metrics-gate-test]
-            [bnm.late-entry-test]
             [bnm.testbed-test]
-            [bnm.long-baseline-test]
-            [bnm.splice-credit-test]
             [bnm.theory-test]
             [bnm.theory-offset-test]
-            [bnm.credit-denominator-test]
             [bnm.recession-hold-test]
             [bnm.offset-add-test]
-            [bnm.blocs-test]
-            [bnm.bloc-theory-test]
-            [bnm.contagion-test]
             [bnm.kind-theory-test]
             [bnm.impute-test]
             [bnm.kind-set-test]
@@ -97,7 +84,6 @@
             [bnm.sequencing-test]
             [bnm.relations-test]
             [bnm.relation-diag-test]
-            [bnm.world-test]
             [bnm.world-run-test]
             [bnm.world-score-test]
             [bnm.anatomy-test]
@@ -136,11 +122,17 @@
             [bnm.located-shocks-test]
             [bnm.watchlist-test]
             [bnm.benchmarks-test]
+            [bnm.usability-test]
+            [bnm.common-support-test]
+            [bnm.growth-shadow-test]
+            [bnm.food-shadow-test]
+            [bnm.fiscal-shadow-test]
+            [bnm.banking-shadow-test]
+            [bnm.market-rerank-test]
             [bnm.dev-folds-test]
             [bnm.ledger-test]
             [bnm.engine-test]
             [bnm.regime-test]
-            [bnm.regime-filter-test]
             [bnm.modules-world3-test]
             [bnm.modules-stocks-test]
             [bnm.control-test]
@@ -160,8 +152,6 @@
             [bnm.fast-score-test]
             [bnm.episodes-test]
             [bnm.aftermath-test]
-            [bnm.episode-states-test]
-            [bnm.nq-score-test]
             [bnm.year-gauges-test]
             [clojure.java.io :as io]
             [clojure.string :as str]))
@@ -175,9 +165,7 @@
     bnm.store-test
     bnm.slow-test
     bnm.stocks-test
-    bnm.catalogue-through-test
     bnm.release-calendar-test
-    bnm.clim-prior-test
     bnm.recalibrate-intercept-test
     bnm.trade-test
     bnm.polecon-test
@@ -196,12 +184,11 @@
     bnm.lattice-test
     bnm.lattice-golden-test
     bnm.lattice-regional-test
-    bnm.world-state-test
-    bnm.world-gauges-test
-    bnm.world-term-test
-    bnm.lead-test-test
     bnm.lattice-political-test
     bnm.releases-test
+    bnm.known-test
+    bnm.leak-attribution-test
+    bnm.lags-test
     bnm.hazard-revised-test
     bnm.compose-test
     bnm.node-test
@@ -232,26 +219,16 @@
     bnm.cycles-test
     bnm.lattice-banking-test
     bnm.dated-credit-test
-    bnm.banking-gauges-test
-    bnm.wide-credit-test
     bnm.lead-delay-test
     bnm.signals-test
     bnm.signal-decl-test
     bnm.named-decl-test
-    bnm.banking-coverage-test
     bnm.metrics-gate-test
-    bnm.late-entry-test
     bnm.testbed-test
-    bnm.long-baseline-test
-    bnm.splice-credit-test
     bnm.theory-test
     bnm.theory-offset-test
-    bnm.credit-denominator-test
     bnm.recession-hold-test
     bnm.offset-add-test
-    bnm.blocs-test
-    bnm.bloc-theory-test
-    bnm.contagion-test
     bnm.kind-theory-test
     bnm.impute-test
     bnm.kind-set-test
@@ -263,7 +240,6 @@
     bnm.sequencing-test
     bnm.relations-test
     bnm.relation-diag-test
-    bnm.world-test
     bnm.world-run-test
     bnm.world-score-test
     bnm.anatomy-test
@@ -300,7 +276,6 @@
     bnm.watchlist-test
     bnm.engine-test
     bnm.regime-test
-    bnm.regime-filter-test
     bnm.modules-world3-test
     bnm.modules-stocks-test
     bnm.control-test
@@ -319,6 +294,13 @@
     bnm.alerts-test
     bnm.fast-score-test
     bnm.benchmarks-test
+    bnm.usability-test
+    bnm.common-support-test
+    bnm.growth-shadow-test
+    bnm.food-shadow-test
+    bnm.fiscal-shadow-test
+    bnm.banking-shadow-test
+    bnm.market-rerank-test
     bnm.dev-folds-test
     bnm.ledger-test
     bnm.episodes-test
@@ -326,8 +308,6 @@
     bnm.table-test
     bnm.world-run-choice-test
     bnm.aftermath-test
-    bnm.episode-states-test
-    bnm.nq-score-test
     bnm.year-gauges-test])
 
 (defn unlisted

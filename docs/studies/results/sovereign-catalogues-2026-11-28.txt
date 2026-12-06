@@ -1,0 +1,67 @@
+BoC-BoE names not matched to an ISO code: ['Czechoslovakia', 'Yugoslavia']
+
+onsets per year 1975-2025 (current / A / C):
+   1975: 0 / 0 / 1
+   1976: 3 / 2 / 2
+   1977: 2 / 2 / 0
+   1978: 3 / 3 / 4
+   1979: 4 / 2 / 4
+   1980: 5 / 4 / 3
+   1981: 8 / 7 / 11
+   1982: 11 / 12 / 7
+   1983: 11 / 10 / 7
+   1984: 4 / 6 / 5
+   1985: 6 / 6 / 4
+   1986: 7 / 3 / 9
+   1987: 4 / 1 / 6
+   1988: 5 / 5 / 6
+   1989: 8 / 6 / 4
+   1990: 10 / 10 / 6
+   1991: 5 / 4 / 2
+   1992: 15 / 13 / 9
+   1993: 4 / 5 / 3
+   1994: 9 / 8 / 2
+   1995: 4 / 4 / 3
+   1996: 4 / 5 / 3
+   1997: 3 / 6 / 4
+   1998: 2 / 2 / 7
+   1999: 4 / 3 / 2
+   2000: 4 / 0 / 3
+   2001: 1 / 3 / 5
+   2002: 4 / 4 / 4
+   2003: 6 / 6 / 1
+   2004: 2 / 1 / 6
+   2005: 3 / 2 / 1
+   2006: 1 / 2 / 1
+   2007: 1 / 2 / 3
+   2008: 2 / 3 / 3
+   2009: 1 / 0 / 3
+   2010: 1 / 4 / 1
+   2011: 1 / 1 / 2
+   2012: 2 / 3 / 3
+   2013: 3 / 2 / 3
+   2014: 1 / 1 / 1
+   2015: 1 / 3 / 4
+   2016: 1 / 1 / 4
+   2017: 2 / 2 / 2
+   2018: 5 / 6 / 3
+   2019: 3 / 3 / 1
+   2020: 14 / 16 / 3
+   2021: 1 / 2 / 3
+   2022: 8 / 8 / 10
+   2023: 3 / 3 / 2
+   2024: 0 / 0 / 0
+   2025: 0 / 0 / 0
+
+onsets 2004-2017 and 2018-2025 (per year):
+   current      22 (1.57/yr)  34 (4.25/yr)  ratio 2.70
+   A (GMD)      27 (1.93/yr)  38 (4.75/yr)  ratio 2.46
+   C (BoC-BoE)  37 (2.64/yr)  22 (2.75/yr)  ratio 1.04
+
+agreement within a year, 1975-2016 (matched / onsets):
+   A (GMD)      its onsets found in LV/RR 121/167 (0.72); LV/RR onsets found in it 135/173 (0.78)
+   C (BoC-BoE)  its onsets found in LV/RR 86/162 (0.53); LV/RR onsets found in it 99/173 (0.57)
+
+2018-2023: A's onsets found in C 9/38; C's onsets found in A 9/22
+
+wrote data/derived/sovereign-gmd.csv, sovereign-boc.csv and their coverage files

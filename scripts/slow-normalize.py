@@ -488,7 +488,8 @@ def releases(source):
     out = []
     with open(RELEASES, encoding="utf-8") as f:
         for r in csv.DictReader(f, delimiter="\t"):
-            if r["source"] == source:
+            # a release listed but not on disk (held n) is never read (bnm-7yg.8.3.6)
+            if r["source"] == source and (r.get("held") or "").strip() != "n":
                 y, m = int(r["published"][:4]), int(r["published"][5:7])
                 adds = {c for c in r["adds"].split(",") if c}
                 out.append((month_end(y, m), int(r["last_year"]), adds))

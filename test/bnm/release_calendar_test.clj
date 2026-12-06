@@ -43,13 +43,7 @@
   (is (= 2.0 (#'lp/count-known (assoc cat :release {:month 9}) "AAA" dec-2011 120)))
   (is (= 1.0 (#'lp/count-known (assoc cat :release {:month 9}) "AAA" (+ 8 (* 12 2011)) 120))))
 
-(deftest the-release-calendar-option
-  (is (nil? (wr/release-calendar-choice {} ["conflict_onset"])))
-  (is (= ["conflict_onset" "war_onset"] (wr/release-calendar-choice {:release-calendar "conflict_onset,war_onset"} ["conflict_onset" "war_onset" "coup"])))
-  (is (thrown-with-msg? clojure.lang.ExceptionInfo #"--release-calendar: no calendar declared for coup"
-                        (wr/release-calendar-choice {:release-calendar "coup"} ["coup"])))
-  (is (thrown-with-msg? clojure.lang.ExceptionInfo #"--release-calendar names a kind not run: war_onset"
-                        (wr/release-calendar-choice {:release-calendar "war_onset"} ["conflict_onset"])))
+(deftest the-release-calendars-attach
   (let [cats {"conflict_onset" cat "coup" cat}]
     (is (= {:month 9} (get-in (wr/with-release-calendar cats ["conflict_onset"]) ["conflict_onset" :release])))
     (is (= cat (get (wr/with-release-calendar cats ["conflict_onset"]) "coup")))

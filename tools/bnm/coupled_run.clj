@@ -23,8 +23,7 @@
     - World3: its whole-year rows against the engine's World3 alone;
     - state inputs: bnm.state-diag's default paths and
       data/runs/sequencing/states-t45.edn's states, read by bnm.states
-      from the files and from the coupled table (bnm.world-run's
-      states-of, the event model's inputs), at every country and year:
+      from the files and from the coupled table (`states-of`, the event model's inputs), at every country and year:
       written out both ways and compared byte for byte.
   --assimilate true: then the SFC ensemble with assimilation for each
   country with measured stocks, from its first measured year, its
@@ -46,7 +45,6 @@
             [bnm.sfc-analysis :as sa]
             [bnm.state-diag :as sd]
             [bnm.states :as states]
-            [bnm.world-run :as wr]
             [clojure.java.io :as io]
             [clojure.string :as str]))
 
@@ -100,11 +98,28 @@
                  :on-step (fn [id t e] (when (== t (Math/floor t)) (write id t e)))})
     (close)))
 
+(defn states-of
+  "{kind [{:name :sign :at (fn [country t])}]} of each kind's chosen
+  stock-flow states ({:paths [..] :states {kind [[name sign] ...]}},
+  bnm.state-diag), each read as the diagnostic read it (bnm.states/
+  readers: a world series' causal z, any other its own part at the
+  country, exposures included) as known at the last year ended by the
+  origin. :coupled (a coupled engine's directory, bnm.engine) reads the
+  stock tables it reproduces from its one table instead. (The event
+  model's --states option, withdrawn with the links, read them so.)"
+  [{:keys [paths coupled] chosen :states} countries]
+  (let [tree (fac/place-tree countries)
+        st (states/read-states paths {:coupled coupled})
+        read (states/readers st tree (states/default-pairs st))]
+    (into {} (for [[k ss] chosen]
+               [k (vec (for [[n sign] ss :let [f (read n)] :when f]
+                         {:name n :sign sign :at (fn [c t] (f c (lp/ended t)))}))]))))
+
 (defn- dump-inputs!
-  "Every chosen state's value as the event model reads it (bnm.world-run/
-  states-of) at every country and year end 1950-2025, to `path`."
+  "Every chosen state's value as the event model read it (`states-of`) at
+  every country and year end 1950-2025, to `path`."
   [path spec countries]
-  (let [chosen (wr/states-of spec countries)]
+  (let [chosen (states-of spec countries)]
     (with-open [w (io/writer path)]
       (doseq [[k ss] (sort-by key chosen) {:keys [name at]} ss c (sort countries) y (range 1950 2026)
               :let [t (+ (* 12 y) 11) v (at c t)] :when (some? v)]

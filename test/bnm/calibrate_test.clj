@@ -1,5 +1,7 @@
 (ns bnm.calibrate-test
-  (:require [bnm.calibrate :as cal]
+  (:require [augur.calibrate :as pcal]
+            [bnm.calibrate :as cal]
+            [bnm.eval :as ev]
             [bnm.model]
             [clojure.test :refer [deftest is testing]]))
 
@@ -145,3 +147,13 @@
       (is (= (cal/coverage-factor (cal/learn-by :coverage {} (rows 6 14)) [:dyad :violence :quiet])
              (cal/coverage-factor (cal/learn-by :coverage {} (rows 6 14) {:shock-sd 0.4}) [:dyad :violence :quiet]))
           "the coverage factor is learned as before"))))
+
+(deftest the-escalation-table-holds-one-key-per-channel-and-stratum
+  ;; augur.calibrate/learn needs :max-keys (augur PR 2): the escalation
+  ;; table is keyed [channel stratum], so it holds at most their product,
+  ;; and a key outside them is refused rather than added
+  (is (= (* (count ev/escalation-channels) (count ev/strata)) (:max-keys cal/probability)))
+  (let [every-key (for [c ev/escalation-channels s ev/strata] {:key [c s] :p 0.3 :outcome true})
+        table (pcal/learn nil every-key cal/probability)]
+    (is (= 12 (count table)))
+    (is (thrown? Exception (pcal/learn table [{:key [:new-channel :quiet] :p 0.3 :outcome false}] cal/probability)))))

@@ -28,6 +28,16 @@ class Pools(unittest.TestCase):
         self.assertTrue(math.isnan(cb.log_pool(F, live)[0]))
 
 
+class Expit(unittest.TestCase):
+    def test_extreme_log_odds_do_not_overflow(self):
+        self.assertAlmostEqual(cb.expit(-1000.0), 0.0, places=12)
+        self.assertEqual(cb.expit(1000.0), 1.0)
+        v = cb.expit(np.array([-1000.0, 1000.0]))
+        self.assertAlmostEqual(v[0], 0.0, places=12)
+        self.assertEqual(v[1], 1.0)
+        self.assertAlmostEqual(cb.expit(0.3), 1 / (1 + math.exp(-0.3)))
+
+
 class Offsets(unittest.TestCase):
     def test_integrate_over_the_offsets(self):
         osz = [[(0.5, -1.0), (0.5, 1.0)]]
@@ -99,6 +109,14 @@ class Scores(unittest.TestCase):
         self.assertLess(lo, m)
         self.assertLess(m, hi)
 
+    def test_a_higher_level_widens_the_interval(self):
+        d = np.random.default_rng(5).normal(0.01, 0.02, 200)
+        years = np.repeat(np.arange(20), 10)
+        _, lo90, hi90 = cb.block_ci(d, years, draws=500)
+        _, lo, hi = cb.block_ci(d, years, draws=500, level=1 - 0.10 / 3)
+        self.assertLess(lo, lo90)
+        self.assertGreater(hi, hi90)
+
     def test_an_empty_set_has_no_interval_and_beats_nothing(self):
         c = cb.block_ci(np.array([]), np.array([]))
         self.assertTrue(all(math.isnan(v) for v in c))
@@ -112,6 +130,22 @@ class Scores(unittest.TestCase):
         self.assertTrue(cb.beats((0.01, 0.001, 0.02), 0.001))
         self.assertFalse(cb.beats((0.01, -0.001, 0.02), 0.001))
         self.assertFalse(cb.beats((0.01, 0.001, 0.02), -0.001))
+
+
+class Issued(unittest.TestCase):
+    def test_the_selected_is_what_the_run_issued_and_the_lattice_p_is_kept(self):
+        d = {"place": ["AAA", "BBB"], "origin": np.array([23999, 23999]), "p": np.array([0.1, 0.2])}
+        e = cb.with_issued(d, {("AAA", 23999): 0.3})
+        self.assertEqual(list(e["p"]), [0.3, 0.2])
+        self.assertEqual(list(e["lattice p"]), [0.1, 0.2])
+        self.assertEqual(list(d["p"]), [0.1, 0.2], "the input is not changed")
+
+    def test_read_issued_takes_country_year_rows(self):
+        import tempfile
+        with tempfile.NamedTemporaryFile("w", suffix=".tsv", delete=False) as fh:
+            fh.write("year\tAAA\t23999\t0.25\nyear\tworld\t23999\t0.5\nmonth\tAAA\t23999\t0.7\n")
+        self.assertEqual(cb.read_issued(fh.name), {("AAA", 23999): 0.25})
+        os.unlink(fh.name)
 
 
 class Flags(unittest.TestCase):

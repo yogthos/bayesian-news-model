@@ -169,13 +169,6 @@
     (is (= ["currency_crisis" "banking_crisis"] (choice {:global-theory "currency_crisis,banking_crisis"})))
     (is (thrown? Exception (choice {:global-theory "coup"})) "economic kinds only")))
 
-(deftest the-global-shapes-flag
-  (require 'bnm.world-run)
-  (let [choice (resolve 'bnm.world-run/global-shapes-choice)]
-    (is (= #{} (choice {})))
-    (is (= #{"market_crash"} (choice {:global-shapes "market_crash" :global-theory "market_crash,currency_crisis"})))
-    (is (thrown? Exception (choice {:global-shapes "market_crash"})))))
-
 (deftest variant-flags
   (require 'bnm.world-run)
   (let [choice (resolve 'bnm.world-run/kind-theory-choice)]
@@ -278,21 +271,6 @@
     (is (< (Math/abs (- (+ (* 0.1 0.7) (* 0.2 0.0) (* 0.5 0.1)) (kt/partner-falls db "KAZ" 112))) 1e-9))
     (is (nil? (kt/partner-falls db "XXX" 112)) "no shares known: nil")))
 
-(deftest shaped-global-layer
-  ;; --global-shapes: the global layer adds through :add, which refuses
-  ;; shapes since the t133 audit (uncentred columns, intercept dropped)
-  (is (thrown-with-msg? clojure.lang.ExceptionInfo #":add takes no :shapes"
-        (kt/with-global-theory-row {"market_crash" sp} ["market_crash"] (fn [u t] (vec (repeat 12 (x [u t])))) {:shapes #{"market_crash"}}))))
-
-(deftest raw-prior-global-layer
-  ;; --global-raw-prior: the global layer's slopes on raw-scale priors (t121's treatment)
-  (let [row (fn [u t] (vec (repeat 12 (x [u t]))))
-        out (get (kt/with-global-theory-row {"market_crash" sp} ["market_crash"] row {:raw #{"market_crash"}}) "market_crash")
-        plain (get (kt/with-global-theory-row {"market_crash" sp} ["market_crash"] row {}) "market_crash")]
-    (is (true? (:raw (:kind-theory out))))
-    (is (false? (:raw (:kind-theory plain))))
-    (is (fn? (:offset-add out)))))
-
 (deftest stronger-priors-on-the-world-drivers
   ;; t124: the global layer's six world drivers (no exposure) at a higher
   ;; precision, the six channels at the default
@@ -311,13 +289,6 @@
     (is (= 10.0 (choice {:global-driver-precision "10" :global-theory "market_crash"})))
     (is (thrown? Exception (choice {:global-driver-precision "10"})))
     (is (thrown? Exception (choice {:global-driver-precision "0" :global-theory "market_crash"})))))
-
-(deftest the-global-raw-prior-flag
-  (require 'bnm.world-run)
-  (let [choice (resolve 'bnm.world-run/global-raw-prior-choice)]
-    (is (= #{} (choice {})))
-    (is (= #{"market_crash"} (choice {:global-raw-prior "market_crash" :global-theory "market_crash"})))
-    (is (thrown? Exception (choice {:global-raw-prior "market_crash"})))))
 
 (deftest declared-for-coups-and-war
   ;; gap 1 (t119): coups and war onsets from their literature, shaped
@@ -394,28 +365,6 @@
         (is (= 10 (count ((:inputs (:kind-theory out)) "a1" 371))) "two inputs, five columns each")
         (is (some? ((:offset out) :year "a1" 371)))))))
 
-(deftest raw-priors-per-kind
-  ;; t121: --raw-prior kind,... fits that kind's theory with its priors on
-  ;; each input's own scale
-  (let [sp2 (kt/with-theory sp (fn [u t] [(x [u t]) (when (= u "a1") 2.0)]) 2 {:raw true})]
-    (is (true? (:raw (:kind-theory sp2))))
-    (is (some? ((:offset sp2) :year "a1" 371))))
-  (let [bsp (assoc sp :theory {:inputs (fn [u t] [(x [u t])]) :width 1})]
-    (with-redefs [kt/decls (fn [k] (when (= k "banking_crisis@literature") [{:name :q :var "q/q" :read [:value]}]))
-                  kt/check-loaded (fn [_ _] nil)
-                  bnm.signals/assemble (fn [_ _] {:row (fn [u t] [(x [u t])])})]
-      (let [out (get (kt/with-kind-theory {"banking_crisis" bsp} ["banking_crisis@literature"] {} #{} false false #{"banking_crisis"}) "banking_crisis")]
-        (is (true? (:raw (:kind-theory out))))
-        (is (= 2 (count ((:inputs (:kind-theory out)) "a1" 371))) "unshaped: one column per input, no missing flags")))))
-
-(deftest the-raw-prior-flag
-  (require 'bnm.world-run)
-  (let [choice (resolve 'bnm.world-run/raw-prior-choice)]
-    (is (false? (choice {})))
-    (is (= #{"banking_crisis"} (choice {:raw-prior "banking_crisis" :kind-theory "coup,banking_crisis@literature" :theory-offset "true"})))
-    (is (thrown? Exception (choice {:raw-prior "coup" :kind-theory "currency_crisis"})))
-    (is (thrown? Exception (choice {:raw-prior "coup"})))))
-
 (deftest the-flag-takes-bankings-variant
   (require 'bnm.world-run)
   (let [choice (resolve 'bnm.world-run/kind-theory-choice)]
@@ -482,57 +431,6 @@
   (is (= [0 1 2] (kt/decay-levels "sovereign_default")))
   (is (= [0] (kt/decay-levels "inflation_crisis@monthly")))
   (is (nil? (kt/decay-levels "war_onset"))))
-
-(deftest the-decay's-interactions-held-tighter
-  ;; t138: the stock-times-decay columns at a higher prior precision, the
-  ;; decay itself and the inputs at the default; none without :precision
-  (let [d (fn [u t] (if (= u "a1") 0.5 0.0))
-        pen #(:penalties (:kind-theory (kt/with-theory sp row 2 %)))]
-    (is (nil? (pen {:decay {:d d :levels [0]}})) "t137's: no penalties")
-    (is (= [1.0 1.0 1.0 1.0 10.0] (pen {:decay {:d d :levels [0] :precision 10.0}})))
-    (is (= (into (vec (repeat 11 1.0)) [1.0 10.0]) (pen {:shapes true :decay {:d d :levels [0] :precision 10.0}})))
-    (is (= [1.0 1.0 1.0 1.0 1.0 10.0 10.0] (pen {:impute true :decay {:d d :levels [0 1] :precision 10.0}}))
-        "the share missing, then d, then two interactions")))
-
-(deftest the-decay's-interactions-without-its-level
-  ;; t139: :level false leaves out the decay column, so the node's history
-  ;; gauges keep the aftermath's level; the stocks times d stay
-  (let [d (fn [u t] (if (= u "a1") 0.5 0.0))
-        os (range 11 600 12)
-        z0 (th/place-z (fn [u t] (x [u t])) countries os 20)
-        t (nth os 30)
-        sp2 (kt/with-theory sp row 2 {:decay {:d d :levels [0] :level false}})
-        in (:inputs (:kind-theory sp2))]
-    (is (= 3 (count (in "a1" t))))
-    (is (< (Math/abs (- (* 0.5 (z0 "a1" t)) (nth (in "a1" t) 2))) 1e-12))
-    (is (some? ((:offset sp2) :year "a1" t)))
-    (is (= [1.0 1.0 1.0 10.0]
-           (:penalties (:kind-theory (kt/with-theory sp row 2 {:decay {:d d :levels [0] :level false :precision 10.0}})))))))
-
-(deftest theory-signs
-  ;; bnm-7yg.6: :signs, one per raw input; a slope fit against its sign is
-  ;; held at zero (bnm.theory/fits :signs); the imputed missing share and
-  ;; the decay columns free
-  (let [os (range 11 600 12) t (last os)]
-    (testing "the planted slope is positive; signed against it, every country takes one offset"
-      (let [sp2 (kt/with-theory sp row 2 {:signs [-1 0]})
-            vals (set (map #(Math/round (* 1e6 ((:offset sp2) :year % t))) countries))]
-        (is (= 1 (count vals)))
-        (is (= [0 -1 0] (get-in sp2 [:kind-theory :signs])))))
-    (testing "signed with it: as without"
-      (is (= (map #((:offset (kt/with-theory sp row 2)) :year % t) countries)
-             (map #((:offset (kt/with-theory sp row 2 {:signs [1 0]})) :year % t) countries))))
-    (testing "the imputed missing share takes no sign"
-      (is (= [0 1 0 0] (get-in (kt/with-theory sp row 2 {:signs [1 0] :impute true}) [:kind-theory :signs]))))
-    (testing "refused with shapes, and when the signs do not match the inputs"
-      (is (thrown? clojure.lang.ExceptionInfo (kt/with-theory sp row 2 {:signs [1 0] :shapes true})))
-      (is (thrown? clojure.lang.ExceptionInfo (kt/with-theory sp row 2 {:signs [1]}))))))
-
-(deftest sovereign-defaults-declare-their-signs
-  ;; the theory's directions (Manasse and Roubini 2009; t109): debt,
-  ;; inflation and US tightening raise the risk, reserves and growth lower it
-  (is (= [1 -1 1 -1 1] (kt/signs "sovereign_default")))
-  (is (nil? (kt/signs "war_onset"))))
 
 (deftest theory-half-life
   ;; bnm-7yg.6: :half-life passed to bnm.theory/fits

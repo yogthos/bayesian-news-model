@@ -6,7 +6,7 @@
   data.
 
     jolt -A:tools -M -m bnm.testbed [--scenario credit-waves] [--seeds 1,2,3]
-                                    [--countries 60] [--years 100] [--set '{:late-entry :prior}']"
+                                    [--countries 60] [--years 100] [--set '{...}']"
   (:require [augur.math :as m]
             [bnm.lattice :as lt]
             [bnm.signals :as sg]

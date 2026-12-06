@@ -4927,3 +4927,2003 @@ Flags per kind, fixed now (a kind can carry more than one):
 
 Round 2's challenger is built at kinds flagged combination only; estimation leads to a fixed pooling rule; inputs and target/coverage open the deferred tracks. Every comparator, row count and interval is reported, whatever the flags. No changes after the result.
 - R1 amendment (27 November 2026, after market crashes' first tap and before any other kind's): the registered comparators were built from each group model's log odds at the node's mean offset, but t162's issued p is integrated over the frailty's offsets (the common per-origin shock; bnm.lattice, `osz`). At market crashes the models' weighted mixture without it gives a mean p of 0.184 at December 2008 against the issued 0.631 (correlation 0.54), so the registered comparison set pools without the per-origin level against a forecast with it, and selected won by +0.106 log (pools) for that reason, not shown to be the averaging's. Amendment: the tap records `osz` (tested: the models, weights and `osz` rebuild the issued p to 1e-9), and every comparator built from the node (log pool, median pool, stack, the group increments, and the reference logit) carries the node's offsets: fitted with the offset logit(sum w_j expit(o_j)) and issued integrated over `osz`. clim, own and the latest value are external baselines and stay as registered. The registered versions (no offsets) are reported beside, with no flag drawn from them. Market crashes' first numbers (selected log -0.41751; log pool -0.52348; stack -0.51204) are recorded here as seen before the amendment.
+- R1 second amendment (28 November 2026, after every kind's tap and its check against t162, before any kind's analysis but market crashes'): at inflation crises the tap's lattice p differs from t162's issued p by up to 0.40, an exact per-year logit shift from 2003 (sd 0 within each year: +0.45 in 2003, +1.69 in 2018), because t162 recalibrates inflation crises' year rows after the lattice (`--recalibrate-intercept inflation_crisis`, t157-recal). The registration's "selected" is t162's issued p, so it is read from data/runs/t162/<kind>/forecasts.tsv (`read_issued`, `with_issued`, tested); the rebuild check stays against the lattice's p. Every other kind's tap matched t162 exactly (max |diff| 0.0), so it changes inflation crises alone. The comparators built from the node are not recalibrated (their causal fits carry their own intercepts).
+
+### R1 result (bnm-7yg.8.6, 28 November 2026)
+
+Tap: scratchpad table of every kind on t162's command (docs/studies/combination_tap.clj, f99c21b); twelve kinds' issued p equal t162's exactly over 2003-2022, inflation crises' differ by t162's post-lattice recalibration (second amendment above). Analysis: `python3 -I docs/studies/combination.py . <tap>` at 999c5e7 (expit's overflow at extreme log odds fixed and tested first; it had stopped the first run at banking crises before any output).
+
+Rebuild check (models, weights and offsets against the lattice's p, 2003-22): correlation 0.9992-1.0000 at eleven kinds; food price shocks 0.9872 (mean |diff| 0.020) and growth collapses 0.9842 (0.004). The comparators built from f_g are therefore an approximation of the node's models at those two kinds (f_g is a model's point log odds; the lattice's predictive also carries the model's own uncertainty). Selected is unaffected.
+
+Flags, with the comparators that beat selected (log gain [90%], Brier gain):
+
+| kind | onsets | eff. n | flags | what beats selected |
+|---|---|---|---|---|
+| conflict onset | 271 | 1.04 | combination, target/coverage | stack +0.0219 [+0.0151, +0.0294], +0.0084 (CV ≤ 0.41); reference +0.0313 [+0.0231, +0.0389], +0.0110 |
+| war onset | 85 | 1.06 | combination, target/coverage | stack +0.0146 [+0.0062, +0.0233], +0.0042 (CV ≤ 0.31); reference +0.0110 [+0.0042, +0.0175], +0.0023 |
+| growth collapse | 339 | 1.68 | combination, estimation | log pool +0.0048 [+0.0002, +0.0098], +0.0005; the stack loses (-0.0281) |
+| currency crisis | 117 | 1.87 | target/coverage | none overall; the stack and the reference beat in the data-rich half only |
+| sovereign default | 101 | 1.14 | target/coverage | none overall; the stack beats in the data-poor half only |
+| banking, coup, fiscal, food, inflation, market crash, protest, violence | | 1.00-4.78 | selection holds | none |
+
+What it says about the root cause:
+- At conflict and war onsets the averaging puts all its weight on one model (effective n 1.0 from 2010), and a stable non-negative stack of three (up, history, violence) beats it in both data halves. These are the kinds where choosing one channel costs skill.
+- At eight kinds no combination of the node's models beats the averaging's choice, including banking crises, where the averaging collapses to one model (effective n 7.5 in 2007, 1.0 from 2016): the stack's weights there are unstable (CV up to 1.19), and history and up carry the increments.
+- No kind is flagged inputs: at every kind some group increment's interval is above 0.
+
+Disclosed, not acted on (no changes after the result):
+- Growth collapses' flag rests on a log-pool interval whose lower end is +0.0002, at the kind whose rebuild is weakest (0.984).
+- Currency crises' and sovereign defaults' flags come only from the halves rule; nothing beats selected overall.
+- Thirteen kinds by seven comparators were tested with no multiplicity adjustment; none was registered for R1.
+
+Per the registration: Round 2's challenger is built at conflict onsets, war onsets and growth collapses; growth collapses' estimation flag adds a fixed log pool as a comparator there; target/coverage opens the deferred track at conflict, war, currency and sovereign. Full output: docs/studies/results/r1-combination-2026-11-28.txt.
+
+### R2 and R3 registration (bnm-7yg.8.7 and bnm-7yg.8.8, 28 November 2026, before any challenger forecast)
+
+Requested by the user ("go R2") after the R1 result. Built at conflict onsets, war onsets and growth collapses only (R1's combination row). Both written now, so the challenger is made once and judged once with nothing seen between.
+
+**How R2 is built (changed from the plan's wording, decided now).** The challenger is a causal study on R1's tap (docs/studies/hierarchical.py, tested first), not a lattice option: the plan names R3 as the judgment and the 2027-Q1 issue as the first live use, and a study gives forecasts at every December origin 2003-2022 on the same rows as R1's comparators. If it joins the issue, it is ported to the lattice behind an option and checked against the study's forecasts before that issue. The tap adds each group model's input positions (<kind>.groups.tsv, from the lattice's models).
+
+**The model, fixed now:** logit p_it = a + l_it + b'w_it + c'm_t + g o~_it.
+- l_it, the common part, is the lattice's frailty, the per-origin shock it filters from past origins (world gauges enter only there): the issued p is integrated over the shifts osz_j - o, and the fit takes their mean as an offset.
+- w_it are the country inputs net of the origin's mean across countries; m_t, that mean, enters with its own slopes c (the between part, which centring would otherwise drop).
+- o~_it is the node's offset (the coarser scale's downscaled state) net of the origin's mean, with g ~ N(0, 0.1), reported.
+- Group shrinkage: each named group's inputs share a unit prior variance (N(0, 1/n_g) each); an input in several groups takes the smallest share; an input read by every group, or by none, takes N(0, 1). The same applies to c. a is free. Inputs are standardized on the training rows.
+- Shared defaults, the same at the three kinds: training rows weighted 0.5^(age / 10 years) (t161's half-life); refit at each December origin 2003-2022 on the rows known by it, from 1975 on, and only with at least 5 onsets. No named exceptions: the reporting delay at conflict and war is already in the rows' known-at dates.
+- Banking's JST rule, inflation's recalibration and the echo cut are untouched: the challenger is not built at those kinds.
+
+**R3, judged once** (docs/studies/judge.py, tested first), on year country rows at December origins 2003-2022:
+- Comparators: t162's issued p, and R1's stack, reference logit, median pool and log pool (with the frailty's offsets), plus clim and own.
+- Measures: log, Brier, AUC, within-origin AUC, p over the rate, and the alert cost (p >= 0.2, a miss costing 4); the challenger against each comparator with wave-block intervals (2000 draws over origin years).
+- Subgroups: 2003-12 and 2013-22, and the data-rich and data-poor halves (R1's split). Reported only. JST, debt-group and income-group subgroups do not apply to these kinds, or are not in the tap.
+- **Verdict per kind:** a forecast passes against t162 when all three hold:
+  - its log-score gain's interval at 1 - 0.10/3 (Bonferroni over the three kinds; R1 had no adjustment) is above 0;
+  - its Brier gain's point estimate is above 0;
+  - its alert cost is not significantly worse (the cost difference's 90% interval reaches 0 or below).
+
+  If the challenger passes, it joins the 2027-Q1 issue as a reported shadow. If R1's winner at the kind also passes the same test (the stack at conflict and war onsets, the log pool at growth collapses), the one with the higher pooled log score joins instead. If only R1's winner passes, it joins. If nothing passes, nothing joins and t162 stands.
+- t162 stays the base and 2026-Q4-r3 the primary issue whatever the verdict. Replacing t162 needs wins on forward issues, as the plan says.
+
+Disclosed: the tap's rows are only those with a resolved outcome, so an origin's mean m_t is taken over those rows. At 2003-2022 origins this is nearly every country.
+
+### R2 and R3 result (bnm-7yg.8.7 and bnm-7yg.8.8, 28 November 2026)
+
+The challenger was made once (docs/studies/hierarchical.py at 353cdca, plus a fix to its output format at the next commit: the forecasts had been written as numpy reprs and the judge stopped reading them before scoring anything) and judged once (docs/studies/judge.py). Full output: docs/studies/results/r3-judge-2026-11-28.txt.
+
+Against t162 (log gain at the 1 - 0.10/3 level; alert cost difference at 90%, below 0 is better):
+
+| kind | challenger | R1's winner | verdict |
+|---|---|---|---|
+| conflict onset | +0.0149 [+0.0011, +0.0291], Brier +0.0071, cost -0.028 [-0.048, -0.005]: passes | stack +0.0219 [+0.0132, +0.0321], Brier +0.0084, cost -0.015 [-0.031, +0.001]: passes | **stack joins** (higher pooled log, -0.1696 against -0.1766) |
+| war onset | +0.0038 [-0.0085, +0.0168]: fails | stack +0.0146 [+0.0043, +0.0256], Brier +0.0042, cost -0.014 [-0.025, -0.003]: passes | **stack joins** |
+| growth collapse | -0.5407 [-1.4829, -0.0608], cost +0.158: fails badly | log pool +0.0048 [-0.0011, +0.0110]: fails at the corrected level | **nothing joins** |
+
+Reading:
+- The hierarchical structure did not add what R1's simpler combinations did. At conflict onsets the challenger loses to the plain reference logit on the same inputs (-0.0164 [-0.0253, -0.0080]) and does not beat the stack. At war onsets it is not distinguishable from t162.
+- At growth collapses it is badly miscalibrated (mean p twice the rate; p up to 0.99999) across eras and both data halves. The likely cause is the between part: about 28 origins' mean inputs carrying 70 slopes. This is unconfirmed, and no change is made after the result.
+- Growth collapses' R1 flag does not survive the Bonferroni level: the log pool's gain was marginal, as R1 disclosed.
+- The reference logit passes at conflict and war, with the largest gain at conflict (+0.0313), but under the rule only the challenger or R1's winner can join. It is recorded here, not carried.
+
+Joining the 2027-Q1 issue as reported shadows: R1's causal non-negative stack of the group models (with the frailty's offsets) at conflict onsets and at war onsets. t162 stays the base and 2026-Q4-r3 the primary issue. Before the issue, the stack is ported to the lattice behind an option and checked against the study's forecasts.
+
+### The stack in the lattice: check against the study (bnm-7yg.8.8, 28 November 2026, before the check)
+
+Port: bnm.stack (R1's fit, tested against a fixture from combination.py's fit_stack to 1e-8) and bnm.lattice's `:stack {:scale :level :month :from}`. At that node the forecast issued is the stack, refit at each origin on the node's December rows known by then; the averaging's p where it cannot be fit yet. Only the forecast issued changes, not the node's state, book, errors or weights (tested on the toy world, where each stack forecast equals one rebuilt from the tap to 1e-12). bnm.ledger/shadow-command is t162's command with `:stack` at conflict onsets and war onsets (tested).
+
+Check (docs/studies/stack_check.clj, both kinds on the shadow command):
+- December year country rows 2003-2022 must equal docs/studies/stack_forecasts.py's study stack within 1e-6.
+- Every other row is compared with t162's and its differences are counted by type. Month-scale and region rows must not differ. Year country rows at other months may differ, because the stack issues at every origin of the node.
+
+If the check fails, the port is fixed, not the study.
+
+### Food's uninformed rows out of the weights' evidence: t165-informed and t166-food-prior (bnm-56c.26, registered 28 November 2026, before either run)
+
+Requested by the user ("port stack then fix food bug").
+
+**The bug.** A node with no resolved outcome issues at climatology's 0.5. At food's year country node that is 2001-2006, about 300 rows against a rate near 0.2. Every earlier fix (t52a, t75, t152, t154) set a better level for those rows and lost 2020-22. The traced channel: those rows are scored as evidence for the averaging's weights when they resolve, and food's averaging keeps that evidence through 2021. So any change to their level moves the weights fifteen years later, and the base's 2020-22 score depends on the bug.
+
+**The fix, at the root.** A row issued before its node had a resolved outcome is learned by the models, but not scored for the weights. In augur v0.25.0 a row with `:evidence false` is learned and not scored (tested in augur). In bnm.lattice, `:evidence-from :informed` marks such rows (tested: they are uninformed exactly until the node's first resolved outcome; the weights stay even after learning only uninformed rows; on augur v0.24 the test fails). With the fix on, the level issued before a node's first outcome can no longer set its weights, so a prior for that level (`--clim-prior`) can be judged on the level alone.
+
+**Runs**, each a full world run, one at a time:
+- **t165-informed**: t162's command with `:evidence-from :informed` added to `--set`, at every kind, since the principle is general. Kinds with no uninformed rows should match t162 byte for byte, and the differing kinds are listed.
+- **t166-food-prior**: t165-informed plus `--clim-prior food_price_shock`.
+
+**Reported** for each against t162, and t166 also against t165:
+- the fold rule as amended 18 and 20 November, at every kind that differs;
+- alerts, AUC, the scorecard and rank-0 tables;
+- at food: mean p over the rate at 2003-06, the year averaging's weights at 2010, 2015 and 2020, and the 2003-06 and 2020-22 folds.
+
+The question each answers:
+- t165: does removing the uninformed evidence alone change food's later weights?
+- t166: with that channel cut, does the prior still lose 2020-22?
+
+Both are shadows. Adoption is the user's decision, and t162 stays the base. t164-food's number is not reused.
+- Check result (28 November 2026). The lattice's stack equals the study's at every December year country row 2003-2022: conflict onsets 3308 rows, max |diff| 1.7e-15; war onsets 3402 rows, 7.8e-16. 192 and 58 December country rows in 2003-2022 have no study p because their outcomes are unresolved (the tap writes only resolved rows); the lattice stacks them too. Against t162, only December year country rows differ (conflict 4917, war 4556: those in 2003-2022 and the stacked origins before and after). No month-scale, region or other-month row differs. The port passes. The 2027-Q1 shadow is `bnm.ledger/shadow-command`.
+
+Result of t165-informed (28 November 2026). **Every kind changed, not most: the registration's byte-for-byte expectation was wrong.** Every node at every scale and level has an uninformed stretch at the start of the run (from 1870 or 1960) before its first resolved outcome, not only food in 2001-06. Mean |change| at the scored rows: food 0.022, violence 0.006, the rest 0.003 or less.
+- Against t162, pooled Brier -0.00030 [-0.00056, -0.00009], log -0.00113 [-0.00191, -0.00037]: a loss. Kind by kind (bnm.world-score), losses clear of zero at banking (-0.00046), violence (-0.00101) and war (-0.00017); a gain at conflict (+0.00011); food -0.00238 [-0.00760, +0.00035].
+- Folds, pooled: 2003-06 +0.00000; 2007-09 -0.00008; **2010-12 -0.00112 [-0.00251, -0.00003]**; **2013-19 -0.00021 [-0.00038, -0.00003]**; 2020-22 -0.00018. Food by fold: +0.00000 (its 2003-06 rows are issued as before, by construction), +0.00077, -0.01378 [-0.03279, +0.00177], -0.00060, -0.00049 [-0.00646, +0.00564]. Losses clear of zero in at least one fold at banking, violence and war; gains at conflict, currency and growth. **Fails the fold rule.**
+- Food's year country weights, t162 -> t165. Both are even to 2008. At 2010, economy 0.99 -> even. At 2015, all 0.80 / economy 0.20 -> all 0.99. At 2020, all 0.72 / economy 0.26 -> all 0.75 / exposure 0.24. The uninformed evidence was what put food on `economy` from 2010. Without it the weights take a different path, but they end in a similar place by 2020.
+- Scorecard, pooled AUC 0.759 -> 0.758, log skill against clim +0.0411 -> +0.0399. Food: AUC 0.639 -> 0.623, within-origin 0.591 -> 0.596, p/rate 1.47 -> 1.55, alert cost 0.600 -> 0.623.
+- Alerts, pooled cost difference -0.0015 [-0.0049, +0.0015]; food -0.0237 [-0.0669, +0.0121].
+- Rank 0: no bucket moves by more than 0.01 except food's. There the 2-4 and never buckets rise (0.256 -> 0.290 and 0.250 -> 0.261 against rates 0.209 and 0.130): more over-forecast after an onset and with none.
+- Reading: the channel is real. Removing the uninformed evidence changes food's later weights. But applied everywhere, the principle costs banking, violence and war through their own early uninformed stretches, and food is not better for it. t166 (the prior on top) runs as registered. A food-only version (`--kind-set` with `:evidence-from :informed` at food alone) is not registered.
+
+### A second shadow: the reference logit at conflict onsets (bnm-7yg.8.8, 28 November 2026)
+
+Decided by the user ("go with the recommendation") after R3's result, so it is an addition to R3's rule, disclosed here. R3's verdict let only the challenger or R1's winner join. The reference logit passed the same test at conflict onsets with the largest gain (+0.0313 [+0.0205, +0.0413] at the corrected level, Brier +0.0110, alert cost -0.032 [-0.052, -0.013]). It joins the 2027-Q1 issue as a second reported shadow at conflict onsets only (`bnm.ledger/reference-shadow-command`). At war its gain was smaller than the stack's, which stays.
+
+Port: bnm.stack's reference logit, tested against a fixture from combination.py to 1e-8; bnm.lattice's `:stack` with `:method :reference`, tested on the toy world (equal to a rebuild from the tap to 1e-12, nothing else changed). Check, registered now and run after t166 (one run at a time): docs/studies/stack_check.clj with `reference` at conflict onsets. December year country rows 2003-2022 must equal docs/studies/stack_forecasts.py's reference forecasts within 1e-6, and nothing but December year country rows may differ from t162.
+
+Also decided: after t166, food's weights are not tuned further (bnm-56c.26). Its problem reads as level and target, not combination: R1 put food in "selection holds", and t165 moved its weights without improving it.
+
+### Target audit at currency crises and sovereign defaults (bnm-7yg.8.11 step 1, registered 28 November 2026, before any number)
+
+Requested by the user ("go audit"). Read-only, no run and no model change. On R1's tap (December year country rows 2003-2022, t162's command) and the catalogues' sources:
+1. **Definitions and timing**, from the code (bnm.economic-events, bnm.kinds): rule, source, known-lag, dating grid, refractory months, coverage span.
+2. **Sovereign sources through the window.** Each 2003-2022 onset's dating sources: Laeven & Valencia 2018 (to 2017), Reinhart & Rogoff (to 2016), the Global Macro Database (to 2023). Onsets and rate by era, 2003-16 against 2017-22, the latter dated by GMD alone.
+3. **Currency rule against its inputs.** Which of the node's input groups carry the exchange rate the rule is computed from, and when that reading is known at a December origin.
+4. **Input coverage at onset rows**, both kinds: each row's share of non-zero inputs; the onsets at rows with almost none (under 10%); each group's presence at onset rows against all rows.
+
+Reported as found, with no flag. It decides which of the plan's later steps (scoring by source presence; latest-value baselines) are registered, and at which kind.
+
+Result of the target audit (28 November 2026; docs/studies/target_audit.py, full output in docs/studies/results/target-audit-2026-11-28.txt).
+1. **Definitions and timing.**
+   - Currency crises: Laeven & Valencia's rule on WDI's annual rate against the dollar.
+   - Sovereign defaults: Laeven & Valencia 2018 (1970-2017) joined with Reinhart & Rogoff (to 2016) and the Global Macro Database's crisis-run starts (to 2023), a later source's year dropped within a year of an earlier one.
+   - Both: dated in January, known 18 months after the window, scored at the year node, whose window is **24 months** (bnm.lattice-banking :year, offset 0, horizon 24). Each onset is therefore a positive row at two December origins: 117 currency and 101 sovereign positive rows for 59 and 56 onsets. The audit first assumed 12 months and was corrected before reading its sovereign split.
+2. **Sovereign defaults change source inside the window.** Catalogue onsets dated by Laeven & Valencia or Reinhart & Rogoff: 21 in 2004-2017, **none from 2018**. Dated by GMD alone: 4 in 2004-2017, **34 in 2018-2023**, 14 of them in 2020. The year node's rate is 0.0152 at origins 2003-14 and **0.0666 at origins 2016-22**, 4.4 times as high. Scoring a forecast across 2003-2022 mixes two targets: a narrow catalogue to 2017, and from 2018 a broader one whose definition is the GMD's.
+3. **Currency crises' inputs carry the rule's own series.** The node's theory reads the monthly rate's 12-month and 3-month fall (fast/fx). 58 of the 59 onsets in 2004-2023 have it in the two years before (Syria 2022 does not). The rule's input is not missing.
+4. **Input coverage is not the split R1 used.** The share of non-zero inputs has median 0.983 (currency) and 0.984 (sovereign); no row is under 0.3. R1's "data-rich / data-poor" halves split rows at 0.98, so they do not separate covered from uncovered rows. The target/coverage flags at currency and sovereign rest on that halves rule, and say nothing about source presence.
+
+Reading: the sovereign problem is the target, not the inputs. Its last six years are a different catalogue at four times the rate, which bears on t160-t162's sovereign work (the level and the 2020-22 fold) and on the halves flag. At currency crises neither the target nor the inputs show a gap. R1's halves-based flag there is weak evidence, since the halves do not measure coverage. Step 2 as planned (scoring by source presence) has nothing to split on at either kind and is not registered. Next, if the user agrees: a sovereign target decision (how 2018-2023 is dated), registered before any run.
+
+Result of t166-food-prior (28 November 2026). Only food differs from t165-informed, as it should.
+- Against t165 (the uninformed evidence cut in both, only the prior differs), food by fold:
+  - **2003-06 +0.08004 [+0.02604, +0.12803]**, mean p 0.493 -> 0.186;
+  - **2007-09 +0.00236 [+0.00094, +0.00403]**;
+  - 2010-12 +0.00082;
+  - 2013-19 -0.00105;
+  - **2020-22 -0.02358 [-0.03461, -0.01117]**.
+  - Pooled food Brier +0.01381 [-0.00121, +0.03076]. All kinds pooled: +0.00106 [-0.00005, +0.00259], with 2020-22 lost (-0.00181).
+- Against t162: pooled Brier +0.00077 [-0.00043, +0.00230]; folds +0.00616 (gain), +0.00010, -0.00106, **-0.00029 (2013-19, loss)**, **-0.00199 (2020-22, loss)**. Food 2020-22 -0.02407 [-0.03494, -0.01203]. **Fails the fold rule.**
+- **The question t166 was registered to answer: with the weights channel cut, the prior still loses 2020-22.** Food's weights are the same as t165's through 2010 and close after (2020: all 0.65 / exposure 0.32 against 0.75 / 0.24). The loss runs through the level: food's mean p at 2020-22 falls from 0.184 (t162 and t165) to 0.137, against a high rate in those years. The early prior's effect reaches 2020 through what the models learned, not through the weights. The 26 November reading ("channel: averaging weights") was partly wrong.
+- As decided before this result, food's weights are not tuned further. bnm-56c.26 stays open as a known bug. t162 stays the base. Adoption is the user's.
+
+### Sovereign defaults on a consistent target: GMD throughout (A) and the BoC-BoE database (C) (bnm-7yg.8.11 step 2, registered 28 November 2026, before any onset was counted)
+
+Chosen by the user ("A and C") after the target audit, which found the catalogue dated by GMD alone from 2018 at 4.4 times the earlier rate. data/derived/econ-events.csv is hash-locked by the ledger and is not changed. The new catalogues are written beside it.
+
+**Catalogues, fixed now:**
+- **A, GMD throughout:** onsets are the first years of the Global Macro Database's sovereign crisis runs (data/derived/fiscal.csv, `gmd_sovereign`), for every country it covers, 1970-2023; known-lag 18 as now.
+- **C, BoC-BoE:** the BoC-BoE Sovereign Default Database, 2026 edition (1960-2025; data/raw/slow/boc-boe-2026/, downloaded 28 November 2026 with its SOURCE.txt; Bank of Canada Valet DEBT_2026). An onset is the first year of a run of years with foreign-currency bank loans or bonds in default (FC_BANK_LOANS + FC_BONDS > 0): external commercial default, the definition closest to Laeven & Valencia's and Reinhart & Rogoff's. Coverage 1960-2025. Country names are mapped to ISO codes by a table written and tested before counting; unmatched names are listed.
+
+**Step 2a, no run.** Per catalogue (current, A, C):
+- onsets per year 1975-2025;
+- the rate at 2004-2017 against 2018-2025;
+- agreement within a year: A and C each against the established pair (Laeven & Valencia or Reinhart & Rogoff) over 1975-2016, where all are present, and A against C over 2018-2023.
+
+The catalogue to carry forward is the one that agrees with the established pair before 2017 and has no break in its rate at 2018. If both pass, C is preferred, as an independent source with a definition fixed by its authors.
+
+**Step 2b, runs (registered now, made after 2a).**
+- `--sovereign-catalogue gmd|boc` in bnm.world-run, tested; it swaps only the sovereign catalogue.
+- Runs t167-sov-gmd and t168-sov-boc: t162's command plus the option, `--kinds sovereign_default` (sovereign's inputs read the other catalogues, which do not change).
+- Scored on each run's own target (the targets differ, so as t163): docs/studies/scorecard.py alone, with log skill against its causal climatology, pooled and within-origin AUC, level r and p/rate; and the same against t162's forecasts rescored on the new target.
+
+Adoption of a new sovereign target is the user's decision.
+
+Result of step 2a (28 November 2026; docs/studies/sovereign_catalogues.py, full output in docs/studies/results/sovereign-catalogues-2026-11-28.txt).
+- Name matching: two fixes were made while running, before any table was read: the database's spellings (Côte d'Ivoire's curly apostrophe, both Congos, the Gambia, USSR/Russia, eSwatini, North Korea, each tested), and countries outside A's coverage list (e.g. ANT) skipped when writing. Unmatched: Czechoslovakia and Yugoslavia (pre-1992).
+- Onsets per year, 2004-2017 against 2018-2025: current 1.57 -> 4.25 (2.70 times); **A (GMD) 1.93 -> 4.75 (2.46 times)**; **C (BoC-BoE) 2.64 -> 2.75 (1.04 times)**. In 2020: current 14, A 16, C 3. In 2022: 8, 8, 10. C has no onset in 2024 or 2025.
+- Agreement within a year with Laeven & Valencia or Reinhart & Rogoff, 1975-2016. **A: 0.72 of its onsets are in LV/RR, and 0.78 of LV/RR's are in A.** C: 0.53 and 0.57. C's definition (foreign-currency bank loans and bonds only) leaves out the official-debt defaults and restructurings LV/RR count.
+- 2018-2023, A against C: 9 of A's 38 onsets are in C; 9 of C's 22 are in A.
+- **The registered rule does not choose.** A agrees with the established pair but breaks at 2018 (its own rate rises 2.46 times, most of it 2020). C has no break but agrees less with the pair. Neither passes both, so the choice is the user's. Step 2b's runs (both catalogues, scored on their own targets) go ahead as registered: they show how each target scores, not which is right.
+- Amendment to step 2b (28 November 2026, before either run): t167 and t168 are full 13-kind runs, not `--kinds sovereign_default`. The base command's `--release-calendar` and `--recalibrate-intercept` refuse a kind not run. Removing them would change sovereign's inputs, because its other-kinds onset counts read conflict and war onsets at their release. Only sovereign defaults are judged. The other kinds change too, since their other-kinds counts read the sovereign catalogue; that is reported, not judged.
+- Reference check result (28 November 2026). The lattice's reference logit equals the study's at all 3308 December year country rows of conflict onsets 2003-2022 (max |diff| 1.6e-15). Only December year country rows differ from t162. The port passes. The 2027-Q1 issue carries two shadows: `shadow-command` (the stack at conflict and war) and `reference-shadow-command` (the reference logit at conflict).
+- Step 2b, t167-sov-gmd result (28 November 2026; full output in docs/studies/results/sovereign-step2b-2026-11-28.txt). t162 is rescored on target A by docs/studies/rescore.py (t162's p with t167's outcome on the rows both have; tested), which was written for this before reading any number. Sovereign on A: 3226 rows and 95 onsets, against 3217 rows and 101 onsets on the current target.
+  - t167 (t162 rescored on A): AUC 0.585 (0.625); within-origin 0.613 (0.671); average precision 0.044 (0.049); mean p over the rate 0.97 (1.64); level r +0.22 (-0.06); log skill against climatology +0.0034 (+0.0014); Brier skill +0.007 (-0.010); log skill against own history +0.0191 (+0.0170); recall in the top 10% 0.242 (0.242); alert cost 0.119 (0.121) against 0.118 for never alerting.
+  - t162 on the current target, for reference: AUC 0.641, within-origin 0.680, p/rate 1.54, log skill against climatology +0.0030, cost 0.129 against 0.126.
+  - Read: on A, t167 fixes the level (p/rate 0.97, level r +0.22) and slightly beats t162's log skill. It ranks worse than t162 rescored on A (within-origin 0.613 against 0.671).
+  - Other kinds (reported, not judged): only growth_collapse changes, log skill against climatology +0.0422 to +0.0414, AUC 0.643 to 0.642. The other eleven kinds are byte-identical with t162.
+- Step 2b, t168-sov-boc result (28 November 2026; same file). Sovereign on C: 2708 rows and 99 onsets (C covers fewer countries).
+  - t168 (t162 rescored on C): AUC 0.653 (0.595); within-origin 0.674 (0.597); average precision 0.066 (0.057); mean p over the rate 0.86 (1.45); level r +0.08 (+0.38); log skill against climatology +0.0043 (-0.0012); Brier skill +0.007 (-0.011); log skill against own history +0.0198 (+0.0143); recall in the top 10% 0.242 (0.242); alert cost 0.147 (0.152) against 0.146 for never alerting.
+  - Other kinds (reported, not judged): only growth_collapse changes, log skill against climatology +0.0422 to +0.0418. The other eleven are byte-identical with t162.
+- Step 2b summary, no verdict (the registration has no adoption rule; the choice is the user's). On its own target, each new run beats t162's forecasts rescored on that target in log skill (A +0.0034 vs +0.0014; C +0.0043 vs -0.0012) and in level (p/rate 0.97 and 0.86, against 1.64 and 1.45). Ranking within each origin: on A, t167 is worse than t162 rescored (0.613 vs 0.671); on C, t168 is better (0.674 vs 0.597). No run's alerts beat never alerting on any target. Targets differ, so these numbers do not compare across A, C and the current target.
+- Decision (28 November 2026, the user): adopt C; the base of record is t168-sov-boc (twenty-seventh note to L1, docs/PHASE-CHANGES.md). Asked which target gave the most predictive power, the answer was that none is clearly ahead (sovereign skill near zero on all three, the other kinds unchanged); the user chose C as the cleanest and most consistent target. Step 2b had no adoption rule, so this is the user's choice, not a pass. bnm.ledger's base, command (`--sovereign-catalogue boc`), base files (sovereign defaults and growth collapses t168's) and inputs (data/derived/sovereign-boc.csv and sovereign-boc-coverage.csv) are updated, test-first; the ledger's command reproduces t168's exactly.
+
+### Latest-value baselines at currency crises and sovereign defaults (bnm-7yg.8.11 step 3, registered 28 November 2026, before any number)
+
+Requested by the user ("step 3"). No world run and no model change. The question, as R1's latest value at food: does the base's lattice add anything over the single reading most tied to the kind's own definition?
+
+- **Base:** t168-sov-boc (the base of record), its year country rows at December origins 2003-2022 with resolved outcomes (docs/studies/scorecard.py's rows), sovereign defaults on target C.
+- **Baselines**, each a causal one-input logit (docs/studies/latest_value.py, tested first): at each December origin, fit on the rows whose outcomes were resolved by it (origin at least 48 months earlier, scorecard.py's LAG, the rule its clim and own baselines use) from 1975 on, with at least five onsets; the input standardized on those training rows, ridge 1 on the slope, the intercept free. A row with no reading is not issued.
+  - **Currency crises:** the latest 12-month fall of the monthly exchange rate published by the origin (data/fast/series.tsv `fast/fx`, US dollars per unit, each period with its release month): x = -log(fx_t / fx_{t-12}) at the latest period t published, both periods published.
+  - **Sovereign defaults:** the latest external debt % GNI published by the origin (data/slow/series.tsv `debt/external_gni`, WDI DT.DOD.DECT.GN.ZS, with its release month), x = log(1 + debt). Arrears would be closer to C's definition, but no arrears series is on disk; adding one is a download and needs its own registration.
+- **Measures**, against the base on the rows the baseline issues: log score, Brier, pooled and within-origin AUC, mean p over the rate; the log-score difference with a 90% interval from 2000 draws resampling origin years (combination.py's block_ci); the share of the base's rows issued.
+- **Rule, fixed now (R1's target/coverage test):** a baseline beats the base if the log-score difference's 90% interval lies above 0 and the Brier gain's point estimate is above 0. Reported whatever the result; no change follows from it. Any action (a shadow, an input change) is the user's decision.
+
+Result of step 3 (28 November 2026; docs/studies/latest_value.py, tested; full output in docs/studies/results/latest-value-2026-11-28.txt). **Neither baseline beats the base.**
+- **Currency crises** (2419 of 3149 rows have a reading, 97 onsets there): base log -0.14837, AUC 0.788, within-origin 0.782, p/rate 1.29; the latest 12-month fall alone log -0.17346, AUC 0.469, within-origin 0.684, p/rate 1.50. Difference **-0.02509 [-0.03471, -0.01608]**, Brier gain -0.00281: the base is clearly better. The fall ranks countries within a year (0.684) but its level across years is wrong (pooled AUC under 0.5).
+- **Sovereign defaults** on C (2303 of 3222 rows, 88 onsets): base log -0.15919, AUC 0.628, within-origin 0.658, p/rate 0.85; external debt alone log -0.16342, AUC 0.605, within-origin 0.622, p/rate 1.51. Difference -0.00424 [-0.00955, +0.00132], Brier gain -0.00038: not better, and the interval just reaches zero.
+- Reading: at both kinds the lattice adds to its key input. Unlike food (where the latest reading ranked better than the lattice), neither kind has a target or coverage gap that a single reading exposes. R1's target/coverage flags at currency and sovereign rested on the halves split, which the audit showed does not measure coverage. With this result, nothing remains of them except sovereign's 2018 break, which the C target has fixed.
+
+### R4: the decision layer (bnm-7yg.8.9, registered 28 November 2026, before any number)
+
+Requested by the user ("close it, then R4"). Round 4's outline was fixed on 27 November (above): a 4:1 cost, budgets of 5% and 10%, thresholds fitted on 2003-2012 and evaluated once on 2013-2022, then frozen; three alert types. The details are fixed here. No world run and no model change: docs/studies/decision_layer.py, tested first, on the base t168-sov-boc's year country rows at December origins with resolved outcomes (scorecard.py's rows), every kind. Fit = origins 2003-2012, test = origins 2013-2022.
+
+1. **Country alerts.** The current rule alerts at p >= 0.2, the cost-optimal threshold for calibrated forecasts at 4:1 (bnm.alerts/threshold-of). Two fitted rules:
+   - *per kind:* the threshold minimizing the mean cost (4 per missed onset row, 1 per false alarm) on the kind's fit rows, searched over 0.01, 0.02, ..., 0.99, the lowest on a tie;
+   - *pooled:* one threshold for every kind, minimizing the mean of the kinds' mean costs on the fit rows, the same grid.
+   Measure on the test rows: each kind's cost per row, and the kinds' equal-weight mean, for 0.2, per kind, pooled, and the cheaper of never and always alerting. Difference against 0.2 with a 90% interval from 2000 draws resampling test origin years (the same years for every kind).
+   **Rule:** a fitted rule replaces p >= 0.2 in the issues' alert tables if its pooled test cost is lower than 0.2's with the interval of the difference above 0. If both pass, the lower cost wins. Otherwise p >= 0.2 stays. Adoption is the user's.
+2. **Origin waves.** A kind's wave origin is one whose rate of onset rows is at least 1.5 times the kind's mean rate over the fit origins. A wave alert fires when the origin's mean p is at least c times the kind's mean p over the fit origins. c is fitted once for all kinds, on the 130 fit origins (13 kinds x 10), by the 4:1 cost over the grid 1.00, 1.05, ..., 3.00, the lowest on a tie; the fixed comparator is c = 1.5. Reported on the test origins: waves, waves caught, false wave alerts and cost for the fitted c and for 1.5. Reported, no verdict: 130 origins are too few for a rule.
+3. **Watch lists.** At each origin, each kind's top 5% and top 10% of countries by p (at least one). Recall (onset rows caught over onset rows) and precision on the fit and on the test rows, for the base and for scorecard.py's own and clim baselines (clim ranks no country, so its list is drawn by place order and reported as chance). Nothing is fitted; reported.
+
+Disclosed now: the fit rows at origins 2009-2012 resolve after December 2012, so the fitted thresholds are not what a forecaster had in January 2013. The split is out-of-sample, not real time. What is frozen after the evaluation (the thresholds and c) is written to docs/studies/results/r4-thresholds.edn and used unchanged by every later issue.
+
+Result of R4 (28 November 2026; docs/studies/decision_layer.py, tested; output in docs/studies/results/r4-decision-2026-11-28.txt, frozen values in r4-thresholds.edn). **p >= 0.2 stays.**
+1. **Country alerts.** Mean test cost per row, kinds equal: p >= 0.2 **0.253**; per-kind fitted thresholds 0.260; one pooled threshold (0.24) 0.257; never or always 0.302. 0.2 minus per kind -0.0070 [-0.0214, +0.0056]; minus pooled -0.0039 [-0.0194, +0.0115]. Neither fitted rule is cheaper, so neither replaces 0.2. The fitted thresholds range from 0.06 (banking) to 0.53 (food). They do worse out of sample than the threshold the 4:1 cost implies for calibrated forecasts. At food (0.652 against 0.501) and war (0.083 against 0.062), fitting cost the most.
+   - Kinds where alerts at 0.2 cost more than the cheaper constant rule on 2013-22: **market crashes** (0.478 against 0.332) and **sovereign defaults** (0.161 against 0.159). Fiscal consolidations (0.690 against 0.697) and inflation crises (0.063 against 0.065) are barely below it.
+2. **Origin waves.** The fitted c is 1.50, the comparator's value. On the 130 test origins, 33 are waves: 11 caught, 22 missed, 5 false wave alerts (cost 93). Eight of the 11 caught are inflation crises' 2014-2022. Missed: every currency wave (2013-15, 2020-22), conflict 2013-14, war 2013 and 2021, sovereign 2014 and 2020-21, food 2020-21. The lattice's mean p does not rise with most kinds' waves. Its level follows them late, as the level-r and fold results have shown.
+3. **Watch lists.** Test recall / precision, kinds equal: at 5%, the base 0.320 / 0.324, own history 0.153 / 0.197, chance 0.060 / 0.106; at 10%, 0.439 / 0.248, 0.265 / 0.176, 0.112 / 0.100. The base's list catches about twice what each country's own history does at both budgets, in both periods.
+- Reading: the decision layer to keep is the one already used, p >= 0.2 for country alerts. The ranking (watch lists) is where the forecasts are most useful. Wave timing is where they are weakest. Two kinds' alerts at 0.2 are worse than never alerting on 2013-22 (market crashes, sovereign defaults on C); this is reported, and whether those kinds' alerts are shown is the user's decision.
+- Decision (28 November 2026, the user): keep both kinds' alerts, with a note. bnm.alerts/r4-caution holds the two kinds and their 2013-22 costs; every alert report prints a note under the country table (tested).
+
+### Point-in-time fixes as one shadow (bnm-7yg.8.3.1-.5, registered 28 November 2026, before any run)
+
+Requested by the user ("continue with the fixes") after R4. R0.3's treatment, amended: the base is now t168-sov-boc, not t162, and the shadow is named t169-pit, since t164 is taken by the dropped t164-food. Every fix is built test-first behind an option that is off by default, so the base reproduces. The shadow is t168-sov-boc's command with the options and `--known r8-pit`. It is scored once against t168-sov-boc: the fold rule as amended 18 and 20 November, alerts, AUC, the scorecard and rank-0 tables. It joins the 2027-Q1 issue as a reported shadow. No adoption follows from it alone; adoption is the user's. t169-pit's full option list is registered before it runs, once fixes 2-5 are built.
+
+**r8-pit, the rebuilt named run (PIT 1, audit findings 1 and 10).** r7-at-fx's command (data/runs/r7-at-fx/command.txt: r6-at-fx's on the current data/slow/series.tsv) with two new bnm.onsets options, each tested:
+- `--release-known true`: an event's known month no earlier than its source's release (bnm.onsets/release-known). Conflict and war onsets: October of the year after the onset, the lattice's release calendar. Banking onsets: 18 months on, the convention data/slow/events.tsv gives Laeven & Valencia's onsets, now also the ESRB's 50, which it writes known the day they start. Other kinds unchanged. The longest lag per kind, which sets when a row's outcome is resolved for training, follows.
+- `--real-lags true`: the named model's series database read at bnm.named/real-lags' publication lags (world food prices at 2 months, not 1).
+Run kind by kind as r7 (`--kinds <kind> --name r8-pit/kinds/<kind> --threads 3`), one process at a time, in r7's order (conflict, war, protest, violence, coup, banking); preds.tsv and onsets.txt concatenated in that order. Expected: protest, violence and coup rows equal r7's in the history and base models, and differ in the named family only through real-lags.
+
+**t169-pit, the shadow (registered 28 November 2026, after fixes 2-5 were built and before any run).** t168-sov-boc's command (bnm.ledger/command) with `--known r8-pit` in place of r7-at-fx, and:
+- `--wdi-editions true` (PIT 2): every WDI annual series at its first archived edition, now in the kind theories' tables and the derived real rate too (bnm.world-run/theory-db-opts, bnm.named/wdi-derived);
+- `--pit-sources true` (PIT 3): the BIS's quarterly series at 6 months; the Extended PWT no later than PWT's read year; the OECD's house valuation two quarters back; IRR's coding at its releases (resources/bnm/releases.tsv, six releases dated from the papers and Wayback snapshots, the later end of each window taken);
+- `--pit-calendar true` (PIT 4): banking onsets known 18 months on; the release calendar of conflict and war onsets carried to the labels (bnm.lattice-banking/label-known-at), the aftermath kernels, the benchmarks and the hard rows (published-through);
+- `--pit-releases true` (PIT 5): Maddison, NMC and PWT read as nothing before their first release.
+Each option is tested. Without them the base's code paths are unchanged: every option is off by default, and the ledger tests pin t168-sov-boc's command. Run after r8-pit, one run at a time. Scored as registered above. Every kind is expected to differ from t168-sov-boc, since WDI and the BIS reach most kinds.
+
+Not fixed, and why (each stays on the record):
+- Audit 15, the recession flag from first-print GDP: data/slow/series.tsv holds one revised vintage of WDI's growth, so no first print is on disk. Fixing it needs WDI's archived editions' values (a download, its own registration).
+- Audits 11 and 12, single revised vintages (GMD, V-Dem, WID, Maddison 2023, JST, BVX, MV): no earlier vintages on disk. Documented as not real time.
+- Audit 17, the ex-post risk set: a label definition, not a feature. No fix needed.
+- Audit 18, a partial final month dated as a whole one (live issues only): fixed in scripts/global-monthly.py (tested). data/derived/global-monthly.tsv is pinned by the ledger and is not regenerated now; the next data refresh writes it.
+- Audits 19 and 20: not on t168's path, or row existence only. Low, left.
+- Audit 21, options chosen on the evaluation period: not a data leak. Backtest skill is read as in-sample; forward issues judge.
+
+**r8-pit and t169-pit results (28 November 2026; logs data/runs/logs/t169-pit-{score,folds,alerts,scorecard,rank0}.txt).**
+- r8-pit as expected: protest, violence and coup rows in the history and base models are identical to r7-at-fx's. Conflict and war combiner rows are fewer (65864 against 66807, 65859 against 67761), because release-known holds back the latest UCDP year from training.
+- t169-pit ran in 43 minutes. The rank-0 onsets file was rebuilt with run-catalogues `{:at-risk "catalogue" :sovereign-catalogue "boc"}` plus banking's lb/catalogue.
+- Pooled against t168-sov-boc: Brier -0.00121 [-0.00214, -0.00026], log -0.00600 [-0.00937, -0.00311]. Log skill against climatology falls from +0.0412 to +0.0351 (about 15%). Pooled AUC 0.760 to 0.746, within-origin 0.749 to 0.739. Alert cost 0.260 to 0.269, dcost -0.0088 [-0.0190, +0.0012]. Episodes caught 8 of 20, the same as the base.
+- Fold rule as amended 18 and 20 November: fail. The 2007-09 fold and the pooled total lose. Dominance cannot override, since pooled Brier, alert cost and AUC all fall.
+- By kind (log, 90%):
+  - growth_collapse carries the loss: -0.04946 [-0.07411, -0.02764]. AUC 0.643 to 0.520, log skill against climatology +0.0418 to -0.0076, alert cost 0.382 to 0.427. Rank 0: its 2-4 band rises to p 0.175 against a rate of 0.068.
+  - market_crash -0.02536 [-0.05568, +0.00240] (log skill against climatology +0.0849 to +0.0595).
+  - war_onset -0.00215 [-0.00451, -0.00048]; banking Brier -0.00025 [-0.00050, -0.00000].
+  - coup gains: +0.00403 [+0.00200, +0.00658] (within-origin AUC 0.866 to 0.875).
+  - Every other kind is within its interval. Protest surges are unchanged to five decimals, against the registered expectation that every kind would differ.
+- Read: the point-in-time fixes cost about 15% of the base's measured skill, nearly all of it at growth collapses and market crashes. The single run does not say which option causes the growth collapse loss. Leading candidates: WDI's first editions (--wdi-editions), against a target dated on revised growth, and the BIS's six-month lag (--pit-sources). No adoption follows (registered). The user decides.
+
+**Root cause of t169-pit's growth collapse loss (registered 28 November 2026, before any run).** Requested by the user ("let's figure out the root cause, this does look like a bug"). A diagnosis, not a candidate: nothing here can be adopted. Year by year, t169-pit's growth collapse forecasts correlate with t168-sov-boc's at only 0.02-0.8 by origin (2008: 0.39, 2020-21: 0.02-0.04). Every year moves, not only the 2008-09 crisis.
+- Runs t170-wdi, t171-src, t172-rel, t173-cal, t174-known: t168-sov-boc's command (bnm.ledger/command) plus one change each: `--wdi-editions true`, `--pit-sources true`, `--pit-releases true`, `--pit-calendar true`, and `--known r8-pit` in place of r7-at-fx. Run in that order, one at a time, every arm run whatever the earlier ones show. They are full 13-kind runs, as the 28 November amendment to step 2b requires.
+- Read: each arm against t168-sov-boc with bnm.world-score (growth_collapse log with its 90% interval, and the pooled total), and growth_collapse's pooled AUC from scorecard.py. An arm whose growth_collapse log loss is clear of zero is implicated. Its code path is then traced to the inputs growth collapses read, and a bug found there is fixed test-first. If no arm alone is implicated, the loss is an interaction, and pairs are registered next.
+- Logs: data/runs/logs/t17x-*-score.txt.
+
+**t170-t174 results and root cause (28-29 November 2026; logs data/runs/logs/t17{0..4}-*-score.txt).** Growth collapse log against t168-sov-boc, 90%:
+- t170-wdi -0.03149 [-0.05227, -0.01337], implicated (folds 2010-12 and 2013-19 lose; forecasts identical through 2005, then correlation 0.62 in 2006 falling to about 0 by 2019-21).
+- t172-rel -0.02101 [-0.03856, -0.00388], implicated (the 2007-09 fold loses; correlation back to 0.8-0.99 from 2011).
+- t171-src +0.00000, t173-cal -0.00009 [-0.00016, -0.00004], t174-known +0.00000: not implicated (pooled: t171 -0.00191 log at other kinds; t173 and t174 near zero).
+- Root cause at t170, a bug: under --wdi-editions a WDI year before 2004 reaches its first edition 16 months on (data/derived/wdi-editions.tsv), so at a December origin the newest year held is 24 months old. bnm.lattice-political/wdi-reader's cap of 18 months then reads nothing. Every WDI gauge in the political year rows (infant mortality, working-age share, inflation, food inflation, tertiary, urban share) was nil at every origin from 1975 to 2004, then reappeared, and the year node's averaging met them with no history. The option was meant to delay those values a year, not delete them. Checked directly: the year rows for BRA, FRA and NGA at Dec 1990, 2000, 2003 and 2004 lose indices 20, 21 and 23 under the option, and are identical at Dec 2005, 2006, 2010, 2015 and 2019. Fixed test-first (999d67e): under --wdi-editions a WDI series' cap grows by bnm.named/wdi-edition-delay, 12 months for each year back from the year before the origin whose first edition is still to come. That is 12 before 2004 and 0 after, so post-2004 reads are unchanged. Other readers of the editions-dated database cap at 30 months, past the 27 months the editions reach, and keep their values. The BIS credit cap of 12 months reads a quarterly series the option does not touch.
+- t172 is not a bug: under --pit-releases Maddison and NMC read as nothing before their first tabulated releases (December 1995 and April 1993), so training rows up to 1995 lose growth3, log GDP per head and the soldier gauges. That is what the option was registered to do. resources/bnm/releases.tsv starts Maddison at 1995 and errs stale; earlier Maddison books (1982, 1989) are not tabulated, since their dates and coverage have not been checked.
+
+**Runs t175-wdi and t176-pit (registered 29 November 2026, before either run, on 999d67e).** t175-wdi: t170-wdi's command (t168-sov-boc plus `--wdi-editions true`) on the fixed code. t176-pit: t169-pit's command on the fixed code. Run in that order, one at a time. Read: t175-wdi as t170 (growth collapse log against t168-sov-boc and the pooled total). t176-pit as t169-pit was registered (the fold rule as amended 18 and 20 November, alerts, AUC, the scorecard and rank-0 tables against t168-sov-boc). It replaces t169-pit as the point-in-time shadow. No adoption follows; the user decides.
+
+**t175-wdi and t176-pit results (29 November 2026; logs data/runs/logs/t175-wdi-score.txt, t176-pit-{score,folds,alerts,scorecard,rank0}.txt).**
+- t175-wdi: growth collapse log +0.00153 [-0.00236, +0.00618] against t168-sov-boc, against t170-wdi's -0.03149. The fix removes --wdi-editions' loss. Pooled log -0.00163 [-0.00552, +0.00135].
+- t176-pit against t168-sov-boc: pooled Brier -0.00046 [-0.00132, +0.00033], log -0.00326 [-0.00619, -0.00088] (t169-pit: -0.00121 and -0.00600). Log skill against climatology +0.0412 to +0.0378 (about 8%; t169-pit about 15%). Pooled AUC 0.760 to 0.748, within-origin 0.749 to 0.741. Alert cost 0.260 to 0.264, dcost -0.0033 [-0.0116, +0.0054].
+- Fold rule as amended 18 and 20 November: fail. The 2003-06 fold loses (log -0.00547 [-0.00958, -0.00207]). Dominance cannot override, since pooled Brier, alert cost and AUC all fall.
+- By kind:
+  - growth_collapse log -0.01915 [-0.03534, -0.00360]. About t172-rel's -0.021: what remains is --pit-releases' honest cost. AUC 0.643 to 0.545, log skill against climatology +0.0418 to +0.0227, alert cost 0.382 to 0.385.
+  - market_crash -0.01993 [-0.04816, +0.00564].
+  - coup +0.00403 [+0.00202, +0.00658].
+  - Banking Brier -0.00025 [-0.00050, -0.00000].
+  - The rest are within their intervals.
+- Read: with the bug fixed, the point-in-time fixes cost about 8% of the base's measured skill. Growth collapses (Maddison before its first release) and market crashes carry most of it. t176-pit is the reported shadow in the 2027-Q1 issue. No adoption follows; the user decides.
+
+### The availability layer (bnm-7yg.8.3.6, registered 29 November 2026, before any code)
+
+Design and audit in docs/AVAILABILITY.md; the user chose to fetch old vintages (option B). Registered now:
+- A0, golden check: a tool builds the t168-sov-boc command's specs (pipeline-specs, no learning) and hashes every lattice-boundary input, each kind's `:gauges`, `:target`, `:offset`, `:exposure` and `:resolutions`, per kind, scale and origin, in run order. Two builds on the same commit must hash identically, or the golden is not usable and that is reported. The hashes are kept under data/runs/golden/.
+- A1, refactor gate: each reader ported to the `known-at` view must leave the golden unchanged under the `:legacy` setting. A change in any hash fails the port; no exception is made for a "harmless" difference.
+- Bug fixes found by the audit go behind the new setting, test-first, and do not change `:legacy`.
+- A4, the run on the new layer, is registered separately with its name and reading before it runs. Nothing is adopted; the user decides.
+
+**Amendment (29 November 2026, decided by the user before any run on the layer).** The user chose to make reading every input as published the only behaviour, not an option beside the old one: git history keeps the old code. So A0 and A1 are dropped. There is no `:legacy` reading to hold fixed, and the golden check was never completed (its spec build was stopped). The point-in-time switches (`--leak-fixes`, `--real-lags`, `--pwt-stale`, `--lag-stale`, `--wdi-editions`, `--pit-sources`, `--pit-calendar`, `--pit-releases`, `--release-calendar`, and bnm.onsets' `--release-known` and `--real-lags`) are withdrawn and refused. t168-sov-boc and every run before it reproduce at commit 15daf44 (bnm.world-run/last-switched). The ledger's base command no longer passes the withdrawn switches, so on the current code it is not t168-sov-boc's reading. Which code the next forward issue runs is the user's decision. A4 is registered separately before it runs.
+
+**Review fixes (29 November 2026, before any run on the layer).**
+- PWT `irr` was dated to PWT 9.0 (June 2016) in resources/bnm/releases.tsv; 9.0 has no `irr` column and 9.1 (April 2019) was the first with it, so the profit rate could be read almost three years early. Fixed. test/bnm/releases_test.clj now checks every held edition against the release table (the same month, and each column a release introduced first appears in its edition), and would have caught it.
+- releases.tsv is the one authority for release dates: the first-public dates, Laeven-Valencia's, Reinhart-Rogoff's and the ESRB's moved into it, the on-disk editions take their months from it, and an `approx` column marks every unverified month (LV 2026's among them). Maddison's 2010-2023 releases now carry the months the held editions show (February 2010, January 2013, January 2018, November 2020, April 2024) in place of each year's December.
+- The backcast policy is stated in docs/AVAILABILITY.md ("Backcasts"), with a table of which sources are read as published and which are still read from a later revision (WDI values, BIS, FAOSTAT, FRED, IRR, UCDP membership, V-Dem, the single-file compilations). Its earlier text described a per-datum flag the code does not have; `--backcast exclude` is a source-level mask before first publication.
+- The forward ledger refuses an issue unless the code matches t168-sov-boc's commit (bnm.ledger/base-code, 15daf44): issues run from a worktree there until the user chooses a new base.
+
+**A4: the base's command on the availability layer (registered 29 November 2026, before any run; bnm-7yg.8.3.6.5).** The user asked for R and V-Dem's editions first, then A4. All three runs are made on one commit, the one that commits this registration, recorded in each run's directory. They run one at a time, in this order:
+1. **r10-avail**, the named run behind `--known`: r7-at-fx's command (data/runs/r7-at-fx/command.txt), kind by kind (`--kinds <kind> --name r10-avail/kinds/<kind> --threads 3`) in r7's order (conflict, war, protest, violence, coup, banking). preds.tsv and onsets.txt are concatenated in that order. Every onset is known at its source's release and every series is read as published, with no option (r8-pit needed `--release-known` and `--real-lags`).
+2. **Run t177-avail:** bnm.ledger/command on this commit with `--known r10-avail`, `--backcast allow`, the default.
+3. **Run t178-avail-x:** t177-avail's command with `--backcast exclude`. The named run is r10-avail's own, which reads revised values.
+
+Read, each against t168-sov-boc and against t176-pit: the fold rule as amended 18 and 20 November, pooled and by kind; alerts at p >= 0.2; AUC; the scorecard; and the rank-0 tables, with the same scripts as t176-pit. t178-avail-x against t177-avail gives the cost of excluding backcasts. Expected: lower measured skill than t168-sov-boc, as t176-pit found. A loss is not a reason to bring back a reading the user has withdrawn. Nothing is adopted; the user decides the base. The forward ledger stays on t168-sov-boc's code (bnm.ledger/base-code) until then.
+
+**A4 results (29 November 2026, commit ff3eaea; logs data/runs/logs/t177-avail-vs-{t168,t176}-*.txt, t178-avail-x-vs-{t168,t176,t177}-*.txt).** r10-avail ran 12:26-14:40, t177-avail 14:40-15:23, t178-avail-x 15:23-16:03.
+- t177-avail against t168-sov-boc: pooled Brier -0.00077 [-0.00274, +0.00085], log -0.00480 [-0.01065, +0.00014]. Log skill against climatology +0.0412 to +0.0363. Pooled AUC 0.760 to 0.724, within-origin 0.749 to 0.729. Alert cost 0.260 to 0.278, dcost -0.0178 [-0.0480, +0.0060]. Fold rule: fail. 2003-06 log -0.0120 [-0.0289, +0.0054] and 2020-22 log -0.0051 [-0.0096, -0.0011]; dominance cannot override, since Brier, alert cost and AUC all fall.
+- By kind (t177-avail against t168-sov-boc):
+  - banking_crisis log -0.0168 [-0.0252, -0.0087] (Brier -0.0022 [-0.0037, -0.0010]); log skill against climatology +0.023 to +0.006. Banking's own lattice now reads onsets at 18 months and as the catalogue's editions listed them. It read 12 months even under the old --pit-calendar.
+  - conflict_onset log +0.0083 [+0.0030, +0.0153] GAIN; coup log +0.0038 [+0.0019, +0.0062] GAIN.
+  - growth_collapse log -0.0081 [-0.0218, +0.0058]; within-origin AUC 0.609 to 0.455.
+  - market_crash log -0.031 [-0.110, +0.022].
+  - The rest are within their intervals.
+- t177-avail against t176-pit, the earlier point-in-time shadow: pooled log -0.0015 [-0.0072, +0.0032]. Banking -0.0150 [-0.0237, -0.0077], conflict +0.0063 [+0.0008, +0.0124] GAIN, growth +0.011 [-0.001, +0.030].
+- t178-avail-x (backcasts excluded) against t168-sov-boc: pooled Brier -0.00271 [-0.00466, -0.00085], log -0.01122 [-0.01735, -0.00555]. Log skill against climatology +0.0296. Pooled AUC 0.705, alert cost 0.290, dcost -0.0297 [-0.0576, -0.0025] LOSS. Fold rule: fail (2010-12, 2013-19 and 2020-22 lose).
+- t178-avail-x against t177-avail, the cost of excluding backcasts: pooled log -0.0064 [-0.0100, -0.0025]. Coup -0.025 [-0.050, -0.010] (V-Dem before its first public release), banking -0.009, growth -0.018 [-0.045, +0.013].
+- Read: with every input read as published, the model keeps about 88% of t168-sov-boc's measured skill against climatology (+0.0363 against +0.0412), or 72% when backcasts are excluded (+0.0296). The losses sit in banking (the corrected 18-month lag and its editions), growth and market crashes. Conflict onsets and coups gain. As registered, a loss is no reason to bring back a withdrawn reading. Nothing is adopted; the user chooses the base. The forward ledger stays on t168-sov-boc's code.
+
+### Leak-free skill, step 1: attribution (bnm-7yg.8.3.7, registered 29 November 2026, before any number)
+
+The user asked how to keep predictive quality without leakage. Step 1 asks where t168-sov-boc's lost skill came from. No world run; tools/bnm/leak_attribution.clj on commit HEAD.
+
+Rows: the year country rows at December origins with resolved outcomes in t177-avail's forecasts.tsv, for growth_collapse and banking_crisis. Each input's direction is fixed on origins 1975-2002, and each input is scored once on 2003-2022 by within-origin AUC (Mann-Whitney within each origin, pooled over origins by onset pairs). There is a 90% interval over origin years (2000 draws, seed 1).
+
+- **H1, revision coupling (growth_collapse).** The year row's inputs are read twice: on the file's revised values (no editions; release timing as now), and as published (Maddison, NMC and V-Dem editions). For each input: AUC revised, AUC as published, and their difference. Also scored: the revision itself (revised less as published) for log GDP per head and growth3. H1 holds if growth3 or log GDP per head lose at least 0.03 AUC as published and the revision alone has an AUC above 0.55 on the side that predicts a collapse. That is, the revised values carry the outcome.
+- **H2, real-time knowledge of banking crises (banking_crisis).** The own-history inputs (log years since the last known onset, counts in 10 and 30 years) are read three ways: known 12 months after onset (t168-sov-boc's reading); as the catalogue's editions listed them, 18 months on (now); and known in the onset month (a ceiling, not a feasible reading). H2 holds if the editions reading loses at least 0.03 AUC against the 12-month one. Then most of banking's loss is when crises become known, and a real-time distress signal is worth building (step 2).
+
+Reported as computed, whichever way they fall. Nothing changes in the model from this step.
+
+**Step 1 results (29 November 2026; data/runs/logs/leak-attribution-step1.txt).**
+- **H1 holds.** growth3's within-origin AUC is 0.570 [0.546, 0.602] on revised values and 0.502 [0.447, 0.550] as published (-0.068). Log GDP per head -0.025, population growth -0.062. The revision alone (revised less as published) scores 0.558 [0.514, 0.623] for growth3 and 0.561 for log GDP per head. The revised values carry the outcome: the old growth skill read revisions made after the fact, and these inputs cannot recover it. V-Dem's inputs do not move, since its oldest held edition is 2020's and earlier origins read the file either way.
+- **H2 fails.** Banking's own-history inputs differ by at most 0.02 between onsets known at 12 months and as the editions listed them; the onset-month ceiling equals the 12-month reading. From 2003 all three predict below chance in their 1975-2002 direction. Banking's loss in A4 does not come from when crises become known. The A4 note above, which put it on the 18-month lag and the editions, was a guess and is withdrawn.
+
+### Step 1b: banking's inputs (registered 29 November 2026, before any number)
+
+Requested by the user after step 1. Same measure and rows as step 1 (banking_crisis, t177-avail's outcomes, within-origin AUC with the direction set on 1975-2002 and scored once on 2003-2022, 90% interval over origin years). The inputs are bnm.lattice-banking/extended-table's columns, read two ways:
+- **legacy:** series.tsv's stored availability dates (t168-sov-boc's dating: the BIS at 4 months, WDI at 9, no editions and no per-country dates); credit's BIS-or-WDI choice and its years from the whole file; PWT without its editions.
+- **now:** load-series' dating, credit and exchange rates as published by each row's origin, PWT's editions.
+
+credit-wide is also read with one change at a time: the dating alone, and the choice from the whole file alone. Reported per column: AUC under each reading and the difference. Banking's loss is placed in a column if that column loses at least 0.03. This step cannot see what the year node gets from the quarters, nor the effect on training of outcomes resolving 18 months on rather than 12. Those would need runs.
+
+**Step 1b results (29 November 2026; data/runs/logs/leak-attribution-step1b.txt).** No extended input loses 0.03; the largest drop is labour share's -0.025. Credit to the private sector (credit-wide, the strongest input at 0.708) keeps its AUC (0.718 now; 0.708 with the as-of choice on the stored dates). But it reaches 17% fewer rows (1791 against 2156), because WDI's credit years now wait for each country's first archived edition. tfp3 moves +0.265 on 963 rows with a wide interval. Banking's loss is not in what the extended inputs rank. What remains is what this measure cannot see: the rows credit no longer reaches, the quarter nodes, and training on outcomes 6 months later.
+
+### Step 1c: three diagnostic runs for banking (registered 29 November 2026, before any run)
+
+Requested by the user. Each is t177-avail's command (`--known r10-avail`) on t177-avail's commit ff3eaea with one patch in a temporary worktree. The patches are never committed, and nothing is adopted. Run one at a time, in this order:
+- **Run t179-d1-credit:** WDI's private credit dated by the editions table only, not each country's first archived edition (bnm.named/availability-rules skips the archive for FS.AST.PRVT.GD.ZS).
+- **Run t180-d2-bisq:** the BIS's quarterly series at series.tsv's 4 months (bnm.named/bis-quarterly-lag 4, "BIS" out of resources/bnm/ragged.edn).
+- **Run t181-d3-lag12:** banking onsets and outcomes known 12 months on (bnm.lattice-banking/banking-known-lag 12), the editions kept.
+
+Read: banking_crisis's Brier and log against t177-avail with 90% intervals (bnm.world-score), and the share of t177-avail's banking log loss against t168-sov-boc (-0.0168) that each patch takes back. Pooled scores are reported too. A diagnostic that takes back most of the loss marks where an honest rebuild should aim. It does not license bringing back the reading it patches.
+
+**Step 1c results (29 November 2026; data/runs/logs/t179-d1-credit-*, t180-d2-bisq-*, t181-d3-lag12-*; each patch in its -patch.diff; worktrees removed).** Banking against t177-avail:
+- t179-d1-credit: log +0.00003 [-0.00102, +0.00123]. Credit's dating is not the cause.
+- t180-d2-bisq: banking +0.00014 [-0.00091, +0.00113]. The BIS's quarterly lag is not the cause. Pooled log -0.0039 [-0.0070, -0.0017]: reading the BIS at 4 months costs the other kinds.
+- t181-d3-lag12: banking log +0.0147 [+0.0077, +0.0234] GAIN, Brier +0.0019 [+0.0008, +0.0033] GAIN. That takes back 87% of t177-avail's banking loss against t168-sov-boc (-0.0168). Step 1 found the own-history inputs barely move, so the effect comes mostly from training: outcomes that resolve 6 months sooner.
+- Is 12 months honest? The catalogue's own record says no. Crises that started within three years of an edition were first listed 10 months after their year ended (the 2008 edition, 2 crises), 18 months after (2010, 11 crises) and 30 months after (2012, 1 crisis). Crises from 2013 to 2016 first appeared in the 2018 edition. Of the banking skill t168-sov-boc had, about 87% rested on learning crisis outcomes sooner than the catalogue published them. Recovering it honestly needs evidence that a crisis was recognised in real time, not a shorter lag.
+
+### Leak-free skill, step 2a: honest inputs for growth collapses (registered 29 November 2026, before any number)
+
+The user chose growth first. Step 1 found growth's old skill rested on revised values. Step 2a screens inputs a forecaster had at each origin, with step 1's measure and rows (growth_collapse, t177-avail's outcomes, within-origin AUC; direction set before 2003, or from 1990 where a source starts later; scored once on 2003-2022, 90% interval over origin years). Tool: bnm.leak-attribution growth-honest.
+- **First prints, from the WDI Database Archives' values** (data/raw/vintages/wdi, 144 editions 1989-2026; scripts/wdi-edition-values.py gathers them). Each read from the newest edition out by the origin: GDP per head growth, its latest year (fp-growth) and its three latest summed (fp-growth3); population growth, its latest year (fp-pop-growth).
+- **Monthly series, as published** (bnm.named/load-series), each a change to the origin: the IMF's commodity terms of trade over 12 and 36 months (tot12, tot36); the real effective exchange rate over 12 months (reer12); consumer price inflation (infl, the latest year-on-year rate); the policy rate over 12 months (policy12); share prices over 12 months (share12). Also BIS credit to GDP over three years (credit3), and the WDI exchange rate's latest annual depreciation as published (fx-dep).
+
+An input carries honest signal if the lower end of its 90% interval is above 0.5. Coverage (rows) is reported with each, since the monthly series cover few of the countries where growth collapses happen. Nothing changes in the model from this step. The inputs that pass go to a registered build and run (step 2b).
+
+**Step 2a results (29 November 2026; data/runs/logs/leak-attribution-step2a.txt).** Only the policy rate's 12-month change carries signal: 0.608 [0.541, 0.680], on 614 rows. Share prices (0.576 [0.468, 0.686], 750 rows) and BIS credit's 3-year change (0.567 [0.494, 0.658], 666 rows) do not pass. Neither do first-print growth per head (0.522), its three-year sum (0.514), the terms of trade over 12 months (0.525) or depreciation (0.517). Population growth (0.413), the terms of trade over 36 months (0.399) and inflation (0.343) score below chance in their pre-2003 direction: their relationship reversed after 2003.
+
+### Step 2b: why growth forecasts rank below chance (registered 29 November 2026, before any number)
+
+The user asked to find what went wrong with growth before choosing a fix. t177-avail's growth_collapse within-origin AUC is 0.455. Below chance means something misleads the forecast, not merely a lack of information. Two checks on existing runs, no new run:
+1. Within-origin AUC of growth_collapse's year country forecasts for each origin year 2003-2022, for t168-sov-boc, t176-pit and t177-avail. Also by income group (high, upper-middle, lower-middle, low, World Bank 2023 classes where data/ref holds them, else by region).
+2. The year country node's averaging weights by group (weights.tsv), as means over origins 1990-2002 and 2003-2022, for t168-sov-boc and t177-avail. This shows which input groups the forecast leaned on, and whether t177-avail moved its weight to a group that ranks wrongly.
+
+What these show decides the next registered step: a diagnostic run, or a change.
+
+**Step 2b results (29 November 2026; data/runs/logs/growth-diag-step2b.txt, docs/studies/growth_diag.py).**
+- Growth onsets bunch at the December 2007/2008 origins (73, the 2009 recession) and 2018/2019 (185, 2020). At 2007/2008 t168-sov-boc ranks 0.725/0.744, t176-pit 0.509/0.559, t177-avail 0.370/0.408. By region, t177-avail is below or at chance everywhere but Oceania (Europe 0.470 against t168-sov-boc's 0.610).
+- The year country node's weight on the economy group, 2003-2022: t168-sov-boc 0.863, t176-pit 0.501, t177-avail 0.083. The weight moved to climatology (0.473), world (0.247) and fiscal (0.130).
+- Cause found, an error in the availability layer. Maddison's editions change base year: the 2004-2013 editions are in 1990 dollars, MPD 2018 on and the file on disk in 2011 dollars. USA's 2000 is 45,886 in the file and 28,129 in the 2004 edition; Nigeria / USA goes 0.047 to 0.041 to 0.036 to 0.060. Training rows before 2004 read the file, so every country's log GDP per head fell by about 0.5 when the editions began, and by different amounts per country. It rose again in 2018. The year node learned on one scale and met another, so the economy group stopped working. A forecaster always read one edition, so levels from different editions should never be compared.
+
+### Step 2c: GDP per head relative to its edition (registered 29 November 2026, before any run)
+
+The year row's log GDP per head becomes the country's log GDP per head less the median over countries of the same edition and year: the file's for a row read through the release table, else the edition's. A change of base year cancels out. The growth rates, NMC's ratios, V-Dem's indices and PWT's stretches are already free of units. Built test-first and committed. **Run t182-rel** is t177-avail's command (`--known r10-avail`) on that commit, scored against t177-avail and t168-sov-boc as in A4, with step 2b's two checks. The break is confirmed as the cause if growth_collapse's within-origin AUC rises above 0.5 and the economy group regains weight. A recovery to t168-sov-boc's level is not expected, since step 1 put part of that skill on revisions. Every kind is reported. Adoption is the user's.
+
+**Run t182-rel results (29 November 2026; data/runs/logs/t182-rel-*, growth-diag-t182.txt).** Against t177-avail: pooled log +0.0002 [-0.0003, +0.0007]; growth_collapse +0.0017 [-0.0009, +0.0044]; conflict Brier +0.0002 GAIN; the rest within their intervals. growth_collapse's within-origin AUC 0.455 to 0.462, and the economy group's weight is unchanged (0.083). The base-year break is a real error, now fixed, but it is not why growth fails. The weights show why: the economy group already had almost no weight in 1990-2002, before any edition is read (t168-sov-boc 0.389, t177-avail 0.014). By origin year (data/runs/logs/growth-rel-by-year.txt), GDP per head relative to its edition, as published, ranks the global shocks' collapses well: 2007 0.832, 2008 0.818, 2018 0.703, 2019 0.686 (richer economies collapse). It ranks quiet years' collapses the other way: 2013 0.273, 2016 0.225, 2017 0.268 (poorer economies collapse). Revised and as-published values are almost equal, so this is honest signal. One coefficient averages it to about 0.64, which is the wrong sign in half the years.
+
+### Step 2d: signals that change with the world's state (registered 29 November 2026, before any number or run)
+
+Requested by the user ("build step 2d"; "also let's take a look if the same logic applies to other signals").
+- **A, the screen (no run):** every year-row input (bnm.political-gauges/year-names, as published) for every kind the political lattice builds (conflict, war, protest, violence, coup, growth, inflation, currency, food, fiscal, sovereign, market crash), against t182-rel's outcomes, December origins 2003-2022. Within-origin AUC is computed separately over **wave origins** (the kind's onset rate among rows at least 1.5 times its mean rate over those origins, as R4 defines waves) and over quiet origins. The direction is set on 1975-2002 over all origins. An input is **regime-dependent** for a kind if its AUC is at least 0.6 in one regime and at most 0.4 in the other. Tool: bnm.leak-attribution regimes.
+- **B, the build:** the lattice already multiplies what comes down to a place (the region's and world's states) by the place's exposure, now trade and capital-account openness. GDP per head relative to its edition becomes a third exposure dimension, as published at the origin. For an aggregate place it is the members' mean, as for openness. Its effect then rises and falls with the world's state rather than holding one sign. Every input A flags as regime-dependent in at least one kind becomes an exposure dimension too. The list is fixed from A before the build, and recorded here before the run. Built test-first. **Run t183-exposure** is t182-rel's command on that commit, scored against t182-rel and t168-sov-boc as in A4, with step 2b's growth checks. It succeeds for growth if growth_collapse's within-origin AUC rises above 0.5 without a pooled loss. Every kind is reported. Adoption is the user's.
+
+**Step 2d A results (29 November 2026; data/runs/logs/regimes-step2dA.txt).** Regime-dependent inputs, by the registered rule:
+- growth_collapse (waves at the December 2007, 2008, 2018 and 2019 origins): polyarchy (wave 0.763, quiet 0.389), physical integrity (0.736, 0.374), military executive (0.717, 0.381), inflation (0.615, 0.364), social exclusion (0.278, 0.607), assembly (0.237, 0.603). GDP per head, at 0.748 and 0.432, falls just short of the rule but was registered for the build regardless.
+- market_crash (waves at 2006-2008): economic exclusion (0.100, 0.630), bottom 50% income share (0.200, 0.648), top 10% income share (0.211, 0.657), physical integrity (0.269, 0.635), GDP per head (0.326, 0.691), rule of law (0.383, 0.647).
+- No other kind has a regime-dependent input. Their waves fall on one or two origins, and their inputs keep one sign.
+In both kinds the democratic, rule-of-law, high-income economies are hit in global waves and the others in quiet years. **The list fixed for B, recorded before the run:** rel-gdppc, polyarchy, physical-integrity, military-executive, social-exclusion, assembly, inflation, economic-exclusion, rule-of-law, top10, bottom50 (bnm.lattice-political/exposure-inputs). The exposure's width goes from 2 to 13 for every kind the political lattice builds.
+
+**Run t183-exposure results (30 November 2026; data/runs/logs/t183-exposure-*, growth-diag-t183.txt).** Against t182-rel: pooled log -0.0010 [-0.0052, +0.0047]; alert cost dcost -0.0092 [-0.0171, -0.0001] LOSS; coup log -0.0010 [-0.0014, -0.0006]; food Brier -0.0028. growth_collapse: pooled AUC 0.591 to 0.651, but within-origin AUC 0.462 to 0.425, and the December 2007/2008 origins fall from 0.370/0.408 to 0.239/0.318. The exposure group takes 0.466 of growth's year-node weight. The registered success condition fails. Why: the exposure multiplies the inputs by the region's and world's forecast states, which did not anticipate the 2009 or 2020 waves. So the product acts as one more income term, fitted to quiet years. Not adopted. The change is reverted (git revert of 08d35d6), so the code stays as t182-rel's.
+
+### Step 2e: do world gauges mark the waves at the time? (registered 30 November 2026, before any number)
+
+Requested by the user. No run; tool bnm.leak-attribution world. Each world gauge is read as published at each December origin 1980-2022: the VIX level, the Baa spread, the 10-year less 3-month US curve, the IMF all-commodity index's 12-month log change, world credit's 3-year change (bnm.named/world-credit), and the share of countries whose newest first-print GDP per head growth (WDI archives) is negative. Wave origins are those of growth_collapse and market_crash under step 2d A's rule, applied over 1980-2022 to t182-rel's outcomes. For each gauge and kind: the origin-level AUC of the gauge for wave against quiet origins, in the direction set on 1980-2002 and scored on 2003-2022 (too few waves for an interval, so origin counts are reported). The gauge's value at each wave origin is reported too. A gauge marks the waves if its 2003-2022 AUC is at least 0.75. Only such a gauge is worth an interaction with income and integration (a later registered build). If none marks them, those waves were not foreseeable at the time from these gauges.
+
+**Step 2e results (30 November 2026; data/runs/logs/world-step2e.txt).**
+- growth_collapse's wave origins over 1980-2022: 1980, 1981, 1989, 2007, 2008, 2018, 2019; four of them in 2003-2022.
+  - The VIX marks them by the rule: AUC 0.766, 4 wave against 16 quiet origins. Its log level at the waves: 2007 3.08 (about 22), 2008 3.96 (about 52), 2018 3.22 (about 25), 2019 2.62 (about 14).
+  - The US curve scores 0.688, world credit's 3-year change 0.578, commodities' 12-month change 0.484, the Baa spread 0.375, and the share of countries with negative first-print growth 0.234.
+- market_crash's waves in 2003-2022 are 2006 and 2007; the US curve marks them (0.833, 2 wave against 18 quiet).
+- Read with care. The four growth waves are two events: 2007/2008 (the 2009 recession) and 2018/2019 (2020). The VIX was high in December 2018 for a market sell-off, not for a pandemic, and low in December 2019. Market crashes' two waves are one event. The rule is met on what amounts to one or two events per kind, too few to tell signal from coincidence.
+
+### Step 2f: what ranks growth collapses in quiet years? (registered 30 November 2026, before any number)
+
+The user chose the quiet-year focus. Steps 2b-2e found that the global waves (the December 2007/2008 and 2018/2019 origins) were not foreseeable from data at the time, so honest growth skill has to come from quiet years. No run; tool bnm.leak-attribution quiet, on t182-rel's growth_collapse outcomes. Wave origins are found separately in 1975-2002 and in 2003-2022: an origin whose onset rate is at least 1.5 times the period's mean rate (step 2d A's rule). Every other December origin is quiet. Within-origin AUC, direction set on quiet origins 1975-2002, scored once on quiet origins 2003-2022, with a 90% interval over origin years (2000 draws).
+1. **The model's quiet-year skill:** the within-origin AUC of t182-rel's and t168-sov-boc's year country forecasts on quiet origins 2003-2022, and on wave origins for reference.
+2. **Inputs:** every year-row input as published (bnm.political-gauges/year-names) and step 2a's honest inputs (first prints, monthly series as published). An input carries quiet-year signal if the lower end of its interval is above 0.5.
+3. **A composite chosen without the test years:** the equal-weight sum of within-origin z-scores, each signed by its 1975-2002 direction, over the inputs whose 1975-2002 quiet AUC is at least 0.55 in that direction. A missing value counts as 0 (the origin's mean). Scored as above, and against t182-rel's forecasts on the same rows: the paired difference in quiet AUC with a 90% interval over origin years.
+
+A build is worth registering (step 2g: growth's year node fitted on quiet origins, with these inputs) if the composite's paired difference against t182-rel has its lower end above 0. If not, t182-rel already uses what these inputs know about quiet years, and growth's honest skill is about what it is now.
+
+**Step 2f results (30 November 2026; data/runs/logs/quiet-step2f.txt).** Wave origins: 1978-1981 and 1989 in 1975-2002; 2007, 2008, 2018 and 2019 in 2003-2022.
+- The model in quiet origins 2003-2022 ranks collapses below chance: t182-rel 0.393 [0.329, 0.466], t168-sov-boc 0.462 [0.407, 0.532] (2212 rows). In wave origins t182-rel 0.496, t168-sov-boc 0.681. So the growth node is not merely uninformative in quiet years: it ranks the wrong countries first.
+- Inputs with quiet-year signal (lower end above 0.5): BIS credit's 3-year change 0.764 [0.645, 0.815] (503 rows), physical integrity (lower is worse) 0.626, military executive 0.619, top 10% income share 0.616, polyarchy (lower) 0.611, the terms of trade over 36 months (falling) 0.609, social exclusion 0.607, assembly (lower) 0.603, neopatrimonialism 0.598, rule of law (lower) 0.593, first-print population growth 0.574. GDP per head relative to its edition scores 0.432 in its 1975-2002 direction: in quiet years poorer countries collapse, against the direction the model learned from the waves.
+- The composite of 15 inputs chosen on 1975-2002 scores 0.572 [0.499, 0.659]. Against t182-rel on the same rows: +0.179 [+0.093, +0.270]. By the registered rule, a build is worth registering.
+- Disclosed, the rule unchanged: the WDI archive editions begin in April 2002, so first-print growth has one fit origin (December 2002) with one onset (Zimbabwe). Its fit AUC of 0.032 is that one event, not a leak. The composite chose first-print growth over 1 and 3 years on it. Inputs that start late (policy12, credit3, share12) also have thin fit periods. Most of the composite's edge over t182-rel comes from t182-rel being below chance, not from the composite being strong.
+
+### Step 2g: growth's year node learns its cross-country ranking from quiet origins (registered 30 November 2026, before any run)
+
+The user chose to build ("build 2g"). Step 2f found t182-rel ranks quiet-year collapses below chance because its year country node learns one set of coefficients from all origins, and the global waves (rich, democratic economies hit) dominate them.
+- **The change (bnm.lattice :quiet-learn):** at a node named in the option, the rows of an origin whose onset share is at least `factor` times the mean share over the origins that node learned from before (at least `min` of them) are learned with weight 0 (augur's row :w, a power on the likelihood): neither the coefficients nor the averaging weights learn from them. Every origin's share joins the running mean, waves included. The rule reads only outcomes already resolved when the node learns, so it is causal. Climatology still counts every row.
+- **Where:** growth_collapse's year node at the country level only, factor 1.5 (step 2d A's rule), min 5. Passed as `--kind-set` `"growth_collapse" {:quiet-learn {[:year :country] {:factor 1.5 :min 5}}}`. Nothing else changes.
+- **Inputs:** the year row already holds the V-Dem inputs, top 10% income share and GDP per head relative to its edition. Step 2f's credit3, tot36 and first-print population growth are not in the year row and stay out of this run, since adding them changes every kind's year row. Disclosed here as a narrowing of step 2f's "with these inputs".
+- **Run t184-quiet:** t182-rel's command on the new commit, with the `--kind-set` entry added. Scored against t182-rel and t168-sov-boc as in A4 (Brier and log with 90% intervals, fold rule, alerts, AUC, scorecard, rank 0), with step 2f's quiet and wave within-origin AUC for growth_collapse.
+- **Success for growth:** growth_collapse's quiet-origin within-origin AUC 2003-2022 above 0.5, and no pooled log loss against t182-rel (lower end of the 90% interval above 0 is not required; a pooled interval wholly below 0 is a failure). Only growth_collapse's forecasts should change; any other kind that moves is reported as a defect. Adoption is the user's.
+
+**Run t184-quiet results (30 November 2026; data/runs/logs/t184-quiet-*, quiet-t184.txt, growth-diag-t184.txt; commit 0225305).** Only growth_collapse changed: every other kind is identical to t182-rel to five decimals in every table.
+- **The registered condition is met, narrowly.** growth_collapse's quiet-origin within-origin AUC 2003-2022: 0.393 to 0.530 [0.442, 0.613]. Pooled log against t182-rel -0.00201 [-0.00540, +0.00105], not wholly below 0. The quiet AUC's interval still includes 0.5.
+- **What it cost.** Wave-origin AUC 0.496 to 0.400; within-origin AUC over all origins 0.462 to 0.443; pooled AUC 0.591 to 0.550. growth_collapse log -0.02615 [-0.06325, +0.01017], Brier -0.00445 [-0.01199, +0.00181]. Log skill against climatology +0.0355 to +0.0093. Alert cost 0.387 to 0.461 (dcost -0.0740 [-0.2661, +0.0472]); the 2018 and 2019 episodes are missed (mean p 0.195 and 0.031).
+- **Fold rule (as amended 18 and 20 November): fail.** 2007-2009 log -0.00912 [-0.01561, -0.00244] LOSS; 2003-2006 and 2020-2022 gain. Dominance cannot override: pooled Brier, alert cost and AUC all fall. Against t168-sov-boc: pooled log -0.00662 [-0.01308, -0.00094].
+- **Rank 0.** t184-quiet issues about 0.054 in every band of years since the last onset, against realized rates of 0.057-0.140 (t182-rel 0.092-0.098); p/rate 0.45 (t182-rel 0.81). With wave origins at weight 0 the node no longer learns how often collapses happen, so it runs low everywhere. Climatology counted every row (as registered), but the intercept learns the departure from it only from quiet origins, which pulls the level down.
+- **Weights.** The year country node's weight moved to the up group (states from the finer scales): 0.597 over 2003-2022 (t182-rel 0.008); economy 0.027.
+- Read: learning the cross-country ranking from quiet origins turns the quiet-year ranking from the wrong way round to about chance-plus (0.53), not a strong signal. It also costs the level, since quiet years understate the long-run rate. The ranking and the level are learned together here, so excluding waves from one excludes them from both. Not adopted; the user decides.
+
+### Step 2h: quiet-year ranking with the level from every origin; the last growth tuning run (registered 30 November 2026, before any run)
+
+Requested by the user after a review of t184-quiet: t184 fitted the whole node on quiet origins, so it showed that quiet-only fitting of the whole node is harmful, not that a quiet-only ranking is. This run asks whether the quiet-year ordering can be kept while the probability level comes from all of history.
+- **Slopes** (and the node's own intercept) learn from quiet origins, exactly as t184-quiet (`:quiet-learn {[:year :country] {:factor 1.5 :min 5}}`).
+- **The level** is anchored on all resolved origins, waves included, with the existing bnm.recalibrate-intercept (adopted for inflation crises, t157-recal): at each December origin from 2003, growth's year country log odds move by one intercept, the MAP fit over the resolved rows of origins 48 to 156 months before (a 10-year window). The ranking within an origin is unchanged, so the quiet and wave within-origin AUCs equal t184-quiet's by construction. Disclosed: the level is that window's, not the whole history's, since this is the mechanism already in the code.
+- **The averaging evidence stays quiet-only**, as in t184-quiet: a wave row's weight 0 applies to the averaging too. Separating them needs an augur change (a new release), which this run does not make. So the move of weight to the up group (0.008 to 0.597) remains in this run.
+- **Run t185-quiet-level:** t184-quiet's command with `--recalibrate-intercept inflation_crisis,growth_collapse`. Same commit as t184-quiet's code.
+- **Judged against t182-rel:** it passes only if all hold: the fold rule as amended 18 and 20 November; growth_collapse's log interval not wholly below 0; growth's alert dcost interval not wholly below 0; growth's p/rate on the scorecard between 0.8 and 1.25. The other 12 kinds must be identical to t182-rel; any change is a defect. Reported with alerts, AUC, scorecard and rank 0, against t168-sov-boc too.
+- **Stopping rule.** This is the last growth tuning run on 2003-2022. No later change to the wave threshold, the intercept formula or the weighting rule is scored on these years. If it fails, growth stops and work turns to banking's real-time recognition sources. If it passes, it earns at most a forward shadow (the user's decision), not proof that it generalises.
+
+**Step 2h amended (30 November 2026, before any result).** The user asked for the augur release ("yes make a new augur release"). t185-quiet-level was stopped at "building 13 kinds", before it wrote anything. augur v0.26.0 (325503f) adds a row's `:learn false`: the averaging scores the row for the weights, but no model learns it. `:quiet-learn` now marks a wave origin's rows `:learn false` instead of weight 0 (one behaviour; t184-quiet ran on 0225305 with weight 0). So in t185-quiet-level **the averaging evidence uses all origins, waves included**, while the coefficients (slopes and the node's own intercept) learn from quiet origins only, and the level comes from bnm.recalibrate-intercept as registered. Everything else in step 2h stands: the pass conditions, the identity of the other 12 kinds and the stopping rule. Since the averaging changes too, the quiet and wave within-origin AUCs are no longer equal to t184-quiet's by construction, and they are reported.
+
+**Run t185-quiet-level results (30 November 2026; data/runs/logs/t185-quiet-level-*, quiet-t185.txt, growth-diag-t185.txt; commit b95f419, augur v0.26.0).** The other 12 kinds are identical to t182-rel. **Fail**, by two of the four registered conditions:
+- Fold rule (as amended 18 and 20 November): **fail.** 2007-2009 log -0.02683 [-0.04117, -0.01203] and 2020-2022 log -0.00560 [-0.00914, -0.00217] are losses. Dominance cannot override: pooled Brier and alert cost fall.
+- growth_collapse's p/rate 0.63, outside 0.8-1.25: **fail.** The recalibration lifted it from t184-quiet's 0.45 but not to t182-rel's 0.81. Rank 0: 0.067-0.097 issued against 0.057-0.140 realized; the band with the most rows (1927) issues 0.072 against 0.140.
+- growth_collapse log -0.03273 [-0.10616, +0.03035]: not wholly below 0 (meets). Alert dcost -0.0150 [-0.0459, +0.0000]: the upper end rounds to 0 (at the limit).
+- Ranking: quiet-origin within-origin AUC 0.544 [0.448, 0.645] (t184-quiet 0.530, t182-rel 0.393); wave origins 0.299 [0.266, 0.325] (t182-rel 0.496). Pooled AUC 0.641 (t182-rel 0.591), within-origin 0.380. Log skill against climatology +0.0028 (t182-rel +0.0355). The 2007, 2008 and 2019 episodes are missed.
+- Weights over 2003-2022: scoring every origin undid t184-quiet's move to the up group; world 0.357, base 0.250, down 0.246, economy 0.045.
+- Read: with the averaging scored on every origin and the level recalibrated, the quiet-year ordering holds (0.544), but its interval still includes 0.5, the waves are ranked further the wrong way (0.299), and the level stays low. The quiet-only slopes push the wave years' forecasts toward the poorer countries, so the waves' collapses in richer economies get even less. Under the registered stopping rule, growth tuning on 2003-2022 stops here. t182-rel stays as it is; nothing is adopted. Work turns to banking's real-time recognition sources.
+
+## Banking recognition pilot: Metrick-Schmelzing coverage and timing (registered 30 November 2026, before any number)
+
+The user moved to banking after growth's stopping rule, on a review's advice: a no-model feasibility study first. Step 1c found about 87% of t168-sov-boc's banking skill came from learning crisis outcomes sooner than the catalogue published them. That does not show real-time recognition data would recover it. Trap to avoid: moving a Laeven-Valencia onset's known-at to its first intervention uses final catalogue membership with an earlier date, the same hindsight in another form. Two clean uses only: (1) a separate, contemporaneously observable banking-distress outcome with its own rules and announcement dates, as a shadow target, leaving banking_crisis unchanged; (2) interventions as point-in-time predictors of the existing target (nowcasting, which does not fix the delayed labels).
+
+Data: the Metrick-Schmelzing Banking-Crisis Intervention Database (Yale Program on Financial Stability, "MS database Feb 2024 v2.xlsx", last updated 20 February 2024, Creative Commons, citation required), under data/raw/vintages/metrick-schmelzing/ with a SOURCE.txt. No model and no run. A descriptive report (docs/studies/ms_pilot.py, data/runs/logs/ms-pilot.txt):
+1. **Coverage of the current catalogue:** for each banking onset of the catalogue the model learns from (bnm.lattice-banking's, 1970-2019), whether any intervention is recorded in that country within 36 months either side; the first one's announcement date and its precision (day, month, year), its lead or lag on the onset in months, broad-based or ad hoc, and its category. Shares by era (1970-89, 1990-2007, 2008-19), region and income group, and by category.
+2. **Interventions outside the catalogue:** M-S's interventions and candidate crises 1970-2019 with no catalogue onset within 36 months: count, by era, region and category.
+3. **Negatives:** whether the database can support country-month negatives: the countries and years it covers at all, and whether its absence of an intervention can be read as calm (per its sample-selection rules, Appendix A).
+4. **Provenance:** whether each intervention carries a source reference; a stratified sample of 20 (by era and region) listed for a hand check of the announcement date against a contemporary source.
+5. **Prospective maintenance:** the database ends in 2019; what a forward extension would need.
+
+**Decision gate, recorded now.** A banking-only shadow run for a real-time distress target is registered only if the pilot shows all of: coverage across eras and income groups, not only 2008 in advanced economies (at least half of the catalogue's onsets matched in each era from 1990 and in each income group with ten or more onsets); announcement dates precise to the month for at least 80% of matched first interventions; a written rule separating distress interventions from routine policy; a stated treatment of candidate crises and non-events; and a feasible forward-maintenance route. Otherwise banking keeps its 18-month catalogue lag and its weak honest skill is reported. The 12-month reading is not restored either way.
+
+**Banking recognition pilot results (30 November 2026; data/runs/logs/ms-pilot.txt, docs/studies/ms_pilot.py).** Data: data/raw/vintages/metrick-schmelzing (workbook and Appendices A-B, SOURCE.txt with sha256). 1,933 of 1,946 interventions parsed; 955 in 1970-2019. The catalogue: 175 banking onsets 1970-2019, dated to the year (data/derived/banking-pilot, dumped from bnm.lattice-banking/catalogue with its editions). Income thirds use Maddison GDP per head at the onset year, since no income-group table is on disk (disclosed).
+- **Coverage.** 158 of 175 onsets (90%) have an intervention within 36 months of the onset year: 1970-89 94%, 1990-2007 97%, 2008-19 68%; regions 85-100%; income thirds 88-93%. Two diagnostics added after the first output, disclosed: (a) a placebo, onsets moved 10 years where no onset is near, matches 22% (64 of 289), so the matches are not chance; (b) 30 first matches are coded NO/I, whose literature is the chronologies alone, which reads as a crisis with no intervention identified (the code is not defined in Appendices A-B). Without NO/I rows, 131 of 175 (75%) match: 70%, 80% and 68% by era.
+- **Timing.** Month precision of the first matched intervention 53% (66% without NO/I); the rest are year-only or year ranges. Month-dated first interventions fall 0/7/10 months (quartiles) after January of the onset year: mostly within the onset year itself. 51 of 158 first interventions are broad-based (BBEL, BBAM, BBCI, BG); 95 onsets have a broad-based intervention somewhere in the window.
+- **Outside the catalogue.** 377 interventions (175 crisis codes) in catalogue countries fall outside every onset's window, 210 of them marked candidate by M-S; 74 are broad-based (59 crisis codes). Spread over eras (110, 123, 144) and regions.
+- **Negatives.** Appendix A makes no claim of completeness even within its thresholds, and names gaps (non-English sources, archives, East Asia). Absence of an intervention cannot be read as calm: no country-month negatives.
+- **Provenance.** 642 of 644 narrative rows 1970-2019 carry a literature entry. In the 20-row stratified sample, 6 cite contemporary sources (Financial Times of the day, a BaFin annual report, an EC decision, a central-bank statement); most cite later studies (Laeven-Valencia, Reinhart-Rogoff, IMF reports, histories). The date is the intervention's, not necessarily its public announcement (ad hoc support is often secret at first).
+- **Maintenance.** The database ends in 2019; no update procedure is published. A forward stream would have to be built from official announcements.
+
+**Gate (as registered): not met.** Coverage meets it in every era from 1990 and every income third. Month precision (53%, 66% without NO/I) fails the 80% condition. Non-events also fail: absence is not calm, and there is no stated way to build negatives. Forward maintenance has no feasible route without building a new announcement stream. No banking shadow run is registered. Banking keeps its 18-month catalogue lag and its weak honest skill; the 12-month reading is not restored. The data stay on disk. A later point-in-time use as predictors (clean use 2, nowcasting) would need the month-dated, contemporaneously sourced subset only, and its own registration.
+
+**Decision (30 November 2026, the user): adopt t182-rel** ("adopt t182-rel"; twenty-eighth note to L1, docs/PHASE-CHANGES.md). The base of record is t182-rel: t177-avail's command (`--known r10-avail`) with GDP per head relative to its edition's median, every input read as published (docs/AVAILABILITY.md). t177-avail, of which t182-rel is a neutral fix, kept about 88% of t168-sov-boc's pooled log skill against climatology; the rest was the leaks the availability layer removed. Growth's quiet-year options (t184-quiet, t185-quiet-level) and the banking recognition pilot are not part of it.
+
+**Shadows dropped (30 November 2026, the user: "let's drop all shadows").** None of the reported shadows registered for 2027-Q1 joins it: not R1's stack at conflict and war onsets, not the reference logit at conflict onsets (bnm-7yg.8.8), not t176-pit (made redundant by t182-rel, which reads every input as published). The 2027-Q1 issue is the base alone. bnm.ledger's shadow commands are removed; the stack and reference logit stay on record here with their scores on t162.
+
+## Streamlining the model (registered 30 November 2026, before any change)
+
+The user: "streamline the model"; "go all rounds". Code that serves only options the base of record never uses is removed in four rounds (world-model experiments and the links model; outcome and scale variants; banking and theory variants; lattice settings no flag reaches and the base never sets). Kept: the base's path, the operational flags (--kinds, --smoke, --end, --trace-groups) and the audit switches (--year-delay, --lead-delay, --backcast exclude). Every removed flag joins bnm.world-run's refusal list, so an old command fails rather than running differently; no registered issue's command uses one (checked). Rule: after the last round, t182-rel's command on the new code reproduces data/runs/t182-rel byte for byte on all 13 kinds, and the full suite passes; bnm.ledger/base-code then moves to that commit. Nothing about the model's forecasts may change; a difference is a bug to fix, not to accept.
+
+**Streamlining result (30 November 2026; rounds 8c41c70, 6c97076, ea8b5df, bd8674e).** 66 files, 7921 lines removed and 455 added; tools/bnm/world_run.clj 1894 to 769 lines, src/bnm/lattice.clj 2472 to 2028. The full suite passed after every round (last: 1607 tests, 0 failures). Every removed flag is refused as withdrawn (bnm.world-run/streamlined), `--without-relations` must be true, and a spec naming a removed lattice key is refused at start (bnm.lattice/withdrawn-keys). **The rule is met:** t182-rel's command on bd8674e reproduces data/runs/t182-rel byte for byte on all 13 kinds and reads the same 67 inputs with the same SHA-256s (data/runs/logs/t182-repro-streamlined.txt). bnm.ledger/base-code moves from 2fffe8b to bd8674e.
+
+**augur v0.27.0 (2 December 2026).** The user asked to review and merge augur PR #2 (numerical fixes, EDN vector state, `:max-keys` for calibration tables). An independent review found seven issues in the PR (a `prob-greater` regression at small shapes among them); all were fixed on the PR test-first before the merge. bnm adapted: `bnm.calibrate/probability` names `:max-keys 12` (4 escalation channels by 3 strata, tested), and three places that read model state as arrays read vectors. t182-rel's command against the merged code reproduces data/runs/t182-rel byte for byte on all 13 kinds, reading the same 67 inputs (no retraining); full suite 1608 tests, 0 failures. bnm.ledger/base-code moves from bd8674e to 4e3f0be.
+
+## NMC 7.0 read at live origins (registered 2 December 2026, before any change)
+
+A review found NMC 7.0 (June 2026, through 2022; data/raw/vintages/cow-nmc/7.0) on disk but never read. `bnm.known/with-current` drops every stored edition published at or after the on-disk file's month, so with NMC 6.0 on disk (July 2021) the newer 7.0 edition is removed; releases.tsv still marks 7.0 not held, and two tests pin the stale 2016 reading. A January 2027 year row reads NMC through 2016.
+
+Fix, test-first: `with-current` drops only a stored edition of the on-disk file's own month (the same edition twice) and keeps newer ones; releases.tsv marks 7.0 held; the edition-consistency test refuses a release whose vintage folder is on disk while `held` says n; an integration test reads a post-June-2026 origin's year row through 2022 from 7.0.
+
+Rule: no origin before June 2026 can change, so t182-rel's command on the fixed code must reproduce data/runs/t182-rel byte for byte on all 13 kinds (a difference is a bug). Impact on the forward issue: 2026-Q4-r4 is not edited. Its December 2026 year-row inputs are recomputed on the fixed code and compared row by row with the issued forecasts; if any issued row changes, a corrected issue goes through the ledger's normal process with the user's word, and r4 stays on record as issued.
+
+**Amendment (2 December 2026, before any run).** Two more year limits were found while planning the 2027-Q1 refresh and fixed test-first in 272dcdb: bnm.onsets recorded rows from slow observations through 2026 only (`--to`, default 2026, so every command on record reproduces), and the growth catalogue's per-head levels chained WDI growth only to 2025. The t182-rel reproduction above runs once, on 272dcdb, covering all three fixes; a run started on ea49215 was stopped unread.
+
+## Data refresh for the 2027-Q1 issue (registered 2 December 2026, before any download)
+
+The user asked for the January refresh now, approved the downloads (FORCE refetch of the moving sources in scripts/fetch-slow.sh: fred, worldbank, bis, oecd, imf, owid, jodi, faostat, nyfed, epu, shocks, climate, openalex, market; about 410 MB), chose to rerun r10-avail, and asked for newer editions of pinned sources to be listed for a separate yes. Pinned editions (PWT 11.0, JST R6, Reinhart-Rogoff 2016, Chinn-Ito 2023, UCDP 25.1, ESRB 2022, V-Dem v16, EM-DAT October 2026, GMD 2026-09) stay unless the user approves a newer one. Sources outside that list (the fast layer's Pink Sheet, BIS exchange rates, OECD yields and PortWatch; the buffers episodes.py reads) need their own approval.
+
+Order, one world run at a time:
+1. The t182-rel reproduction on 272dcdb; bnm.ledger/base-code moves only if all 13 kinds are byte-identical. Then the 2026-Q4-r4 impact check (above).
+2. Backup of data/raw/slow, data/slow, data/derived, data/fast and data/runs/r10-avail to data/backup/pre-refresh-2026-12-02 (2026-Q4-r4's inputs are also archived in data/ledger-inputs).
+3. Fetch, then rebuild in order: scripts/slow-normalize.py, the fast layer's build (if approved), global-monthly, rer-annual, onset-history, episodes, lattice-data, banking-series. Report which of bnm.ledger/inputs changed by hash, and add releases.tsv rows for any new edition.
+4. Onset rows: bnm.onsets `--to 2027` with no `--rows`, named onsets-4, on the refreshed series.
+5. r10-avail rerun: r7-at-fx's command kind by kind in r7's order with `--rows onsets-4 --threads 3`, into data/runs/r10-avail after the November run moves to data/runs/r10-avail-2026-11. Its README records the command and commit.
+6. Checks: the full suite; one check run (refresh-check), the ledger's command to month 24326 (March 2027) on the refreshed inputs, confirming it completes and that every known-run kind has rows at q 8108. Nothing is scored or adopted; no issue is made before 1 February 2027.
+
+Data fetched on 2 December miss December and January releases (FRED's December months, WDI's December update, the BIS's December release), so steps 2-6 are repeated in late January before the issue.
+
+**Refresh amendment (2 December 2026, before any download).** Edition check: UCDP/PRIO ACD 26.1 (1946-2025, June 2026) is the only newer edition of a pinned source; Cline coups 2.2.2, Chinn-Ito 2023 (AREAER 2024), V-Dem v16, PWT 11.0 and JST R6 are the latest, and GMD's planned 2026_12 is checked again in January. The user adopted 26.1: data/raw/vintages/ucdp-acd/261's zip becomes data/raw/slow/ucdp/acd.zip (no download) and scripts/fetch-slow.sh's UCDP URL moves to 261. The user also approved the fast layer's sources (Pink Sheet monthly, BIS WS_XRU, FRED IRLTLT01 yields, IMF PortWatch; about 13 MB), each fetched into a new dated directory with a SOURCE.txt, checked, then put in place of data/raw/fast-* (the old ones to the backup); data/fast/series.tsv is rebuilt with scripts/fast-data.py build before global-monthly.
+
+**NMC 7.0 result (2 December 2026).** t182-rel's command on 272dcdb (the NMC 7.0 fix and the two year limits) reproduces data/runs/t182-rel byte for byte on all 13 kinds, reading the same 67 inputs with the same SHA-256s as bnm.ledger/base-inputs (data/runs/logs/t182-repro-272dcdb.txt, t182-repro-272dcdb-inputs.edn). **The rule is met;** bnm.ledger/base-code moves from 4e3f0be to 272dcdb. The 2026-Q4-r4 impact check runs next.
+
+**2026-Q4-r4 impact (2 December 2026; data/runs/logs/nmc-impact-forecasts.tsv).** 2026-Q4-r4's rows rebuilt on 272dcdb from r4's own inputs (hashes equal to its manifest): the same 8,330 keys; every quarter-lead, quarter-w2 and half-decade row is unchanged, and 2,202 of the year rows differ (12 kinds; banking none), 209 by more than 0.01. The year row read NMC through 2016 at r4's December origin; with 7.0 it reads through 2022. Largest moves: war onset ETH 0.318 to 0.447, violence surge IRQ 0.460 to 0.335, conflict onset ETH 0.493 to 0.372, fiscal consolidation s/eastern-asia 0.329 to 0.445, food price shock LBN 0.418 to 0.310. r4's issued year rows carry the bug. r4 is not edited; a corrected 2026-Q4 issue is the user's decision, and would have to be made before the refresh changes the inputs.
+
+**2026-Q4-r5 made (2 December 2026; thirty-second note to L1).** The user chose to issue r5. It reran r4 at 5dfb69c byte for byte, read 0 changed inputs, and its 8,330 rows equal the impact rebuild exactly. r5 is primary for 2026-Q4, r4 reported. The data refresh (below) may now proceed.
+
+**Refresh amendment 2 (2 December 2026, after the fetches, before any rebuild or hash report).** The user made continuous feeding a design principle (docs/PRINCIPLES.md 14) and asked for the feeds to be tracked: docs/FEEDS.md lists every source, its cadence and the ledger inputs it reaches, and scripts/check-feeds.py fails when a ledger input or fetch group has no feed. Writing it found that the refresh script (now scripts/refresh-data.sh) left out three rebuilds step 3 registers (episodes, lattice-data, banking-series); they are added. episodes.py writes into resources/bnm/episodes by default, a path bnm.ledger/base-code-check pins, so it writes to data/derived/episodes-refresh-2026-12 instead and resources/ is not touched. Added beyond the registration: scripts/political-long.py, since it reads data/slow/events.tsv, which UCDP 26.1 changes, and its outputs (political-long.csv, political-states.csv) are ledger inputs. The hash report compares against 2026-Q4-r5 (inputs equal to r4's). Not done, listed as gaps in docs/FEEDS.md: GDELT (its six series stop at the 16 October fetch; a download needs the user's yes), the banking-series raw files, WDI first publications, CRU TS past 2022.
+
+**Refresh: fetch and rebuild result (2 December 2026; data/runs/logs/refresh-2026-12-{fetch-slow,normalize,derive,hashes}.txt).** Every fetch succeeded but multpl.com's CAPE page (refused; October copy kept, read by no pipeline script). The fast build needed openpyxl (now run through uv); every fast series ends at 2026-10 (PortWatch's November is short of days, the BIS has no November monthly FX yet). 9 of the 67 ledger inputs changed against 2026-Q4-r5: data/slow/{series,events,coverage,variables}.tsv, data/fast/series.tsv, global-monthly, onset-history, econ-events, econ-coverage. The lattice, political, fiscal, JST, sovereign and vintage inputs are byte-identical. variables.tsv gains finance/dsr_households_fed (FRED TDSP, split out at 7c3d4c1 on 13 November and first written now); no model names it, and USA's finance/dsr_private is unchanged. No new edition of a releases.tsv source, so no row is added. Onset rows (step 4): one bnm.onsets run with `--name onsets-4 --to 2027`, the six known kinds and `--models history` only, since the rows are shared by every kind and model and only rows.tsv is used.
+
+**Refresh amendment 3 (2 December 2026, the user's yes, before the download).** GDELT is added to the refresh (docs/FEEDS.md gap 1): new daily files from data.gdeltproject.org (about 49, 300 MB) into data/raw/gdelt, then bnm.ingest (new files only), bnm.bins (the whole weekly file), scripts/politics-monthly.py, and normalize, derive and the hash report again (scripts/refresh-data.sh gdelt; data/bins/gdelt.tsv is backed up first). onsets-4, started before the yes, was stopped before it wrote rows and is rerun on the new series; nothing from it was read. December's two days enter as a share of the month's total, as October's two weeks did in the October fetch.
+
+**Refresh with GDELT: result (2 December 2026; data/runs/logs/refresh-2026-12-{gdelt,normalize-2,derive-2,hashes-2}.txt).** 48 new GDELT days (15 October to 1 December), all present and valid; the first pass stopped when an index entry failed to download (the fetch now checks for missing days instead), and normalize's first rerun lost derive and hashes because the script was edited while running (derive and hashes then ran from a frozen copy; normalize's output was complete). The politics table now ends at 2026-11 (weekly bins are dated by their midpoint, so no partial December). Same 9 inputs changed as before GDELT. One more event: a mechanical protest surge, France, October 2026 (politics/protest at 1.21 per 1000, over three times its 36-month mean), which October's two weeks in the October fetch did not reach. onsets-4 now runs on these series.
+
+## Three literature trials: L1 volatility paradox, L2 boom zones, L3 near misses (registered 2 December 2026, before any number)
+
+The user asked for all three after the review in docs/LIT-NEXT-STEPS.md ("Review, 2 December 2026"). They are development results (principle 13). No claim is made from them, and adopting any is the user's decision. They run after the refresh's runs, one at a time.
+
+**Shared frame.**
+- Rows: the year-scale country rows of t182-rel, the base of record (data/runs/t182-rel/<kind>/forecasts.tsv), with December origins.
+- Label: the base's year-scale window, as `bnm.ledger score --scale year` scores it.
+- Offset: the base's issued log odds.
+- Model: each candidate is a logit with that offset, plus an intercept, plus its input, against the offset plus an intercept alone. Inputs are standardized on training rows only; a missing input reads 0, with a missing indicator.
+- Scoring: bnm.dev-folds. Rolling origin over test years 1990-2022, a gap of at least the label window, episode-grouped. The gain is the mean log score per row, candidate against intercept, with a 90% interval from a year-block bootstrap (2,000 draws, seed 1).
+- Placebo: the input taken from the next country in ISO order in the same year. A pass needs the gain's lower end above 0, the coefficient in its stated sign, and the placebo's gain below the candidate's.
+- Also reported: the alert table at p ≥ 0.2 (catches, misses and the calm-year false-alarm rate), the naive-fold drop, and the last-20% holdout.
+- Inputs are read as published: monthly series at their slow-table known dates; the catalogues as the base reads them.
+
+**L1. The volatility paradox in equity returns** (Danielsson, Valenzuela & Zer 2018, as built there).
+- σ_y: the standard deviation of monthly real log returns from July y-1 to June y, times √12, with at least 10 months.
+  - Nominal: OECD markets/share_prices (data/slow).
+  - Deflator: monthly CPI, BIS WS_LONG_CPI as in the slow table, with FRED CPIAUCSL for the US.
+  - Returns winsorized at the 0.5% and 99.5% points of each country's returns to date (theirs used the full sample).
+- τ_y: an HP filter (λ 5,000) on σ through year y only, refit at every y, after at least 10 years of σ.
+- Inputs: x_low is the mean of min(σ - τ, 0) over the 5 years to y, the June before the origin. x_high is the mean of max(σ - τ, 0) over the 2 years to y.
+- Primary: banking crises, x_low, sign negative (calmer than trend, more risk).
+- Secondary, each reported:
+  - market crashes, x_low (-) and x_high (+), Holm over the two;
+  - currency crises, x_low, as a negative control (the paper finds nothing; a "pass" there argues for chance);
+  - banking with x_low entered beside the credit gap.
+- Coverage: countries with OECD share prices (47); every other row reads missing.
+
+**L2. Credit-and-price boom zones** (Greenwood, Hanson, Shleifer & Sørensen 2020/2022).
+- Business zone: the 3-year change in finance/corporate_credit_gdp (BIS, points) above the 80th percentile, and the 3-year real log change in share prices above the 66.7th.
+- Household zone: finance/household_credit_gdp and finance/real_house_prices (BIS) at the same cutoffs.
+- Cutoffs: pooled over every country-year known at the origin, from at least 20 years of data. No full-sample quantiles.
+- Inputs:
+  - Z_bus and Z_hh, 0/1;
+  - G, the share of countries with data that are in either zone, known at the origin. It is global and every country reads it.
+- Primary: banking crises, Z_bus, sign +.
+- Secondary, Holm over three: Z_hh (+), G (+), Z_bus × Z_hh (+).
+- G's placebo shifts it 10 years in time instead of across countries.
+- For comparison with the paper: crisis rates within 1, 2 and 3 years in each zone cell. These are descriptive only.
+- T3 (October 2026) tested a continuous credit gap × house-growth product and failed. L2 is a different construction, registered as new, and the overlap is disclosed.
+
+**L3. Near misses as training signal** (Romer & Romer 2017; BPEA 2019).
+- Rows: banking crises, restricted to the 30 countries of the BPEA 2019 measure, with origins whose label window ends by 2017:2.
+- Romer's peak distress inside a row's window:
+  - ≥ 7: crisis;
+  - 4-6: a near miss;
+  - 0-3: calm. 1-3 is the measure's "risk flagged" band, too weak to count; this is fixed now.
+- Inputs: a fixed set, the same for both models: finance/credit_gap, finance/dsr_private, the 3-year real house-price change, and L1's x_low.
+- Model A is the binary logit on the base's banking label with the offset. Model B is the same logit fitted on y* = max(label, 0.5 × near-miss), a fractional-label quasi-likelihood logit with the weight fixed at 0.5. Both are scored on the binary label only.
+- Primary: B against A, gain per row in the shared frame. Holm is not needed (one test).
+- Secondary: the same with the near miss defined live, a 20% real drawdown in share prices inside the window with no banking onset. Unlike Romer, which ends in 2017 with no forward feed, that definition is computable going forward (principle 14). A pass on Romer alone cannot enter production without a live proxy.
+- Disclosed: Romer's series was first public in 2017-10 and 2019. A development result reads it as a backcast, as the base does under `--backcast allow`.
+
+Each trial writes data/runs/lit-<L1|L2|L3>/ with its command, commit and result, and gets a TRIALS.md row. Results are recorded here as they fall, losses included.
+
+**Amendment to L1 (2 December 2026, building the tool, before any number).**
+- Deflator: the slow table holds BIS consumer prices only as year-on-year inflation, not as a monthly index. A month's real return is therefore the change in log share price less log(1 + π_yoy/100)/12. That spreads the year's inflation evenly over its months, so it barely moves a monthly standard deviation. The registration said a monthly CPI.
+- Warm-up: rows at exactly 0.5 are left out as the base's warm-up prior.
+- Missing data: a 5-year mean of the low part needs at least 3 of its 5 years, and the 2-year high part at least 1.
+
+Tool: docs/studies/lit_trials.py, with tests in docs/studies/lit_trials_test.py. It sits under docs/studies so that no code path the ledger pins changes.
+
+**Amendment 2 to L1-L3 (2 December 2026, after a code review, before any run of record).**
+- The logit was unstable: unclipped exp, a 1e-6 ridge and undamped Newton steps.
+- A reviewer ran the drivers on t182-rel. They saw an L2 interaction coefficient of -1.9e7 and an L3 live-drawdown gain of -14.19, both numerical artefacts. Those are the only trial numbers seen, and neither is a result.
+- The fit is now a penalized logit: a N(0, 1) prior on each standardized slope, the intercept free, Newton steps halved until the penalized likelihood rises, and a clipped expit. The same fit serves every arm and its placebo.
+
+**r10-avail rerun result (2 December 2026).**
+- Commit 86f9d01, on onsets-4, kind by kind. preds.tsv has 5,509,571 rows, sha256 30bce8c7…3fd3 (data/runs/r10-avail/README.txt). Every kind has rows to q 8111, so 2027-Q1 (q 8108) is covered.
+- Against the November run (r10-avail-2026-11, commit ff3eaea):
+  - 5,287,439 of its 5,291,711 rows are still there. The other 4,272 are conflict rows: 2025 quarters of 11 countries whose conflicts UCDP 26.1 adds, plus ALA 2000 and YEM 2008-2026 as 26.1 revises them. A country in conflict is not at risk of an onset.
+  - On the shared rows, p differs on most of them, but by little: per model, the median |Δp| is at most 3e-5 and the 99th percentile at most 0.0075. 68,568 outcomes change. The causes are the refreshed data and the code changes since ff3eaea.
+  - The largest change is war_onset w2 for Venezuela, 2019-2020: the `named` model goes from about 1e-32 to 1.0. The named models saturate on about 110 rows in both runs (p below 1e-6 or above 1 - 1e-6). This is noted as a separate issue; it is not new.
+
+## Review fixes: banking onsets as their editions listed them, the exclude masks, and V-Dem before v10 (registered 2 December 2026, before any code or number)
+
+A code review of PR #4 (bead bnm-c8i) found three faults in the base's code paths.
+
+1. **Banking onsets leak past their editions (base).** `known-onsets` reads the onsets the catalogue's editions had listed by the origin (`with-editions`). Four other readers take the final catalogue at a fixed lag instead: the tension resets, the aftermath kernels, the benchmarks' `last-12?` and `ten-years?`, and `long-run-share`. Example: Azerbaijan's 2015 onset is first listed in the 2026 Laeven-Valencia edition, but at a 2017 origin these readers already count it. This applies under the default `--backcast allow`, so t182-rel and every issue made on it read it.
+2. **Half-decade banking skips the exclude mask.** Its JST-derived gauges are read before JST's first public release (October 2016) under `--backcast exclude`. The base, which allows backcasts, is not affected.
+3. **V-Dem before v10 under exclude.** The code reads nothing before v10 (March 2020). docs/AVAILABILITY.md says the current file is read from its first public release (January 2016). The base is not affected: it reads the file throughout.
+
+**Fixes (test-first).**
+- 1: the four readers go through the edition-aware onsets. Tension resets happen when an onset becomes known by its editions. A test with a late-listed onset covers all four.
+- 2: the half-decade vector gets its own names and source map, and is masked like the year vector.
+- 3: a world-run option `--vdem-before-v10 nothing|file`. The default `nothing` keeps the present code. `file` reads the current file from its first public month, as the document says.
+
+**Runs, one at a time, after r10-avail finishes. Every run is on the refreshed inputs to 24311 with the base's flags.**
+- **refresh-check:** already registered above. It runs on the code before these fixes (commit 9471246), from a separate worktree.
+- **t186-leakfix:** the base's command on the fixed code. Scored against refresh-check with bnm.world-score: same inputs, so the difference is fix 1 alone. Reported: pooled and per-kind Brier and log with 90% intervals, and the alert table at p ≥ 0.2. A loss is expected and is no reason to keep the leak. Adoption as base of record is the user's. If it is adopted, base-code moves and the 2027-Q1 issue goes out on t186. r5 stays as issued, with a dated correction note.
+- **t187-x-vnone and t188-x-vfile:** t186-leakfix's command with `--backcast exclude`, and `--vdem-before-v10` set to `nothing` or `file` respectively. Score t188 against t187 with bnm.world-score, origins 2003-2022. Only origins from January 2016 to February 2020 can differ.
+  - **Decision rule (V-Dem):** `file` wins if the pooled log gain's 90% interval is above 0. `nothing` wins if it is below 0. Otherwise neither is shown better. In that case, or if `nothing` wins, the code keeps `nothing` and AVAILABILITY.md is corrected. If `file` wins, the default becomes `file` and the document stands.
+  - Also reported: the five political kinds that read V-Dem (conflict, war, protest, violence, coup), and the 2016-2020 origins on their own.
+  - Caveat, fixed now: under `file`, origins from 2016 read the v16 file's values, which include revisions made after 2016. A gain may partly reflect those revisions rather than the earlier release's information, and the result is read with that in mind.
+
+**Results (2 December 2026).** The four runs finished between 18:15 and 21:19. refresh-check ran on 2d5ea9d, which has the same code paths as 9471246. The other three ran on leak-fixes at 2eca97d. One deviation from the registration: refresh-check ran to month 24326, as its own registration says, not 24311. The scores cover origins 2003-2022, which both end months include.
+
+- **refresh-check.** It completed, and every known-run kind has rows at q 8108 (r10-avail: 8,856 to 8,928 rows per kind).
+- **t186-leakfix against refresh-check (fix 1).** Pooled Brier -0.00000 [-0.00000 +0.00000], log +0.00000 [-0.00000 +0.00000]. Only banking and growth collapse forecasts move. At 2003-2022 origins the largest change is 5.2e-4 at banking's year node (mean 8.8e-6) and 8.7e-3 at its half-decade node. Every kind's score is unchanged to five decimals, except growth collapse: log +0.00001 [-0.00002 +0.00004], alert cost -0.0003 [-0.0015 +0.0000]. The alert table is otherwise identical: 20 episodes, 7 caught, the same 7. The leak was real but did not change the scores. Adopting t186 as base of record is the user's decision.
+- **t188-x-vfile against t187-x-vnone (V-Dem before v10).**
+  - Pooled over 2003-2022: Brier +0.00020 [-0.00013 +0.00063], log +0.00113 [-0.00031 +0.00312]. The interval crosses 0, so neither option is shown better. By the rule, the code keeps `nothing` and docs/AVAILABILITY.md is corrected.
+  - The five political kinds, log: conflict +0.00029 [-0.00314 +0.00375]; war -0.00076 [-0.00465 +0.00270]; protest, violence and coup within ±0.0017, every interval crossing 0. The largest moves are in economic kinds, which read the political gauges: growth collapse log +0.01568 [-0.00139 +0.03806] and food -0.00330 [-0.01312 +0.00524].
+  - Origins 2016-2020 only: pooled Brier +0.00119 [+0.00007 +0.00240] (a gain), log +0.00494 [-0.00011 +0.01050]. Growth collapse log +0.0621 [-0.0070 +0.1297]. This subset is reported only and does not decide.
+  - Second deviation: the registration said only origins from January 2016 to February 2020 could differ. Forecasts in fact differ from 2017 through 2025, in every kind except banking. The likely cause is the online learning carrying the changed reads into later origins (not checked). They also do not differ in 2016.
+  - Caveat, as registered: under `file` the 2016-2019 reads are v16 values, revised after the fact. Any gain is partly those revisions.
+
+**Decision (2 December 2026, the user): adopt t186-leakfix** ("I think we should adopt t186"; thirty-third note to L1, docs/PHASE-CHANGES.md). It becomes the base of record after the watch-list fix merges and t186 reproduces byte for byte on the merged code. The 2027-Q1 issue goes out on it. 2026-Q4-r5 gets a dated correction note.
+
+**Second review (2 December 2026, after the results).** A review of fdee2f6 confirmed the saturation fix, the t186 and V-Dem figures, and both deviations. It found three more faults, each fixed test-first:
+- **The watch list, the ledger's benchmarks and the shock trial still read final banking onsets.** Their persistence, climatology and hard rows took the final catalogue. Example: Azerbaijan at a 2017 origin got persistence -2.0 where the editions give -22.0. t186 fixed the forecast's readers, not these three, so "every reader" was too broad (TRIALS.md corrected). Fix ea89bbd (branch wl-editions, from leak-fixes): one `wl/origin-history` that reads `lb/onsets-at`, used by all three, and the late-listed-onset test extended to them. Forecasts do not change, since none of the three feeds a world run. The ledger's pers/wclim columns and the watch list's rankings and hard rows do. The reviewer's advice is to fix this before adopting t186. The branch merges into leak-fixes once r10-avail-clip, which reads that worktree, finishes.
+- **The slow refresh passed when a fetch group exited non-zero for a reason other than a failed download.** Example: a conversion failure, with every group exiting 1, gave exit 0. The phase now records each group's exit status and fails, naming the group (scripts/refresh-test.sh: 15 checks).
+- **lit_trials' objective clipped the log odds at ±35, but its gradient did not.** `penalized_ll` now uses the unclipped log odds (np.logaddexp is stable), and a test checks the objective against a numerical gradient at extreme offsets. L1-L3 have not been run, so no result changes.
+
+## The named onset models saturate (bnm-uoc; registered 2 December 2026, before diagnosis or code)
+
+The r10-avail rerun shows about 110 rows per `named` model with p below 1e-6 or above 1 - 1e-6, in both the November and December runs. One example is war_onset w2 for Venezuela, 2019-2020: about 1e-32 in November, 1.0 in December, with no onset. bnm.onsets fits on raw inputs and predicts each test row with beta · x on that row's raw inputs, so an input far outside the training rows' range drives the log odds without bound. The user chose to fix this after the four review runs.
+
+1. **Diagnose first (no run).** For the saturated rows, list the inputs that lie outside the fold's training range and how far outside. If the cause is not out-of-range inputs, stop and report before any fix.
+2. **Fix (test-first), if the cause is confirmed.** Each test row's inputs are clipped to the range of that fold's training rows before predicting. Every model that predicts with a fitted logit (named, named+mix, the at- variants and their placebo) uses the same rule. Tests: a training range, then a test row far outside it, gives p within the range the training rows reach, and a test row inside the range is unchanged.
+3. **Rerun r10-avail** on the fix, kind by kind, then the four review runs again on that known run. Results replace those of the runs made on the unclipped known run, which are reported as well.
+4. **Read.** Saturated rows before and after, and each kind's pooled log score of the named models against the unclipped run over the same rows (90% year-block interval). A loss is reported, but it is no reason to keep forecasts of 1e-32. Adoption is the user's.
+
+**Adoption rule for t186-clip (the user, 2 December 2026: "if the result improve let's adopt, if not let's figure out why"; written before any result).** t186-clip is t186-leakfix's command with `--known r10-avail-clip`. It is scored against t186-leakfix with bnm.world-score, origins 2003-2022. "Improves" means both of these:
+1. the pooled log difference is above 0;
+2. no kind's log interval lies wholly below 0.
+
+Then it is adopted: base-code stays, `bnm.ledger/known` becomes r10-avail-clip, and the base becomes t186-clip after a byte-for-byte check. Otherwise it is not adopted, and the cause is diagnosed before anything else changes: which kinds and rows lose, against which known-run model's changed forecasts. Reported either way: the step 4 reading (saturated rows; each kind's named-model log score, clipped against unclipped) and the alert table at p >= 0.2.
+
+**Diagnosis (2 December 2026).** war_onset and conflict_onset were recomputed in the REPL with the named model only (data/runs/uoc-diag, not a registered run), recording every forecast below 1e-6 or above 1 - 1e-6 with its inputs and its fold's training range.
+- All 155 such forecasts have the same cause: war 64, conflict 91, from Venezuela (150) and Zimbabwe (5), 2018-2021. In each one the first named input, food inflation, is outside the training range, by 2 to 606 times the range's width. For example, Venezuela's 2019 value is 144,000 against a training maximum of 551. That input's term is more than half of the log odds in every case. The cause is confirmed.
+
+**Fix and amendment.** The fix is fdee2f6 on leak-fixes. `train-range` and `clip-to` clip each input on its own to the training rows' range, in run-model and run-mt; the prior selection scores those same forecasts. Amendment to step 2's test: with one input, a clipped row's p lies within the training rows' p, and the test checks this. With several inputs, a corner of the box can lie beyond every training row, so the test checks only that each input is clipped on its own.
+
+**Preview, not the registered reading.** war_onset's named model, recomputed with the fix over the same rows, has 0 saturated rows, against 22 among resolved rows unclipped. Mean log: w1 -0.04452 to -0.04448, lead -0.03474 to -0.03453, w2 -0.16228 to -0.03974. Steps 3 and 4 (r10-avail, then the four review runs) are still to run.
+
+**r10-avail-clip made (3 December 2026; data/runs/logs/r10-avail-clip.txt).** r10-avail's command on fdee2f6, kind by kind; 5,509,571 rows, as many as r10-avail; preds.tsv sha256 ccee2d5c...6e28. Forecasts at p >= 0.999, unclipped to clipped: war_onset named 7 to 0, named+mix 7 to 0; violence_surge named 25 to 7, named+mix 21 to 4; coup named 21 to 8, named+mix 18 to 6, mlpool 13 to 6, stack 11 to 5. Every one left is Venezuela in the w1 rows of one year, none an onset: clipping each input to its range bounds no corner of the box, as the amendment above says. Reported, not changed.
+
+**Reproduction check for t186-leakfix (registered 3 December 2026, before running).** leak-fixes now has the watch-list fix merged (fast-forward to ea89bbd). t186-leakfix's command (the base's command, `--known r10-avail`) runs at ea89bbd into data/runs/t186-repro. It passes if every kind's forecasts.tsv equals t186-leakfix's byte for byte. ea89bbd changes only the watch list, ledger benchmarks and shock trial, and fdee2f6 only the known-run builder, so no forecast should move. If it passes, bnm.ledger/base becomes t186-leakfix and base-code ea89bbd. If it fails, nothing moves and the differing kinds and rows are diagnosed. Then the four clip runs (data/runs/review-fixes-clip/run.sh) run, one at a time after it.
+
+**Results (3 December 2026; data/runs/logs/repro-and-clip.txt, clip-scores.txt, clip-step4.txt).**
+- t186-repro, t186-leakfix's command at ea89bbd, equals t186-leakfix byte for byte on all 13 kinds. The check passes.
+- t186-clip against t186-leakfix, origins 2003-2022: pooled log +0.00013 [-0.00008 +0.00049], Brier +0.00004 [-0.00002 +0.00016]. Only the six known-run kinds move. Coup gains: log +0.00028 [+0.00002 +0.00077]. Violence +0.00122 [-0.00062 +0.00522], war +0.00046 [-0.00022 +0.00162], banking +0.00028 [-0.00001 +0.00061]. Conflict onsets lose -0.00050 [-0.00115 +0.00003]: the interval reaches just above 0, so it is not wholly below. Alerts: the same 20 episodes, 7 caught; pooled cost -0.0001 [-0.0011 +0.0007].
+- **The adoption rule for t186-clip is met** (pooled above 0; no kind's interval wholly below 0, conflict's only narrowly so).
+- Step 4, the named model in the known run, clipped minus unclipped log score over all resolved rows (90% year-block interval): banking +0.00004 [-0.00019 +0.00031], conflict +0.00022 [+0.00006 +0.00042], coup +0.00467 [+0.00003 +0.01338], protest +0.00012 [+0.00004 +0.00019], violence +0.00780 [+0.00038 +0.01968], war +0.00295 [+0.00004 +0.00802]. Clipping helps the named model in five kinds, banking neutral; conflict's small loss in the world comes after pooling, not from the named model.
+- t188-clip against t187-clip: pooled log +0.00113 [-0.00032 +0.00314], as on the unclipped run; `nothing` stays.
+- refresh-check-clip completes to month 24326.
+
+**Byte-for-byte check for the new base (registered 3 December 2026, before running).** At ea89bbd, t186-clip's command (bnm.ledger/command with `--known r10-avail-clip`) runs into data/runs/t186-clip-repro through bnm.ledger/recording, with kinds/catalogues, as an issue runs it. It passes if every kind's forecasts.tsv equals t186-clip's byte for byte and every file read is in bnm.ledger/inputs with r10-avail swapped for r10-avail-clip (the files read and their SHA-256s go to data/runs/logs/t186-clip-repro-inputs.edn). If it passes: base t186-clip, known r10-avail-clip, base-files t186-clip's, base-inputs the recorded hashes, base-code ea89bbd. t186-leakfix, which passed its own check, is never the base on its own. If it fails, nothing moves.
+
+**r5 leak impact (registered 3 December 2026, before running; the user: "measure r5").** 2026-Q4-r5's rows are rebuilt on the leak-fixed code (aff4815, model code ea89bbd) from r5's own archive (data/ledger-inputs/2026-Q4-r5, every read served from it as bnm.ledger/reproduce does) with r5's command, `--known r10-avail` as r5 read, `--end 24323`, then bnm.ledger/build-rows at r5's issue month. Compared row by row with registered/ledger/2026-Q4-r5/forecasts.tsv: per kind and scale, the rows whose p differs and the largest |dp|; the same for the benchmark columns (clim, last12, share, pers, wclim, rate, persist). Only the banking-onset leak fixes differ from r5's code, so this measures them alone. It is a reading for the correction note in docs/HANDOVER.md; r5 is not changed, whatever it shows. Output data/runs/logs/r5-leak-impact.{txt,tsv}.
+
+**r5 leak impact: result (3 December 2026; data/runs/logs/r5-leak-impact.{txt,tsv}).** The rebuild read nothing outside r5's archive (r10-avail included; the appended `--known r10-avail` wins over the ledger's r10-avail-clip) and gives the same 8,330 keys and header. 6,922 rows are identical. Only banking crises and growth collapses change, every row of both:
+- banking: half-decade max |dp| 0.011 (s/eastern-africa 0.3255 to 0.3365; 13 of 155 rows above 0.001; 82 up, 73 down); year 1.55e-4; quarter-lead 4.79e-5; quarter-w2 7.76e-5.
+- growth collapses: max |dp| 2.4e-4 half-decade, 1.9e-4 year, 2.8e-4 quarter-lead, 5.0e-4 quarter-w2.
+- benchmarks: only `share` (long-run-share) differs, 125 banking and 160 growth rows per scale.
+
+Deviation: the registered script's per-scale summary failed on rows whose trailing columns are empty (index out of bounds) after the rows were written; the summary was computed from the saved rows in Python with the same definitions. The backtest's year-node bound (5.2e-4) held for r5's year rows; banking's half-decade rows, which the backtest did not score, moved up to 0.011. r5 is unchanged; the correction note in docs/HANDOVER.md gives these figures.
+
+**2027-Q1 readiness check (registered 3 December 2026, before running; refresh step 5).** The issue itself can go out only from 1 February 2027 (bnm.ledger/check-issue-date), after the late-January refresh. Now: the base's command (t186-clip's, `--known r10-avail-clip`) on banking-redesign at its current commit, to month 24326 (March 2027), into data/runs/q1-ready. It passes if the run completes, reads only bnm.ledger/inputs, and every kind has rows at the issue's quarter (q 8108). Not an issue; nothing is registered under registered/.
+
+**2027-Q1 readiness check: result (3 December 2026; data/runs/logs/q1-ready-run.txt).** Passes. The run completes at b763c23 and reads nothing outside bnm.ledger/inputs. Every kind has quarter-lead and quarter-w2 rows at March 2027 (month 24326), 66 (market crashes) to 205 (coups) places each, and r10-avail-clip has rows at q 8108 for all six known kinds. The issue waits for the late-January refresh and 1 February 2027.
+
+## Data refresh of 3 December 2026 (registered before any download)
+
+The user asked for the Q1 refresh now ("refresh for Q1", after being told it would mostly refetch the 2 December files and that late January still needs one) and approved the downloads ("yes, download"): the moving sources in scripts/fetch-slow.sh (fred, worldbank, bis, oecd, imf, owid, jodi, faostat, nyfed, epu, shocks, climate, openalex, market), GDELT's new days, the market layer's 173 daily series, and the fast layer (Pink Sheet, BIS WS_XRU, 36 FRED yield series, IMF PortWatch); about 490 MB. No pinned edition changes; none is newer than on 2 December.
+
+Script changes first, test-first (scripts/refresh-test.sh, 19 checks): the backup keeps r10-avail-clip, the known run the base now reads, beside r10-avail; a `fast` phase fetches the fast layer into data/raw/fetch-<date>/ with a SOURCE.txt and puts it in place only when every file came (on 2 December it was done by hand). The yield ids are in scripts/fast-spreads-series.txt.
+
+Order, REFRESH_ID=2026-12-03, one run at a time:
+1. backup, slow, gdelt, market, fast, normalize, derive, hashes (against 2026-Q4-r5).
+2. Onset rows onsets-5: bnm.onsets `--name onsets-5 --to 2027`, the six known kinds, `--models history`, as onsets-4.
+3. The known run: data/runs/r10-avail-clip moves to data/runs/r10-avail-clip-2026-12-02 (t186-clip's input, kept), and r10-avail-clip/run.sh's command reruns kind by kind on `--rows onsets-5` from bnm-leakfix (model code ea89bbd).
+4. Readiness: the base's command to month 24326 into data/runs/q1-ready-2, recorded; passes if it completes, reads only bnm.ledger/inputs and every kind has rows at 2027-Q1. Nothing is scored, adopted or issued. The issue waits for 1 February 2027; a late-January refresh is still planned.
+
+**Refresh amendment (3 December 2026, after the fast phase failed, before any rebuild).** backup, slow, gdelt and market passed (175 daily series, none missing). The fast phase stopped with nothing replaced: scripts/fast-spreads-series.txt, written from a directory listing, held a `SOURCE.txt` line, which is no FRED id. The line is dropped (35 ids) and refresh-test.sh checks the list holds ids only (20 checks). The partial fetch is kept as data/raw/fetch-2026-12-03/fast-*-failed-1. The refresh resumes at the fast phase; the order is otherwise unchanged.
+
+**Refresh amendment 2 (3 December 2026, after derive's feed check failed).** fast and normalize passed (fast series to 2026-10). derive wrote every table, then scripts/check-feeds.py failed: docs/FEEDS.md listed the known run as r10-avail, and the ledger reads r10-avail-clip since the base moved. FEEDS.md is corrected; derive reruns whole, then hashes and the rest in order.
+
+**Data refresh of 3 December 2026: result (data/runs/logs/refresh-2026-12-03-*.txt, q1-ready-2-run.txt).** Passes. Every phase completed; no download or ingest worker failed after the two amendments above.
+- Hashes against 2026-Q4-r5: 10 of 67 inputs changed: econ-coverage, econ-events, global-monthly, onset-history, data/fast/series.tsv, data/slow/coverage.tsv, events.tsv, series.tsv, variables.tsv, and the known run (r10-avail-clip, which r5's manifest does not hold).
+- onsets-5 built (18:10-18:42). The known run reran kind by kind on it (18:42-21:46): data/runs/r10-avail-clip/preds.tsv sha256 3b235ebc02159322dae1426b1fa00053cfd2fd976292f3a15e3d0d0abc149bd6 (the 2 December copy, ccee2d5c…3e28, is kept as r10-avail-clip-2026-12-02). Same 5,509,571 keys, quarters to 8111, 0 rows at p<1e-10 or >1-1e-10 in either copy. Rows that change: conflict 23,194 (largest change 0.098), protest 23,319 (0.056), violence 21,688 (0.062), war 22,203 (0.023), coup 23,165 (0.011); banking none. Each known kind has rows at q 8108 (8,856 to 8,928).
+- Readiness (q1-ready-2): completes, stray reads none, and every kind has quarter-lead and quarter-w2 rows at month 24326, the same counts as q1-ready (66 market crashes to 205 coups).
+- The ledger's base-inputs still record the 2 December known run and inputs, so an issue now runs "not-checked" against t186-clip, as expected after a refresh. The issue waits for the late-January refresh and 1 February 2027.
+
+## Bug triage (3 December 2026)
+
+Requested by the user ("let's do all the steps in order": triage the open bugs, then banking, then usability). Each open bug in bd was checked against the code at ea89bbd (base t186-clip).
+1. **PIT 1-4 (bnm-7yg.8.3.1-.4): fixed.** Each switch they were built behind (`:real-lags :wdi-editions :pit-sources :pit-calendar :pit-releases :release-calendar`) is in `bnm.world-run/always-on` since 29 November, so the base reads every input and onset as published (docs/AVAILABILITY.md, "Where it is fixed"): banking known at 18 months, UCDP release calendars on every reader, EPWT/IRR/Maddison by releases.tsv, BIS and FAOSTAT ragged by country, WDI editions; the benchmark and label reads were fixed in ea89bbd.
+2. **PIT 5 (bnm-7yg.8.3.5): half fixed.** Releases are nil before the first release (`:pit-releases`, always on). Open: banking's recession flag (`--recession-hold rows`, lattice_banking `:recession-growth`) reads economy/gdp_growth from data/slow/series.tsv, one revised WDI vintage, dated by its lag but with the values of today. Audit 15 left it for want of first prints; they are now on disk (data/raw/vintages/wdi, NY.GDP.PCAP.KD.ZG and SP.POP.GROW, 144 editions, read by `bnm.known/read-edition-table` and `as-of`).
+3. **bnm-0fe (frailty half variance in odds): no bug in the base.** The probability-mean option (`:frailty {:centre :rate}`) was built and scored (t77-pmean, t78-pmean-wide) and lost; the odds rule is a design choice that stays. The regional states path it also names is not in the base.
+4. **bnm-1dw (outcome-learned level runs against the rate): a modelling limit, not a code bug.** Theory offsets fixed it at sovereign defaults, inflation crises, coups and fiscal consolidations; war onsets and banking remain. It goes with banking (step 2) and the structure epic bnm-7yg.
+5. **bnm-ris (banking loses its credit signal): open, step 2.**
+
+**Check: how often the recession flag differs on first prints (registered before computing).** For every unit and row year 1979-2022 that banking's year rows read, and each December origin 1980-2022: the flag as now (revised growth below 0) against the flag on the first print out at that origin, total growth = (1 + GDP per head growth)(1 + population growth) - 1, each from the newest WDI archive edition out by the origin that holds the year. Reported: rows where both exist, disagreements by decade, and the share of banking's year rows whose held origin would change. Nothing changes in the model. If they differ on more than 1% of rows, the fix goes to a registered run (below, registered separately before it starts); otherwise the item is closed as measured and negligible.
+
+**Check result (3 December 2026; script in the session scratchpad, numbers here).** The flags differ on 356 of 7,139 unit-origin rows where both are held (4.99%): 2000s 5.28%, 2010s 5.16%, 2020s 3.89%. Examples: Sierra Leone 2001, revised -6.35%, first print +5.33%; Japan 2001, revised +0.28%, first print -0.62%. Over 2003-2022 origins 1,311 of 8,279 rows with revised growth have no first print out at the origin (311 of them revised negative); under the rule "unknown is not a recession" those lose their flag. Above 1%, so the fix goes to a run.
+
+**Runs t189-base and t189-fp (registered 3 December 2026, before any code change).**
+- Fix, test-first on leak-fixes: `--recession-hold` reads, at each origin, real GDP growth from the newest WDI archive edition out by then that holds the year, total growth = (1 + GDP per head growth)(1 + population growth) - 1 (`bnm.known/read-edition-table`, `as-of`); unknown is not a recession, as now. Nothing else changes; only banking reads the flag.
+- The refresh of 3 December changed the inputs and the known run since t186-clip, so the comparison is a pair on today's data: t189-base, the base's command (bnm.ledger/command, end 24311) at ea89bbd's code (aff4815, the ledger move only); then t189-fp, the same command at the fix's commit. One at a time.
+- Read: t189-fp against t189-base with bnm.world-score and bnm.alerts. Expected: the 12 other kinds identical byte for byte, else stop and report. The fix is a point-in-time correction, so it is kept on the branch whatever banking's score does; moving the base onto it is the user's decision, with the banking scores (pooled and by fold, log and Brier, alert table) shown.
+
+## Banking, step 2: where bnm-ris stands (registered 3 December 2026, before computing)
+
+bnm-ris says banking's lattice loses the credit signal its inputs carry. Its notes end at t156 (26 November), where the JST countries' AUC reached 0.697 against the reference logit's 0.699 (credit stretch and three-year credit growth, refit each year) and outside JST nothing ranked, the reference included (log skill -0.0150 against the lattice's +0.0057). Check, no run: from t186-clip's banking year forecasts at December origins 2003-2022 with a resolved outcome, AUC and log skill per row against the climatology of the same rows (the rate over all of them), at the 18 JST countries and outside them, each with a 90% interval over origin years (resampled by origin). Then the same on t189-base and t189-fp once they are run.
+- If the JST AUC is within 0.02 of the reference's 0.699, the bug as written (the lattice losing what its inputs carry) is closed as fixed by t156, and the rest is filed as what it is: outside JST no input known in time ranks banking crises (t126, t128 failed on bank-health series, which lag).
+- Otherwise bnm-ris stays open with the measured gap, and the next candidate is registered before anything is built.
+
+**Step 2 check: result (3 December 2026; script bankjst.py in the session scratchpad, country rows only as bnm.paired/read-lattice reads them).** A first pass counted regional rows as countries (3,058 rows, 163 onsets); it is discarded, and the numbers here are the 2,558 rows and 82 onsets bnm.world-score scores.
+- t186-clip, 2003-2022: JST AUC 0.677 [0.600, 0.778], log skill +0.0331 [-0.0149, +0.0897], mean p/rate 0.77; outside JST AUC 0.540 [0.438, 0.665], log skill -0.0034 [-0.0088, +0.0010], mean p/rate 1.63; all 0.630, +0.0015.
+- Over 2003-2020, t156's years: JST AUC 0.666 against 0.697 at t156 and the reference's 0.699. The gap is more than 0.02, so bnm-ris stays open.
+- Before any candidate: the reference's 0.699 was computed on t150-base's rows, and it reads JST's single revised file, so it may not be a point-in-time bar. docs/studies/banking_credit_check.clj is rerun unchanged on t186-clip's rows (registered here, before running) to put the reference and the base on the same rows. The candidate is named after that.
+
+**Reference rerun: result (3 December 2026; banking_credit_check.clj on t186-clip, unchanged).** JST countries 2003-2020, 308 rows, 28 onsets: logit AUC 0.699, log against clim +0.0227; lattice 0.664, +0.0024. On JST's own flags 0.701 against 0.662.
+
+**Reading.** The gap is real on these rows, but it is not the lattice losing what its inputs carry:
+1. The reference reads the credit stretch and three-year growth from JST's one revised file, first public October 2016 (resources/bnm/releases.tsv). From 2003 the base reads credit from the BIS, dated by its releases (`--dated-credit`), and on those rows the BIS-spliced stretch ranks 0.49 against JST's 0.70 (t95 trace, CALIBRATION "Where the banking signal is lost"; not recomputed here).
+2. A logit on the lattice's own inputs ties the lattice at JST (log skill -0.0011 against -0.0013; "reference models on t150-base", 26 November).
+So bnm-ris as written (the lattice loses the signal its inputs carry) is closed: the lattice keeps what its point-in-time inputs carry, and the reference's lead comes from revised credit a forecaster did not have before October 2016. What is left is a limit of the data, and one level error:
+- At JST countries, point-in-time credit ranks worse than revised credit; a better point-in-time credit series is a data task.
+- Outside JST no input known in time ranks banking crises (AUC 0.540), and the forecasts run at 1.63 times the rate (log skill -0.0034 [-0.0088, +0.0010]). An intercept fix for banking alone lost in t157-recal-all (-0.00075), because the error follows the waves; an outside-JST level fix is a tuning candidate for the user to decide, not a bug fix.
+No code change follows from step 2.
+
+**t189-base: result (4 December 2026, 23:48-01:05; data/runs/logs/t189-base-run.txt).** Completes at aff4815. Its 13 forecasts.tsv equal t186-clip's byte for byte: the 3 December refresh and the rebuilt known run change nothing through month 24311, so whatever the refresh changed does not reach those rows (not traced value by value). So t189-fp is in effect read against t186-clip itself.
+
+**t189-fp: result (4 December 2026, 01:05-02:11; data/runs/logs/t189-fp-run.txt, t189-scores.txt).** Completes at 2a95be9 (branch recession-fp). Only banking crises differ; the other 12 kinds equal t189-base byte for byte, as expected.
+- Banking against t189-base, 2003-2022: Brier +0.00008 [-0.00009, +0.00022], log +0.00012 [-0.00139, +0.00143]; pooled over kinds +0.00001. Alerts unchanged (none at p >= 0.2; 2006 and 2007 missed, mean p 0.043 and 0.033 against rates 0.169 and 0.146).
+- By place (bankjst.py): JST AUC 0.677 to 0.653, log skill +0.0331 either way; outside JST AUC 0.540 to 0.527, log skill -0.0034 to -0.0033, mean p/rate 1.63 to 1.60.
+- Reading: neutral. Reading the flag as first printed costs nothing in score. As registered, the fix stays on the branch as a point-in-time correction. Moving the base onto it (t189-fp as base, base-code 2a95be9, the two WDI edition tables added to bnm.ledger/inputs, a byte-for-byte check) is the user's decision.
+
+**Base move to t189-fp (registered 4 December 2026, before the check).** The user: "move the base". Steps:
+1. Byte-for-byte check, recorded as an issue runs it: the base's command (bnm.ledger/command, end 24311, `--known r10-avail-clip`) at 2a95be9 (worktree bnm-recfix) into data/runs/t189-fp-repro, under `bnm.ledger/recording`; its 13 forecasts.tsv must equal t189-fp's. The files it opens are written to data/runs/logs/t189-fp-repro-inputs.edn.
+2. If they are equal, on branch recession-fp: `bnm.ledger/base` "t189-fp", `base-code` "2a95be9", `base-files` t189-fp's 13 sha256s, `base-inputs` the recorded map, and `inputs` the recorded list (expected: the 67 now, plus data/raw/vintages/wdi/NY.GDP.PCAP.KD.ZG/editions.tsv and SP.POP.GROW/editions.tsv). Any other difference stops the move and is reported. Ledger tests first; docs/FEEDS.md lists the two tables; check-feeds passes; full suite; recession-fp is merged into banking-redesign.
+3. If any kind differs, the base stays t186-clip and the difference is diagnosed.
+
+**Base move to t189-fp: result (4 December 2026).** t189-fp-repro (05:03-05:52 at 2a95be9, recorded) equals t189-fp byte for byte on all 13 kinds, and the files it opened are t186-clip's 67 plus exactly the two WDI edition tables. The ledger moved as registered (aa3098f on recession-fp): `base` t189-fp, `base-code` 2a95be9, 69 inputs, `base-inputs` as recorded. recession-fp is merged into banking-redesign (198d001); check-feeds passes; full suite 1,626 tests, 0 failures.
+- Disclosed: the first full suite after the ledger commit had one failure, and recession-fp was pushed before it was read. The failure was bnm.stat-test/pearson-test: the installed jolt became v0.8.33 at 05:04 on 4 December, outside this session, and it divides 0 by 0.0 to NaN, as Clojure does, where v0.8.32 threw. The test now expects NaN (084c104); bnm.stat is unchanged. Four study tools (control_run, food_run, credit_run, technology_run) call the unguarded pearson; a flat series there now gives NaN instead of stopping. None of them is on the base's path.
+- t189-base and t189-fp ran on v0.8.32, the ledger's base-jolt. The repro started 39 seconds before the binary changed, and it matched. Before the 2027-Q1 issue the thirtieth note's ports (`port --base true`, `port --issue 2026-Q4-r5`) run on whatever jolt is installed then (bnm-ewf).
+
+## Usability review of t189-fp (step 3; registered 4 December 2026, before any number)
+
+The user asked where the model stands for use. No run; data/runs/t189-fp as it is. Two checks, reported as computed:
+1. **Skill per kind** (script usability.py in the session scratchpad, `python3 -I`). Rows as bnm.paired/read-lattice reads them: the year node, 3-letter units, December origins 2003-2022, resolved outcomes. Per kind: rows, onsets, rate; AUC pooled and within origin (Mann-Whitney per origin, pooled by onset pairs); log skill against an expanding climatology (the kind's onset rate over year rows from 1960 to origin year minus 2, so only resolved outcomes); mean p over rate; the onset rate in the top tenth of rows by p over the overall rate (lift). 90% intervals over origin years, 2000 draws, seed 1.
+2. **Alerts per kind** at p >= 0.2 (miss cost 4): `bnm.alerts --run t189-fp`, no bench.
+Grading, fixed now: a kind is **usable as a ranking** if its within-origin AUC's lower bound is above 0.5 and lift is at least 2; **usable as probabilities** if also its log skill's lower bound is above 0 and mean p/rate is within 0.67-1.5; otherwise **not usable**. Nothing in the model changes from this review.
+
+**Addendum (registered 4 December 2026, after check 1's table and before computing this).** Check 1 shows within-origin AUCs near 0.9 at conflict onsets, war onsets and coups, which own history alone may give. So, on the same rows: a persistence ranking, each country's count of onset rows of the kind at origin years y-11 to y-2 (outcomes resolved by the origin, from the same forecasts.tsv), scored by within-origin AUC; and the model's AUC less persistence's, with a 90% interval from the same origin-year draws. A kind graded above whose difference has its lower bound at or below 0 is reported as **"history does as well"**: usable, but the model adds nothing a country's own record does not give. The grades are not otherwise changed.
+
+**Usability review: result (4 December 2026; data/runs/logs/usability-t189-fp.txt, -pers.txt, -alerts.txt).** Year node, countries, December origins 2003-2022. AUC is within origin; "history" is the persistence ranking of the addendum; alerts at p >= 0.2 against the better constant rule.
+
+| kind | AUC [90%] | over history [90%] | log skill [90%] | p/rate | alert cost / constant | grade |
+|---|---|---|---|---|---|---|
+| conflict onset | 0.919 [0.899, 0.935] | +0.134 [+0.114, +0.152] | +0.100 [+0.083, +0.117] | 0.97 | 0.186 / 0.324 | probabilities |
+| war onset | 0.918 [0.892, 0.940] | +0.178 [+0.151, +0.205] | +0.034 [+0.024, +0.044] | 1.45 | 0.083 / 0.101 | probabilities |
+| coup | 0.875 [0.858, 0.892] | +0.244 [+0.213, +0.276] | +0.062 [+0.056, +0.067] | 0.91 | 0.138 / 0.180 | probabilities |
+| violence surge | 0.828 [0.801, 0.855] | +0.161 [+0.137, +0.189] | +0.074 [+0.067, +0.082] | 1.18 | 0.251 / 0.320 | probabilities |
+| protest surge | 0.828 [0.783, 0.873] | +0.105 [+0.077, +0.130] | +0.025 [+0.018, +0.032] | 1.30 | 0.097 / 0.122 | probabilities |
+| currency crisis | 0.742 [0.697, 0.784] | +0.081 [+0.036, +0.120] | +0.020 [+0.011, +0.029] | 1.32 | 0.139 / 0.149 | probabilities |
+| banking crisis | 0.743 [0.637, 0.806] | +0.264 [+0.148, +0.339] | +0.008 [+0.005, +0.011] | 1.32 | no alerts / 0.128 | probabilities |
+| sovereign default | 0.655 [0.613, 0.705] | +0.029 [-0.039, +0.108] | +0.005 [+0.003, +0.007] | 1.02 | 0.138 / 0.137 | probabilities; history does as well |
+| food price shock | 0.589 [0.555, 0.633] | -0.003 [-0.032, +0.033] | +0.022 [-0.011, +0.055] | 1.50 | 0.605 / 0.617 | ranking; history does as well |
+| fiscal consolidation | 0.627 [0.599, 0.655] | +0.084 [+0.057, +0.113] | +0.025 [+0.019, +0.032] | 0.98 | 0.681 / 0.728 | not usable (lift 1.7) |
+| inflation crisis | 0.751 [0.669, 0.821] | +0.180 [+0.108, +0.245] | -0.048 [-0.081, -0.021] | 2.44 | 0.087 / 0.049 | not usable |
+| market crash | 0.543 [0.480, 0.630] | -0.041 [-0.123, +0.073] | +0.060 [-0.047, +0.184] | 1.38 | 0.774 / 0.712 | not usable |
+| growth collapse | 0.459 [0.379, 0.516] | -0.020 [-0.097, +0.044] | +0.024 [-0.031, +0.093] | 0.82 | 0.386 / 0.473 | not usable |
+
+Reading:
+1. Seven kinds rank countries well and carry calibrated-enough probabilities, each beyond the country's own record: the four political-violence kinds, protest, coups, and (weaker) currency and banking crises.
+2. Banking ranks within a year (0.743) but not across years (pooled 0.621): it does not see the waves; 2006 and 2007 were missed and nothing reaches p 0.2. Step 2 found its ranking is at the JST countries.
+3. Inflation crises rank within a year (0.751, beyond history) but run at 2.44 times the rate, so the probabilities lose to climatology and the alerts cost more than never alerting. This is a level error.
+4. Growth collapses do not rank countries (0.459). Their alerts beat the constant rule (0.386 against 0.473) because they catch world waves (2008 caught, 2019 missed), not which countries.
+5. Market crashes do no better than never alerting; sovereign defaults and food price shocks add nothing to the country's own record.
+Nothing in the model changes from this review.
+
+**Correction (bnm-15w; registered 4 December 2026, before any code or number).** A review of the usability result found two evaluation defects and one misreading. All three are confirmed:
+1. *Climatology read unresolved rows.* The year node's window is 24 months (bnm.lattice-banking/scales), and economic catalogues publish 18 months later. A December y-2 row resolves around June y+2, so it was not known at origin y.
+2. *History counted forecast rows, not onsets.* An annual onset is the outcome of two overlapping 24-month rows, so it was counted twice, and outcomes were read before they were published.
+3. *Growth did not catch 2008.* Origins 2007 (p 0.177 against a rate of 0.235) and 2008 (0.095 against 0.202) were missed. The caught growth episode is origin 2018 (0.276 against 0.589, the 2019-20 window): one wave call, made before COVID-19 was known.
+
+The result above and its table are withdrawn. They are recomputed by a versioned tool, tools/bnm/usability.clj (tests in test/bnm/usability_test.clj), on the catalogues the base is scored on (bnm.world-run/run-catalogues of bnm.ledger/command):
+- *Climatology:* bnm.benchmarks' `:rate`, the kind's past rate over rows whose outcome is known by the origin (window end plus the catalogue's known-lag).
+- *History:* the number of distinct onsets in the country's catalogue in the ten years to the origin that are published at it: `lb/onsets-at`, cut at `lb/published-through`.
+
+Rows, AUC (within origin, pooled by onset pairs), lift, p/rate, the 90% intervals (2000 origin-year draws, seed 1) and the grading rule are unchanged. The alert table (bnm.alerts) is not affected.
+
+**Correction: result (4 December 2026; bnm.usability at this commit, data/runs/logs/usability-t189-fp-v2.txt).** Same rows as before except where climatology is not yet known: food price shocks start at 2007 (2,300 rows, against 2,912).
+
+| kind | AUC [90%] | history | over history [90%] | log skill [90%] | p/rate | lift | grade |
+|---|---|---|---|---|---|---|---|
+| conflict onset | 0.919 [0.901, 0.935] | 0.782 | +0.137 [+0.117, +0.155] | +0.101 [+0.084, +0.119] | 0.97 | 5.9 | probabilities |
+| war onset | 0.918 [0.894, 0.941] | 0.727 | +0.192 [+0.160, +0.222] | +0.035 [+0.025, +0.045] | 1.45 | 6.5 | probabilities |
+| coup | 0.875 [0.859, 0.891] | 0.627 | +0.248 [+0.220, +0.277] | +0.053 [+0.048, +0.059] | 0.91 | 5.6 | probabilities |
+| violence surge | 0.828 [0.802, 0.855] | 0.664 | +0.164 [+0.139, +0.192] | +0.076 [+0.068, +0.083] | 1.18 | 4.0 | probabilities |
+| protest surge | 0.828 [0.785, 0.872] | 0.718 | +0.111 [+0.081, +0.139] | +0.025 [+0.018, +0.032] | 1.30 | 5.0 | probabilities |
+| currency crisis | 0.742 [0.697, 0.783] | 0.650 | +0.092 [+0.052, +0.127] | +0.021 [+0.012, +0.030] | 1.32 | 3.6 | probabilities |
+| banking crisis | 0.743 [0.644, 0.805] | 0.465 | +0.278 [+0.155, +0.354] | +0.006 [+0.003, +0.009] | 1.32 | 2.3 | probabilities |
+| sovereign default | 0.655 [0.613, 0.703] | 0.623 | +0.032 [-0.031, +0.109] | +0.005 [+0.003, +0.007] | 1.02 | 2.4 | probabilities; history does as well |
+| food price shock | 0.626 [0.589, 0.679] | 0.614 | +0.012 [-0.017, +0.050] | +0.019 [-0.003, +0.040] | 1.16 | 1.99 | not usable |
+| fiscal consolidation | 0.627 [0.599, 0.656] | 0.539 | +0.088 [+0.060, +0.118] | +0.035 [+0.020, +0.050] | 0.98 | 1.7 | not usable |
+| inflation crisis | 0.751 [0.669, 0.821] | 0.574 | +0.177 [+0.103, +0.242] | -0.047 [-0.080, -0.020] | 2.44 | 0.8 | not usable |
+| market crash | 0.543 [0.480, 0.627] | 0.612 | -0.069 [-0.171, +0.067] | +0.059 [-0.050, +0.177] | 1.38 | 3.5 | not usable |
+| growth collapse | 0.459 [0.381, 0.517] | 0.470 | -0.010 [-0.100, +0.068] | +0.034 [-0.024, +0.116] | 0.82 | 2.9 | not usable |
+
+Reading, replacing the withdrawn one:
+1. Seven kinds are usable as probabilities and rank beyond the country's own record: conflict, war, coups, violence, protest, currency and banking crises. The grades are unchanged.
+2. Food price shocks move from "ranking; history does as well" to "not usable": on the rows with climatology known, lift is 1.99, against a bar of 2.
+3. Banking ranks within a year (0.743) but not across years (pooled 0.621). 2006 and 2007 were missed, and nothing reaches p 0.2.
+4. Inflation ranks within a year but runs at 2.44 times the rate.
+5. Growth collapses do not rank countries (0.459). Their one caught episode is origin 2018 (the 2019-20 window); 2007 and 2008 were missed (bnm.alerts).
+6. Market crashes rank below history and cost more than never alerting.
+Nothing in the model changes from this review.
+
+## Audit: at-risk rows read from data published after the origin (bnm-09t; registered 4 December 2026, before any number)
+
+From the review of t189-fp. A year row is scored only if an onset was possible in its window (bnm.lattice-banking/onset-in?). That rule reads three things from the final data:
+- the busy months in the year to the origin;
+- under `--at-risk catalogue`, the refractory gap since the last onset;
+- inflation's barred months, from final inflation.
+Some of these come after what was published at the origin.
+
+Code reading first: does any of it reach the forecasts themselves? A training row at origin t is read only once its outcome is known (window end plus lag, at or before t), and by then its at-risk inputs are published. If that holds, the issue is only which rows are scored. That applies equally to the backtest and the forward ledger (bnm.ledger/score-rows).
+
+Counted on t189-fp, December origins 2003-2022, country year rows, every kind with a rule or busy months:
+1. Rows not scored as at risk, and of those, how many would be scored if each input were cut at `lb/published-through` at the origin. These are the rows a forecaster could not have known to drop.
+2. For those rows: the onsets (expected 0, since the final rule makes an onset impossible) and the model's mean p.
+3. Each affected kind rescored with those rows added as non-onsets, through bnm.usability's figures: AUC, log skill, p/rate, grade.
+
+Decision rule:
+- If no kind's grade changes and every AUC and log skill moves by less than 0.01, bnm-09t closes as a scoring convention, noted in docs/AVAILABILITY.md.
+- Otherwise the fix (at-risk read as published at the origin, in onset-in? and bnm.ledger/score-rows) is registered as a target change, for the user to decide.
+
+**Audit: result (4 December 2026; docs/studies/at_risk_audit.clj, data/runs/logs/at-risk-audit-t189-fp.txt).**
+
+*Code reading.* No leak into the forecasts. A training row's label is read at bnm.lattice-banking/label-known-at: the window's end plus its lag, or its release. Everything the row's at-risk test reads (busy months and onsets up to the origin, barred months inside the window) is published by then. So the at-risk test decides only which rows are scored. The forward ledger scores at resolution, when the same inputs are published, so the backtest matches what the ledger will do.
+
+*Counts*, December origins 2003-2022. Affected rows are those the final test drops and the published reading keeps:
+
+| kind | affected rows | onsets among them | mean p | AUC / log skill as scored now | with them as non-onsets (registered) | labelled with their onsets (amendment) |
+|---|---|---|---|---|---|---|
+| fiscal consolidation | 424 | 0 | 0.420 | 0.627 / +0.0345 | 0.586 / -0.0190 | same |
+| food price shock | 307 | 104 | 0.225 | 0.626 / +0.0190 | 0.589 / +0.0018 | 0.650 / +0.0281 |
+| conflict onset | 180 | 62 | 0.268 | 0.919 / +0.1011 | 0.900 / +0.0815 | 0.912 / +0.1111 |
+| growth collapse | 174 | 0 | 0.105 | 0.459 / +0.0344 | 0.460 / +0.0294 | same |
+| currency crisis | 66 | 0 | 0.137 | 0.742 / +0.0207 | 0.736 / +0.0184 | same |
+| sovereign default | 58 | 2 | 0.043 | 0.655 / +0.0049 | 0.652 / +0.0047 | 0.649 / +0.0046 |
+| war onset | 48 | 6 | 0.127 | 0.918 / +0.0346 | 0.914 / +0.0327, p/rate 1.53: ranking | 0.914 / +0.0345, p/rate 1.43 |
+| banking, violence, inflation, market, coup, protest | 42, 42, 34, 33, 19, 8 | 0, 8, 0, 12, 5, 0 | | | every move under 0.01 but market's log skill (-0.015) | |
+
+*Disclosed amendment.* The registration expected no onsets among the affected rows. There are 199. These are rows dropped by the busy-month test where a new onset came while another crisis was under way. Labelling them as non-onsets, as registered, counts those onsets against the model. So a second rescore was added after the counts, labelling each row with the onsets in its window. Both are reported.
+
+*Reading.*
+1. Fiscal consolidations are the real case. Their 36-month refractory gap reads onsets published 18 months later, so 424 rows a forecaster would have been issued (mean p 0.42) are never scored. On them the model's log skill against climatology turns from +0.035 to -0.019. Its grade does not change, since it was already not usable on lift.
+2. Under the registered labelling, war onsets fall from probabilities to ranking (p/rate 1.53). Under the amendment's labelling no grade changes. Food prices rise to AUC 0.650 but still fail on lift.
+3. The rule's second branch applies either way, because fiscal's log skill moves by 0.054. So a fix is not adopted here. It is a target change for the user: score every row issued as at risk on what was published at the origin, labelled with the onsets in its window, in onset-in? and bnm.ledger/score-rows. That changes training rows too (the target), so it would be a registered run against the base.
+
+## t190-pub: at risk as published at the origin (bnm-09t, option A; registered 4 December 2026, before any code or run)
+
+The user chose option A. The target changes. A row is at risk when the data published at its origin leave an onset possible in the window, and its label is whether the catalogue has an onset in the window.
+
+**The change.** In bnm.lattice-banking/onset-in?, behind `--at-risk-published true` (a catalogue key set by bnm.world-run/run-catalogues), the at-risk test reads:
+- busy months up to `lb/published-through` at the origin (the year to the origin, and for the quarter nodes no months after it);
+- the refractory gap from `lb/known-onsets` at the origin;
+- inflation's barred months only for years ending by `published-through`.
+Coverage and the label are unchanged.
+
+bnm.ledger/score-rows gets it through run-catalogues, so issues on such a command are scored the same way. The named models' known run (r10-avail-clip, bnm.onsets' own rows) is out of scope and unchanged. Test-first; with the flag off, every path stays byte for byte the same (the full suite, and a base-code diff limited to the flag).
+
+**The run.** t190-pub: the base's command (bnm.ledger/command, end 24311) plus `--at-risk-published true`, at the commit that adds it.
+
+**Scoring** on t190-pub's rows: country year rows, December origins 2003-2022, its own labels. t189-fp's forecasts are rescored on the same rows, since its p is issued for every row, scored or not:
+1. Paired log and Brier per kind and pooled with the kinds equally weighted: t190-pub against t189-fp rescored (90% intervals, origin years with countries, as bnm.paired).
+2. bnm.usability's table and grades for t190-pub on its own rows, beside t189-fp's on the same rows.
+3. bnm.alerts on t190-pub.
+
+**Decision.** A target change has no automatic adoption; it is the user's call, as with the sovereign target (28 November). Reported against the guide used for t186-clip: pooled log above 0, and no kind's interval wholly below 0.
+
+**Usability correction: independent check (4 December 2026).** A second review rebuilt 4bb49c6 in an isolated copy. Its results:
+- The corrected table reproduces byte for byte, and the suite passes (1,632 tests).
+- Food's lift is 1.99377, below the bar.
+- bnm-15w is closed correctly.
+
+It found two things the correction did not say:
+1. *The climatology changed form as well as cutoff.* bnm.benchmarks' `:rate` is the past rate with no smoothing, where the withdrawn scratchpad used (c + 0.5) / (n + 1). It is the project's existing benchmark, and no grade depends on it.
+2. *Conflict and war climatology is slightly conservative.* `:rate` waits the window plus the 24-month known-lag (48 months), while their release-calendar labels resolve at about 34 months (lb/label-known-at). Recomputed with each row's exact label-known-at, the rows are identical and log skill moves by 0.000018 (conflict) and 0.000066 (war). There is no look-ahead, and no grade changes.
+
+**t190-pub: result (4 December 2026, 11:16-12:01 at 5d4d140; data/runs/logs/t190-pub-run.txt, t190-scores.txt, t190-alerts.txt).**
+
+*Disclosed implementation error.* Banking's forecasts are byte for byte t189-fp's, so the flag did not reach banking. Banking builds its own catalogue in bnm.lattice-banking/build, outside run-catalogues. The registration covers every catalogue. The fix passes the flag through bnm.world-run/spec-opts to the build, with a test. The run is repeated at the fix as t190-pub2. Its 12 other kinds must equal t190-pub's byte for byte, and only banking is new. The figures below are for the 12 kinds the flag did reach.
+
+*Against t189-fp rescored on t190-pub's rows* (log; positive means t190-pub is better):
+- **Pooled:** +0.0041 [+0.0015, +0.0073]. Brier +0.0011 [+0.0001, +0.0023].
+- **Gains:** inflation crises +0.0586 [+0.0267, +0.0990] and fiscal consolidations +0.0192 [+0.0036, +0.0404].
+- **Losses:** conflict onsets -0.0115 [-0.0176, -0.0060], food price shocks -0.0078 [-0.0173, -0.0000] and war onsets -0.0017 [-0.0032, -0.0003].
+- The rest are within noise.
+
+*Grades on t190-pub's rows.* Inflation crises move from not usable to probabilities: AUC 0.816, log skill +0.0112, p/rate 0.74, lift 4.9 (t189-fp on the same rows: 0.744, -0.0474, 2.47, 0.8). Every other grade is unchanged.
+
+*Guide.* Pooled log is above 0, but three kinds' intervals are wholly below 0, so the guide is not met.
+
+*Reading.* At-risk-as-published changes two things at once:
+1. **Scoring.** Every issued row is scored.
+2. **Training.** Rows in a crisis not yet published enter training as at risk.
+On the scored rows t189-fp's forecasts, trained on the final at-risk set, do better at conflict, war and food. For those kinds the training change costs skill.
+
+The inflation gain is in the training. Rows during runs not yet published now teach the exposure model that high inflation is not always a new onset. This bears on bnm-3qh, whose false 2006-08 wave came from the exposure residual.
+
+Training on the final at-risk set is not a leak: a training row is read only once its outcome and its at-risk inputs are published. So the two choices can be made separately. Every kind can be scored on rows at risk as published, and each kind can be trained on whichever set it does better on. That is the user's decision, after t190-pub2.
+
+**t190-pub2: result (4 December 2026, 12:23-13:12 at 984d447; data/runs/logs/t190-pub2-scores.txt, t190-pub2-alerts.txt).** As required, 12 kinds are byte for byte t190-pub's, and only banking differs.
+- **Banking against t189-fp rescored on its rows** (2,600 rows, 42 more than before, no new onsets): log -0.0001 [-0.0011, +0.0010], Brier -0.00003, within noise.
+- **Banking's grade:** AUC 0.707 against the base's 0.736 on the same rows, log skill +0.0055, p/rate 1.35, lift 2.6. Still probabilities.
+- **Alerts:** still none at p 0.2; 2006 and 2007 missed.
+- **Pooled over all kinds:** log +0.0041 [+0.0015, +0.0074], as for t190-pub. The guide is still not met (conflict, food and war lose).
+The decision on training and scoring is the user's (see the t190-pub reading).
+
+## t191-split: score at risk as published, train each kind on its own set (bnm-09t; registered 4 December 2026, before any code or run)
+
+The user chose the split after t190-pub2. Scoring and training become separate choices:
+- **Scoring:** every kind is scored on rows at risk as published at the origin, labelled as in t190-pub.
+- **Training:** inflation crises and fiscal consolidations train on that same set (as in t190-pub2). Every other kind trains on the final at-risk set, as the base does.
+
+**The change.** Add `--at-risk-train-published <kinds>`, a comma list used with `--at-risk-published true`. A kind not on the list gets the catalogue key :at-risk-train-final, and its lattice target reads the final at-risk test for learning: the pending rows, the frailty gauges' mean, and theory offsets. Its forecasts row still carries the label as published. A row at risk only as published is issued and scored but not learned. The lattice takes two new optional target keys: `:learn false` and `:score <label>`. Without them every path is byte for byte as now. Banking gets the key through spec-opts and lb/build, as with --at-risk-published. Test-first. Without the new flag, t190-pub2's command must behave as before, and the full suite must pass.
+
+**The run.** t191-split: the base's command (bnm.ledger/command, end 24311) plus `--at-risk-published true --at-risk-train-published inflation_crisis,fiscal_consolidation`, run from the worktree at the commit that adds it.
+
+**Expected, as a check of the mechanism** (kinds are trained independently):
+1. The 11 kinds trained on the final set have p byte for byte t189-fp's, and scored labels byte for byte t190-pub2's.
+2. Inflation and fiscal consolidation are byte for byte t190-pub2's.
+Any difference is reported and explained before any score is read as a result.
+
+**Scoring.** As t190-pub: docs/studies/t190_score.clj t191-split against t189-fp, with bnm.usability grades and bnm.alerts.
+
+**Disclosed before any number: the choice of kinds is in sample.** Inflation and fiscal consolidation were picked because they gained in t190-pub2, on the same 2003-2022 rows this run is scored on. If expectation 1 holds, the score follows from t190-pub2's figures: those two kinds' gains and zero elsewhere. That means the guide (pooled log above 0, no kind's interval wholly below 0) is met by construction, so this is not an out-of-sample test of the split. What the run settles is the mechanism and a run of record. The first out-of-sample evidence is the next issue's scoring. Adoption is the user's call.
+
+**t191-split: result (4 December 2026, 15:05-16:28 at e4fb047; data/runs/logs/t191-split-run.txt, t191-split-scores.txt, t191-split-alerts.txt).**
+
+*Mechanism check: both expectations hold on all 13 kinds.*
+- The 11 kinds learning the final set have p byte for byte t189-fp's, and scored labels byte for byte t190-pub2's.
+- Inflation crises and fiscal consolidations are byte for byte t190-pub2's.
+
+*Against t189-fp rescored on the run's rows* (log; positive means t191-split is better):
+- **Pooled:** +0.0060 [+0.0033, +0.0092]. Brier +0.0017 [+0.0007, +0.0029].
+- **Inflation crises:** +0.0586 [+0.0267, +0.0990].
+- **Fiscal consolidations:** +0.0192 [+0.0036, +0.0404].
+- **Every other kind:** exactly 0.
+No kind's interval lies wholly below 0, so the guide is met. As disclosed at registration, this follows by construction from the in-sample choice of kinds, and it is not an out-of-sample test.
+
+*Grades.* Inflation crises move from not usable to probabilities: AUC 0.816, log skill +0.0112, p/rate 0.74, lift 4.9 (t189-fp on the same rows: 0.744, -0.0474, 2.47, 0.8). Fiscal consolidations stay not usable: AUC 0.572 against 0.586, log skill +0.0055 against -0.0137, lift 1.2. Every other grade is identical to t189-fp's on the same rows.
+
+*Alerts at p 0.2.*
+- Inflation crises: cost -0.038 [-0.080, -0.006] against t189-fp, a gain. The run issues no alerts, where the base's false alarms cost more than never alerting.
+- Fiscal consolidations: cost +0.013 [-0.029, +0.063], within noise.
+- Pooled: cost -0.002 [-0.006, +0.002].
+
+*Decision.* The user's. If adopted, t191-split's command becomes the base of record, and the next issue's scoring is the first out-of-sample evidence for the split.
+
+**Base move to t191-split (registered 4 December 2026, before the check).** The user: "adopt". Steps, as for t189-fp:
+1. **Byte-for-byte check**, recorded as an issue runs it. Run the base's command (bnm.ledger/command, end 24311) plus `--at-risk-published true --at-risk-train-published inflation_crisis,fiscal_consolidation` at e4fb047 (worktree bnm-pub) into data/runs/t191-split-repro, under `bnm.ledger/recording`. Its 13 forecasts.tsv must equal t191-split's, and the files it opens go to data/runs/logs/t191-split-repro-inputs.edn. Expected: the same 69 inputs with the same hashes as t189-fp's `base-inputs`, since the flags read no new file.
+2. **If they are equal,** update bnm.ledger, ledger tests first:
+   - `base` "t191-split" and `base-code` "e4fb047";
+   - `base-files` t191-split's 13 sha256s;
+   - `command` with the two flags;
+   - `base-inputs` and `inputs` as recorded.
+   Then the full suite, and the docs: HANDOVER, PHASE-CHANGES with the thirty-fifth note to L1, and the bd memory. Any other difference stops the move and is reported.
+3. **If any kind differs,** the base stays t189-fp and the difference is diagnosed.
+
+**Base move to t191-split: result (4 December 2026).** t191-split-repro (16:42-17:29 at e4fb047, recorded) equals t191-split byte for byte on all 13 kinds. The files it opened are the same 69 with the same hashes as t189-fp's `base-inputs`. The ledger moved as registered: `base` t191-split, `base-code` e4fb047, `base-files` t191-split's, and `command` with the two flags. Full suite: 1,640 tests, one failure. An older ledger test still pinned t186-clip's coup file as the base's; it is updated, and bnm.ledger-test passes (60 tests).
+
+## bnm-3qh reassessed on t191-split (registered 4 December 2026, before any number)
+
+bnm-3qh: on t189-fp, inflation's exposure residual drove false waves in 2005-08 (raw lattice mean p 0.25-0.32 against theory 0.015-0.021). The rows were p/rate 2.44 and top-decile lift 0.8. t191-split changed inflation's training (rows during runs not yet published now count as at risk). This check is scoring only, with no run, on t191-split's inflation year-country rows at December origins 2003-2022, beside t189-fp's p on the same rows:
+1. **Per origin year:** rows, onsets, realized rate, and the mean p of each run.
+2. **Top decile of p, pooled:** rows by origin year, and the hit rate against the overall rate (lift).
+3. **The exposure group's weight** at the year country node by origin (weights.tsv), for each run.
+
+**Rule.** A *false wave* is an origin year whose mean p is at least 3 times its realized rate and at least 0.05 above it. bnm-3qh closes as resolved by t191-split if two things hold: t191-split has no false wave in 2003-2022, and its top-decile lift is at least 2. Otherwise it stays open, and the registered comparison (theory-offset only, without exposure, residual shrunk) is the next trial.
+
+**bnm-3qh reassessed: result (4 December 2026; docs/studies/inflation_3qh.clj, data/runs/logs/inflation-3qh-t191.txt).** Both conditions of the rule hold, so bnm-3qh closes as resolved by t191-split.
+- **False waves.** t191-split has none in 2003-2022. Its mean p in 2005-08 is 0.006-0.009, against t189-fp's 0.046, 0.080, 0.167 and 0.211 on the same rows (2006-08 are false waves under the rule).
+- **Top decile.** Hit rate 0.059, lift 4.88, 19 of 39 onsets (t189-fp: lift 0.77, 3 onsets; 249 of its 321 rows were 2005-08). t191-split's top decile is spread across the years, heaviest in 2003 and 2018-22.
+- **Exposure weight** at the year country node is 0.0000 in every year, against 0.99 or more in 2003-08 for t189-fp. The averaging no longer gives the exposure group any weight, so the residual that drove the false waves is out of the forecast.
+
+*Observation, outside the rule.* From 2009 to 2021 t191-split forecasts below the realized rate: mean p 0.003-0.015 against rates of 0.006-0.025, and p/rate 0.74 over all years. That is inside bnm.usability's 0.67-1.5 band, so no grade depends on it. Watch it at the 2027-Q1 scoring.
+
+## Shared leading financial state, stage 0 pilot (review item 3; registered 4 December 2026, before any code or number)
+
+**Question.** Does one global financial state, loaded through country exposure, add to the base (t191-split) at the year country node of growth collapses, market crashes and banking crises? And is any gain from the global level, from exposure, or from their interaction? The design was reviewed before registration, and the review's adjustments are all included.
+
+**What exists.** Growth and market crashes read world gauges at the year node (Baa spread change, US curve, VIX change). These are one value per origin, so they move the level, not the ranking. Banking already reads world credit × openness, VIX × own credit and US curve × openness. No kind shares anything with another. Not done here, per the review: realized growth onsets as inputs (published about 18 months late), and the withdrawn relations.
+
+**State S at each December origin t.** S is the equal-weight mean of four world gauges, each read as published at t (bnm.named):
+1. the 12-month change in the US Baa-Treasury spread, sign +;
+2. the 12-month change in log VIX, sign +;
+3. the US curve 10y-3m, sign - (an inverted curve precedes recessions and crises);
+4. world credit growth, the mean three-year change in credit to GDP over the countries with data (bnm.named/world-credit), sign +.
+
+The sign of world credit is fixed from theory: rapid credit growth precedes financial crises and deep recessions (Schularick & Taylor 2012; Jordà, Schularick & Taylor 2013; Bluwstein et al. 2020 on global credit), and the three kinds are all financial-cycle outcomes.
+
+How S is built:
+- Each component is standardized on its own history to t with bnm.signals/history-standardizer: quarter ends from 1960, at least 20 quarter ends, capped at ±5.
+- S is the mean of the four signed values, not standardized again.
+- S is defined only when all four components are read at t. Where it is not defined, no residual model is fitted or applied, so the row keeps the base's p. It still counts in scoring, and coverage is reported.
+
+**Exposure, two measures, each standardized across the countries observed at t** (the union of the three kinds' countries with a value):
+- trade openness (trade/openness, as published, stale after 30 months), as banking reads it;
+- log GDP per head (economy/gdp_per_capita at t-12, stale after 30 months), as bnm.named/nonlinear reads it.
+
+A row missing either exposure keeps the base's p, and coverage is reported. Stage 1 must use exactly these transformations.
+
+**Models**, each a rolling logistic with the base's issued p as offset (logit, clipped to [1e-6, 1 - 1e-6]). With all coefficients zero, every model is the base exactly. The terms are:
+- **M0:** base only.
+- **M1:** S, the level-only control, which cannot change ranking within an origin.
+- **M2:** openness and income, the exposure-only control.
+- **M3:** S, openness and income, the additive control.
+- **M4:** M3 plus S × openness and S × income, the full ranking hypothesis.
+
+Each of M1-M4 is fitted two ways:
+- **Per kind:** separately for each kind, with an intercept.
+- **Pooled:**
+  - one set of slopes across the three kinds;
+  - kind-specific intercepts;
+  - rows weighted so each kind's training rows sum to the same total, matching the pooled score's equal kind weights;
+  - row identity is (kind, country).
+
+**Fitting.** At each December origin t, 2003-2022, a model is fitted on the rows from December origins 1990 onward whose label is known by t, each under its own kind's lb/label-known-at, and it is applied to t's rows. The fit is augur.logit/fit with ridge prior 1.0 on standardized slopes, intercepts free.
+
+**Scoring** is on the base's rows: year, countries, December origins 2003-2022, as bnm.usability/year-rows reads them under the base's command. Each variant is paired with M0 on the same rows:
+1. Log and Brier per kind and pooled, kinds equal (augur.score/paired-loss-2way, 400 reps, seed 1, 90%). Units are (kind, country), and origin years are drawn in common across kinds.
+2. Within-origin AUC change, paired: model minus base, pooled by pairs, with 90% intervals from 2000 draws of origin years (seed 1), the same draws for every kind and variant.
+3. p/rate and the usability grade.
+4. Alerts at p ≥ 0.2, with a miss costing 4 false alarms: cost, hit rate and false-alarm rate per kind, and the paired cost change with an interval over the same draws.
+Also reported: M4 against M2 and M4 against M3, as paired pooled log.
+
+**Gate** (applied to M4 only; M1-M3 are controls). A fit (pooled or per kind) passes when all of these hold:
+1. The pooled log gain's lower bound is above 0.
+2. No kind's log interval lies wholly below 0.
+3. The paired AUC change is above 0 in at least two kinds, and no kind's AUC interval lies wholly below 0.
+4. No kind's alert-cost interval lies wholly above 0 (worse).
+5. Market crashes' false-alarm rate does not rise, unless market crashes' cost interval lies wholly below 0.
+6. Against M2, M4's pooled log gain has a lower bound above 0, so the shared state adds beyond exposure alone. Against M3, its point estimate is above 0, so the interaction adds beyond the additive model.
+If both fits pass, the one with the higher pooled log is selected. Stage 1 enables all three kinds or none, with no subset chosen from the results.
+
+**Routing.**
+- *Per kind passes (and is selected):* stage 1 is a separate registration. The default design ports the pilot exactly, as a rolling residual model with the issued base forecast as offset; the fallback is a nested challenger (all existing inputs plus the S terms, against all inputs without them). No existing gauge group is removed or demoted, and group weights and per-kind forecasts are recorded, so any displacement of existing signals shows.
+- *Pooled passes (and is selected):* a joint or partially pooled implementation is a new design, with its own time estimate. The separate-kind stage 1 is not run.
+- *Only M1, M2 or M3 would pass, or nothing passes:* there is no evidence for exposure-loaded shared stress, and the shared-state layer is not built.
+
+**Disclosure.** S, the exposures, the variants and the gate were chosen with 2003-2022 in view, the same years that are scored. A pass is a reason to build stage 1, and stage 1 (t192) would be another development-sample evaluation, not independent confirmation. Adoption evidence needs a forward issue or a locked block.
+
+**Shared-state stage 0: result (4 December 2026; docs/studies/shared_state_pilot.clj, data/runs/logs/shared-state-pilot.txt).** The gate fails for both fits of M4, so under the routing the shared-state layer is not built.
+- *M4 per kind:* pooled log -0.0960 [-0.1633, -0.0368]. Every kind's log interval lies wholly below 0. AUC falls for banking (-0.123) and market crashes (-0.119), wholly below 0. Market crashes' false alarms rise from 0.510 to 0.677.
+- *M4 pooled:* pooled log -0.0739 [-0.1292, -0.0263]. Growth and market crashes lie wholly below 0. AUC rises only for growth (+0.017, within noise), and market crashes' false alarms rise to 0.631.
+- *Against the controls:* M4 is worse than M2 (per kind -0.054, pooled -0.037, both wholly below 0) and no better than M3.
+- *Controls:* every variant M1-M3 loses on pooled log as well.
+
+*Disclosed reading, outside the gate.* The losses are as large for M1 (S only) as for M4, so most of the damage is not from the state. Each model has a free intercept, refitted at each origin. The state is defined only from December 1996, so the 2003-05 fits rest on 1996-2000 labels, and the intercept moves with whatever calibration error the base had on those few years. Growth's p/rate falls to 0.30-0.37 in every variant (base: inside the band). In effect this is the rolling intercept recalibration that bnm-3qh warned against, and the registered design included it.
+
+Banking's AUC moves even under M1 because 8% of its rows lack an exposure and keep the base's p, while the rest shift together. So M1 is level-only only where coverage is complete.
+
+A variant with the intercept fixed at 0 was not registered, and running it after these numbers would be a new, disclosed trial.
+
+*Signal noted for item 4 (growth regimes).* Openness and income alone (M2) raise growth's within-origin AUC by +0.112 [+0.047, +0.170] per kind and +0.140 [+0.057, +0.220] pooled, while its log score falls through the intercept. This fits the review's finding that growth collapses hit different countries in quiet years and in global waves. It is evidence for item 4's design, not a result for this pilot.
+
+## Market crash selectivity, stage 0 pilot (review item 5; registered 4 December 2026, before any code or number)
+
+The user: "go", on the design posted for review. Market crashes' within-origin AUC on the base is 0.53, below the country's own crash history (0.61), and false alarms run at 51%. The question is whether a ranking-only correction improves selectivity without changing any origin's level. Calm-year level and wave timing are deliberately left alone, since earlier trials found that moving the level trades against the next wave (diagnosis of 22 November; t135, t136).
+
+**Mechanism: a level-preserving re-ranking.** At each December origin t, 2003-2022:
+1. A logistic is fitted (augur.logit/fit, ridge prior 1.0 on standardized slopes, intercept free) on market_crash's year country rows from December origins 1980 whose label is known by t (lb/label-known-at), with the base's issued p (t191-split) as offset, logit clipped to [1e-6, 1 - 1e-6].
+2. It is applied to t's rows. Each origin's log odds then move by one constant c_t, found by bisection, so that the origin's mean p equals the base's mean p exactly. Only the order of countries within an origin can change.
+
+**Inputs, nested:**
+- **R1:** the country's market crash onsets in the ten years to t, as published at t (bnm.usability/history). It is never missing.
+- **R2:** R1 plus four inputs the lattice already reads for the financial kinds' quarters (bnm.named/financial, as published): the 24-month share-price change, 12-month share-price volatility, their product, and the 3-year change in credit to GDP. Each is standardized across the countries observed at t. A missing value reads 0 (the origin's cross-country mean), and coverage is reported.
+
+**Scoring** on the base's rows (bnm.usability/year-rows, December origins 2003-2022), each variant paired with the base:
+- Within-origin AUC change (model minus base, pooled by pairs), with a 90% interval over 2000 draws of origin years (seed 1).
+- Log and Brier (augur.score/paired-loss-2way, 400 reps, seed 1, 90%, units countries, one-year blocks).
+- Alerts at p ≥ 0.2, with a miss costing 4 false alarms: cost, hit rate and false-alarm rate, and the paired cost change over the same draws.
+- p/rate, which by construction equals the base's.
+- R2 against R1: the AUC change and paired log.
+
+**Gate.** R1 and R2 are judged separately. A variant passes when all four hold:
+1. The AUC change's lower bound is above 0.
+2. The log interval is not wholly below 0.
+3. The alert-cost interval is not wholly above 0 (worse).
+4. The false-alarm rate does not rise.
+R2 is preferred only if it passes and its AUC change over R1 has a point estimate above 0. Otherwise R1 is preferred if it passes.
+
+**Routing.** If one passes, stage 1 is a separate registration: an exact port as a residual re-ranking after the run, a trial of its own. No existing gauge group changes. If neither passes, item 5 closes as tested.
+
+**Disclosure.** Market crashes have been tuned on 2003-2022 many times (t113-t136), and the inputs were chosen with that history known. This is a development-sample result, and adoption evidence needs the 2027-Q1 and later issues.
+
+**Market crash selectivity stage 0: result (4 December 2026; docs/studies/market_selectivity_pilot.clj, data/runs/logs/market-selectivity-pilot.txt).** R2 passes all four conditions and is preferred. R1 fails.
+- **R1 (history only):** AUC change -0.052 [-0.081, -0.015], with within-origin AUC 0.479 against the base's 0.531. Log -0.0054 [-0.0118, +0.0003]. Alert cost unchanged. Fails condition 1.
+- **R2 (history and the four financial inputs):**
+  - AUC change **+0.193 [+0.114, +0.277]**, with within-origin AUC 0.723 against 0.531;
+  - log -0.0004 [-0.0355, +0.0398] and Brier -0.0032 [-0.0148, +0.0112], within noise;
+  - alert cost **-0.200 [-0.321, -0.090]**, a gain;
+  - hit rate 0.513 to 0.636, false alarms 0.510 to 0.377;
+  - p/rate 1.36, as the base, by construction;
+  - grade "ranking; history does as well" (not "not usable"; the over-history interval still reaches 0).
+- **R2 against R1:** AUC +0.245 [+0.166, +0.325], so the gain is the financial inputs', not history's. Coverage: 3.80 of the 4 inputs on average on scored rows.
+
+*Point-in-time reading, before stage 1.* Every input is read at t at its publication: share prices are market quotes, not revised and known at once, and credit carries the BIS quarterly lag (bnm.named). The labels count onsets after t only. A crash in progress at t shows in the run-up and volatility, as it would to a forecaster at t, and the market catalogue's 3-month known-lag concerns compiling the catalogue, not seeing prices. So no leak is known.
+
+The size of the gain warrants a robustness check in stage 1's registration: the same re-ranking with every input read 3 months late (as --lead-delay tested --leading). If the gain is largely gone at 3 months, the signal is a crash already under way at the origin, which is real-time knowable but a different claim from selectivity.
+
+*Routing.* Stage 1 is a separate registration: an exact port as a residual re-ranking after the run, as its own trial, with the 3-month-late check. Development sample only, as disclosed at registration.
+
+**Market selectivity: design review received after the stage 0 result, and a corrected pilot (v2; registered 4 December 2026, before any v2 number).** A review of the design arrived after v1 had run. Its points are applied here as a correction, in the way bnm-15w corrected the usability scoring. v1's figures stay on record above. v2 decides the routing, and the stopping rule below applies to v2.
+
+*Disclosed corrections to v1:*
+1. **The weights claim was wrong.** The design said the year node puts about 95% of its weight on `up`. That came from the 22 November diagnosis of t133-base and does not hold for t191-split. At market crashes' year country node, 2003-2022, `up` averages 0.0001, while fiscal (0.518), base (0.263) and down (0.165) carry the weight. The problem is not that the year node follows the quarter nodes.
+2. **v1's shift used the wrong rows.** v1 computed each origin's shift c_t over labelled rows only. In real time it has to be over every year country row issued at the origin, resolved or not.
+3. **v1 trained on the wrong labels.** It used the scored labels, which are at risk as published. Under t191-split, market crashes learn on the final at-risk set.
+4. **v1 could learn from wave timing.** Its slopes could pick up between-origin wave timing, because features were not centred within each origin.
+
+*v2, otherwise as registered for v1:*
+- **Training rows:** market crashes' learning rows. At each origin t' from 1980, lb/onset-target on the base's catalogue (which carries :at-risk-train-final) gives the label learned, and rows marked :learn false are dropped. Each row is used once its lb/label-known-at is by t.
+- **Within-origin fitting:** features (history, and for R2 the four financial inputs as standardized for v1) are centred within each training origin over that origin's training rows. The offset is the base's logit and the intercept is free. Slopes therefore come from differences within each origin.
+- **Prediction:** at t, features are centred over every issued year country row at t (from forecasts.tsv, labelled or not). The slopes are applied, then c_t is set by bisection so the mean p over those same issued rows equals the base's.
+- **Missing values** read 0 after standardization (the cross-country mean). Coverage of each R2 input on scored rows is reported per input.
+- **Scoring rows:** the base's scored rows (bnm.usability/year-rows), as for v1.
+
+*Added evaluations, all fixed before scoring:*
+- **Waves.** A wave origin is one whose onset rate on the scored rows is at least 1.5 times the mean rate over 2003-2022 (R4's rule). A post-wave origin is the year after a wave origin that is not itself a wave. Every other origin is calm.
+- **AUC by regime:** within-origin AUC change on non-wave origins (calm and post-wave together), with an interval over draws of those years.
+- **Alerts by regime:** false-alarm rates on calm and on post-wave origins.
+- **History benchmark:** within-origin AUC against raw history (bnm.usability/history) on the same rows, for the base and the variant.
+- **Better constant rule:** alert cost against the cost of never or always alerting, whichever is lower.
+
+*Gate for v2.* A variant passes when all of these hold:
+1. The AUC change's lower bound is above 0.
+2. The non-wave AUC change's interval is not wholly below 0.
+3. The log interval is not wholly below 0.
+4. The alert-cost interval is not wholly above 0.
+5. The false-alarm rate does not rise.
+R2 beats R1 if its paired AUC change over R1 is positive and its log interval over R1 is not wholly below 0, on identical rows. A passing variant is a **selectivity fix** if its within-origin AUC is at least history's (point estimate), and a **partial result** otherwise.
+
+*Stopping rule.* If neither R1 nor R2 passes, market-crash tuning on 2003-2022 stops entirely. No further transforms, interactions, feature substitutions or weighting variants are tested on these years until forward evidence, a new target or new information is available. If one passes, stage 1 is the exact registered port, with no tuning between pilot and port.
+
+*Stage 1 coherence boundary, recorded now.* An exact post-run port changes only year country probabilities. It does not update quarter forecasts, aggregates (subregion, region, world) or internal states read by other nodes. Holding each origin's mean country p does not hold its probability of any crash. Stage 1 would be registered as a year country output correction, with aggregate coherence out of scope unless decided separately.
+
+**Market selectivity v2: result (4 December 2026; docs/studies/market_selectivity_v2.clj, data/runs/logs/market-selectivity-v2.txt).** R2 passes all five conditions, beats R1, and is a **selectivity fix**: its within-origin AUC is above history's. R1 fails.
+
+The rows: 2,162 issued year country rows from 1980, of which 1,372 are learning rows, and 831 scored rows. Coverage of R2's inputs: run-up, volatility and their product 100%, credit 79.7%. The waves are 2006, 2007 and 2008, the post-wave year 2009, and the other 16 origins are calm.
+
+- **R1 (history only):** AUC change +0.015 [-0.015, +0.038], failing condition 1, and below history's 0.623.
+- **R2 (history and the four financial inputs):**
+  - AUC change **+0.208 [+0.131, +0.290]**, within-origin AUC 0.739 against the base's 0.531 and history's 0.623;
+  - non-wave AUC change **+0.197 [+0.112, +0.285]**;
+  - log +0.0134 [-0.0184, +0.0463] and Brier +0.0037 [-0.0061, +0.0154], within noise;
+  - alert cost **-0.206 [-0.313, -0.106]**: the variant's 0.570 is below the better constant rule's 0.741, which the base's 0.776 is not;
+  - hit rate 0.513 to 0.617, false alarms 0.510 to 0.352, calm-year false alarms 0.515 to 0.349, no post-wave alerts either way;
+  - grade "ranking";
+  - p/rate 1.29 (base 1.36): the mean is held over every issued row, labelled or not, so the scored rows' mean differs a little, as the correction intended.
+- **R2 against R1:** AUC +0.193 [+0.118, +0.277], log +0.0122 [-0.0196, +0.0448].
+
+*Reading.* The selectivity gain holds after the review's corrections (learning rows, within-origin fitting, shift over all issued rows), and it holds in calm years, not only in the 2006-08 wave. It is the financial inputs', not history's. It is still a development-sample result (market crashes tuned on 2003-2022 since t113).
+
+*Routing.* Stage 1 is a separate registration: the exact port of v2's R2 as a year country output correction, with aggregates out of scope as recorded, and with the 3-month-late check. Under the stopping rule, there is no tuning between pilot and port.
+
+## t192-rerank: market crash re-ranking as a year country output correction (stage 1; registered 4 December 2026, before any code or run)
+
+The user: "go", on the stage 1 design posted for review. This is the exact port of v2's R2, with no tuning between pilot and port (the stopping rule).
+
+**The change.** A new namespace, bnm.market-rerank, behind `--market-rerank true`, applied after the run where --recalibrate-intercept already runs (bnm.world-run). At each December origin t from 2003, market crashes' year country forecasts are re-ranked:
+1. The fit uses learning rows (December origins from 1980; the label from lb/onset-target, :learn false dropped) whose lb/label-known-at is by t.
+2. Features are R2's: the published history, and the 24-month run-up, 12-month volatility, their product and the 3-year credit change, each standardized across the catalogue's countries observed at t, a missing value reading 0. They are centred within each origin.
+3. The fit is augur.logit/fit with ridge prior 1.0, intercept free, and the base's logit as offset.
+4. The slopes are applied to every year country row issued at t, centred over those rows. One shift then holds their mean p at the run's own.
+
+**Scope (the coherence boundary).** Only market crashes' year country probabilities at December origins from 2003 change. Quarter forecasts, aggregates, internal states and every other kind are untouched, and an origin's probability of any crash is not held.
+
+**Tests first.**
+1. With all slopes at zero, the output equals the input.
+2. Each origin's mean p over issued rows is held to 1e-12.
+3. Only market year country rows at December origins from 2003 change.
+4. Changing a label known only after t leaves origin t unchanged.
+5. A constant added to every country's feature at an origin changes nothing.
+6. The flag is refused unless market crashes are run.
+The full suite must pass.
+
+**Run t192-rerank:** the base's command (bnm.ledger/command, end 24311) plus `--market-rerank true`, from the bnm-pub worktree at the commit that adds it.
+
+**Identity checks, before any score.** Any difference stops the trial and is diagnosed.
+- The other 12 kinds are byte for byte t191-split's.
+- Market crashes' rows other than year country rows at December origins from 2003 are byte for byte t191-split's.
+- Market crashes' year country p equal v2's R2 to 1e-12 on 2003-2022.
+
+**Scoring.** v2's evaluations on t192-rerank's own output (expected to equal v2's), plus bnm.alerts and bnm.usability.
+
+**3-month-late check** (an interpretation label, not a gate). The same re-rank with every input read 3 months late, scored as v2.
+- If it keeps at least half of R2's AUC gain over the base, the claim is "selects countries at risk".
+- If not, the claim is "spots crashes under way": knowable in real time, but a smaller claim.
+The label goes in the result.
+
+**Decision.** The user's. The guide is v2's gate (met) and the identity checks. If adopted, the base command gains the flag by the t191-split procedure (a recorded repro, then the ledger move). This is a development-sample result, and the first forward evidence is the 2027-Q1 scoring.
+
+**t192-rerank: result (4 December 2026, 19:53-20:46 at c7cfe46; data/runs/logs/t192-rerank-run.txt, t192-rerank-scores.txt, t192-rerank-alerts.txt, t192-rerank-late.txt).**
+
+*Identity checks: all hold.*
+- The other 12 kinds are byte for byte t191-split's.
+- Market crashes' rows other than year country rows at December origins from 2003 are byte for byte.
+- Market crashes' year country p equal v2's R2 exactly: maximum difference 0.0 over the 940 rows of 2003-2022. The December 2023-2025 origins are re-ranked too, as registered.
+
+Disclosed from the build: test 5 (a common shift changes nothing) holds to 1e-6, not 1e-9. The 2e-9 differences are augur.logit/fit's Newton stopping tolerance, and the comment in the test says so.
+
+*Scores against t191-split, market crashes, 2003-2022:*
+- Within-origin AUC 0.739, against 0.531.
+- Log +0.0134 [-0.0181, +0.0428] and Brier +0.0037 [-0.0076, +0.0140], within noise. Pooled over all kinds: log +0.0010 [-0.0014, +0.0033].
+- Alert cost 0.570 against 0.776, dcost **+0.206 [+0.102, +0.337], a gain**, and below the better constant rule (0.741). Hit rate 61.7%, false alarms 35.2%.
+- Pooled alert cost over all kinds: +0.016 [+0.007, +0.027], a gain.
+- Grade "ranking", with log skill +0.073 and p/rate 1.29.
+- Episodes unchanged: 2007 and 2008 caught, 2006 missed (mean p 0.147 against 0.156).
+- *Correction, written after this result.* As first written, this line quoted bnm.alerts' R4 note (0.478 against 0.332) as if it were this run's figure. That note was a fixed table from 28 November, so it did not describe this run. Computed from the rows: on origins 2013-22, market crashes' alerts cost 0.669 in t191-split and 0.478 in t192-rerank, against 0.347 for never alerting. The re-rank cuts that decade's cost by 0.191, but alerts there still cost more than never alerting. Matching the old table's 0.478 is a coincidence.
+- *Bug fixed:* bnm.alerts' R4 note now computes the cost and the never-alerting cost from the run's own 2013-22 rows (test first, in alerts_test), and the alerts log is regenerated.
+
+*3-month-late check:* with every input read 3 months early, the AUC change is +0.168 [+0.100, +0.240], 80% of the on-time +0.208. By the registered label, the claim is **"selects countries at risk"**.
+
+*Decision.* The user's. The guide (v2's gate and the identity checks) is met. Development sample only, and the first forward evidence is the 2027-Q1 scoring.
+
+**Base move to t192-rerank (registered 4 December 2026, before the check).** The user: "adopt". The steps are as for t191-split.
+1. **Byte-for-byte check, recorded as an issue runs it.** Run the base's command (bnm.ledger/command, end 24311) plus `--market-rerank true` into data/runs/t192-rerank-repro, under `bnm.ledger/recording`, from the worktree bnm-pub at the commit that adds the bnm.alerts R4 fix on top of c7cfe46. That fix changes no forecast, but it is under the ledger's code paths, so base-code has to include it. All 13 forecasts.tsv must equal t192-rerank's. The files it opens go to data/runs/logs/t192-rerank-repro-inputs.edn. Expected: the same 69 inputs with the same hashes, since the re-rank reads data/slow/series.tsv and variables.tsv, which are already inputs.
+2. **If they are equal,** bnm.ledger moves (ledger test first): `base` "t192-rerank", `base-code` that commit, `base-files` t192-rerank's 13 sha256s, and `command` with the flag. `inputs` and `base-inputs` stay as recorded. Then the full suite and the docs: HANDOVER, PHASE-CHANGES (the thirty-sixth note to L1), TRIALS and the bd memory. Any other difference stops the move.
+3. **If any kind differs,** the base stays t191-split and the difference is diagnosed.
+
+**Result, 4 December 2026.** t192-rerank-repro, recorded at a1bfd89 from bnm-pub, equals t192-rerank byte for byte on all 13 kinds and read the same 69 inputs with the same hashes as `bnm.ledger/base-inputs`. bnm.ledger moved: `base` t192-rerank, `base-code` a1bfd89, `base-files` with market crashes' new sha256 (77efeb66…), `command` ending `--market-rerank true`. The base of record is t192-rerank (the thirty-sixth note to L1).
+
+## Growth regimes as a forward-only shadow (review item 4; registered 4 December 2026, before any code or number)
+
+The user: "forward". t192-rerank stays as it is for 2027-Q1, so the first out-of-sample evaluation is clean. Growth regimes are registered as a forward-only shadow. Nothing is retuned on 2003-2022 (step 2h's stopping rule stands), and nothing is adopted unless the prospective gate below passes. The draft was reviewed (pasted review, 4 December). It corrected the resolution dates, which I had put six months early because I used the lattice's default 12-month lag instead of growth's 18 (bnm.economic-events/catalogue). It also tightened the inference, applied the gate to G2 on its own, pinned G2's terms and added the manifest. All of that is folded in below.
+
+**What stays fixed.** The 2027-Q1 issue, bnm.ledger and the base are untouched. The shadow never feeds an issue. **No historical score:** neither variant is scored on any origin before December 2026, not even as a diagnostic. Fitting on resolved history is allowed; choosing between specifications on it is not. Code checks on history are identity checks only (origin mean held, other rows unchanged), and they print no score.
+
+**Variants (two only).** Both are applied with bnm.market-rerank's `rerank`, unchanged: growth collapses' year country rows at the December origin, with the issued t192-rerank p as the offset. Features are centred within each origin, augur.logit/fit has prior 1.0, and one shift holds the origin's mean p over every issued row. The learning rows are growth's under lb/onset-target (`:learn false` dropped), from December origins 1980 on, with known-at ≤ t. Quarter rows, aggregates and the other 12 kinds are untouched.
+- **Country features at origin t,** each standardized across growth's catalogue countries observed at t (mean 0, population sd 1), with a missing value reading 0:
+  - *income:* log of `economy/gdp_per_capita` read at t − 12 (stale 30);
+  - *openness:* `trade/openness` read at t (stale 30).
+  - Both are read as the shared-state pilot read them, except that income is logged; the pilot standardized the level. Logged is fixed here, without a score.
+- **World gauges at origin t,** read point in time by bnm.named/leading:
+  - *baa12:* the 12-month change in the US Baa-Treasury spread (FRED BAA10Y, `finance/spread_baa`);
+  - *vix12:* the 12-month change in the log VIX (`finance/vix`);
+  - each stale after 3 months.
+  - Each is standardized by its mean and population sd over the December origins from 1980 to t at which it is observed (training-only, rolling). A gauge missing at t (the VIX before 1990, or a stale value) reads 0, so its interactions are 0 at that origin.
+- **G1 (regime-blind):** [income, openness].
+- **G2 (regime-dependent):** [income, openness, income × baa12, income × vix12, openness × baa12, openness × vix12], where each product uses the standardized values. A gauge is common to an origin, so its own effect is a common shift that the centring and the mean hold remove. The products give each country feature a slope that moves with world stress.
+- **Disclosed:** both forms were motivated by development-sample results. G1's two features come from the shared-state pilot's M2 (growth within-origin AUC +0.112 on 2003-2022). G2's interaction form comes from the review's reading that quiet years and global waves hit different countries (step 2d A's regime-dependent inputs, t184-quiet and t185-quiet-level). This is why both are judged only forward.
+
+**Issuance.** At each December origin from December 2026 through December 2028, the shadow is run on the issued base run after that January's refresh (the first is bnm-ewf's run for 2027-Q1). Its files go to `shadow/growth-regimes/<YYYY>-12/` in the repository, never under `registered/`. Each origin gets a manifest, `manifest.edn`, holding:
+- the code commit and the feature specification (this section, the variant's term list and the functions that compute it);
+- the base command, and the base run name that supplied the offset (t192-rerank's command at that end);
+- the input filenames and sha256s;
+- the shadow output filenames and sha256s;
+- the origin and the creation timestamp.
+
+The manifest's sha256 is recorded in this file and committed before any of the origin's outcomes are published. A later implementation that does not reproduce a recorded output byte for byte is not the shadow.
+
+**When outcomes resolve.** Under lb/label-known-at with growth's 18-month known lag, the year windows (24 months from the origin) resolve as follows:
+
+| Origin | Window closes | Resolves |
+|---|---|---|
+| December 2026 | December 2028 | June 2030 |
+| December 2027 | December 2029 | June 2031 |
+| December 2028 | December 2030 | June 2032 |
+
+A determination is made only when lb/label-known-at, on the catalogue edition then, says an origin's labels are known. A WDI edition floor can delay a year further. The calendar date alone never advances the gate.
+
+**Signs.** For every difference, positive is better:
+- AUC: candidate − base.
+- Log score and alert cost: base − candidate.
+- False-alarm rate: base − candidate.
+
+Alert cost is (4 × misses + false alarms) / rows at p ≥ 0.2. The false-alarm rate is the share of non-onset rows at p ≥ 0.2.
+
+**Inference.**
+- A country-block bootstrap: 2000 draws, seed 1, with the same country draw used across all three origins.
+- The 90% intervals are **conditional on these three origins**. The windows overlap and share any global wave, so the intervals are not a generalization over time.
+- Within-origin AUC is pooled by pairs (bnm.usability/origin-pairs, pooled-auc).
+- The gate script is written and committed with the shadow code, before any shadow output.
+
+**Gate, at the full determination (expected June 2032).** It is judged against t192-rerank on the same rows: growth's year country rows at the three origins, scored as the base scores them (at risk as published).
+- **G1 passes only if all of these hold:**
+  - (a) pooled within-origin AUC change: the interval's lower end is above 0;
+  - (a′) the AUC change's point estimate is above 0 in at least two of the three origins;
+  - (b) the log-score change's interval is not wholly below 0;
+  - (c) the alert-cost change's interval is not wholly below 0;
+  - (d) the false-alarm rate does not rise (point estimate ≥ 0).
+- **G2 passes only if all of these hold:**
+  - G1 passes;
+  - G2 itself meets (a)-(d) against t192-rerank;
+  - G2 − G1's pooled AUC change has an interval whose lower end is above 0.
+- **Reported in every case:**
+  - each origin's AUC change separately, plus hit and false-alarm rates for base, G1 and G2;
+  - a descriptive comparison of December 2026 with December 2028, whose windows do not overlap. That comparison is a check only: it is neither a variant nor a way to rescue a failure.
+- **If G1 fails:** the result is **"no prospective evidence established"**. With three origins and perhaps 40-60 collapses the power is low, so a failure does not show that regimes do not exist. The experiment still closes exactly as registered: no rescue variants, and no further growth-regime work scored on these origins.
+- **If a variant passes:** it becomes a candidate, and adoption is the user's call.
+
+**Interim (expected June 2030).** When the December 2026 origin's labels are known, its numbers are reported descriptively only. There is no adoption, and no change to G1, G2, the gate or the code.
+
+**Build (no scoring of history).** Test first:
+1. `bnm.growth-shadow`: the features above, G1 and G2 options for `bnm.market-rerank/rerank`, and identity tests (the origin mean is held, only growth's December year country rows change, and G2 reduces to G1 when the gauges read 0).
+2. A shadow issue tool that writes the outputs and the manifest.
+3. The gate script, docs/studies/growth_shadow_gate.clj, which refuses to run until lb/label-known-at says the origins are known.
+
+**Built (4 December 2026; bnm-dmp).** Tests were written first (bnm.growth-shadow-test, 9 tests, in both runner lists).
+- `bnm.growth-shadow`: the registered features, G1 and G2's options for `bnm.market-rerank/rerank`, `shadow-rows`, and `gate` (checks (a)-(d), G2 judged alone and against G1, a country-block bootstrap with the same draw across origins).
+- `bnm.growth-shadow-issue`: writes `shadow/growth-regimes/<YYYY>-12/shadow.tsv` and `manifest.edn`. It records every file read under bnm.ledger/recording, refuses an origin before December 2026 and refuses to overwrite an issued origin.
+- docs/studies/growth_shadow_gate.clj refuses until lb/label-known-at says the labels are known, and until each shadow.tsv matches its manifest. Run today, it refuses: December 2026's labels are known from month 24365 (June 2030).
+- *Identity and coverage check on real data, no score* (docs/studies/growth_shadow_identity.clj, at December 2025, which is never issued): 171 year country rows. Income is observed for 168 of them and openness for 154. Baa is observed at 39 of the 46 Decembers 1980-2025 and the VIX at 35. Both variants hold the origin's mean p and give finite p on every row.
+- *Noted while testing, consequence of check (d) as registered:* a base that issues almost no p ≥ 0.2 has a false-alarm rate near 0, so any re-rank that lifts some countries above 0.2 fails (d). That is what (d) asks for. It is recorded here so a failure on (d) at the gate is not read as a surprise.
+
+## Open problems: reconciliation and the t192-rerank status audit (plan approved 5 December 2026)
+
+The user approved a four-step plan after a pasted review: (1) reconcile the record, (2) measure t192-rerank, (3) fix the live correctness bugs, (4) keep modelling changes forward-only. The review made five changes:
+- every open or in-progress P1 correctness bead is reconciled, not only the three I had listed;
+- the audit measures usefulness as well as calibration;
+- step 3 runs one combined candidate plus pre-registered single-fix arms, kept for attribution;
+- the step 3 gate is "adopt unless clearly worse";
+- bnm-1hu uses rule (b).
+
+No pre-2003 skill check is used anywhere: 1975-2002 has already shaped directions (step 2d) and level analyses. Earlier data serves only implementation and point-in-time sanity checks.
+
+**Step 1, reconciliation (5 December 2026).** Every open and in-progress P1 correctness bead was checked against t192-rerank's command and code.
+- *Closed as fixed in the base:*
+  - bnm-7yg.8.3.5: releases fixed 3 December; the recession flag on first prints came with t189-fp.
+  - bnm-56c.26: no p = 0.5 country year row at any December origin from 1982. Food has none at all; protest and violence have them only in 1980-81, before their data.
+  - bnm-09t: scoring as published came with t191-split; the training split was the user's decision.
+  - bnm-96j: `--at-risk catalogue`.
+  - bnm-9fg: `:flow-std :stable` and `--gauge-std stable`.
+  - bnm-jnw: `:discount-from :data`.
+  - bnm-x6o: wdi-reader reads each series at its own publication lag, with no switch.
+- *Merged:* bnm-zkb into bnm-56c.15 (market crashes' level).
+- *Carried forward:*
+  - step 3 (live code bugs): bnm-93n, bnm-56c.34 and bnm-1hu;
+  - step 2 then step 4 (modelling): bnm-1dw, bnm-56c.15, bnm-g5t.29, and bnm-11y (its standardizer cause is fixed by `--lead-std history`; the zero weight that remains is the averaging's pooling of level and ranking).
+- *Raised for the user:* bnm-suj (P2). Banking's catalogue has no crisis ends, so mid-crisis rows are scored as non-onsets. It is a live correctness bug and its flag is off (t127 failed, before many later fixes). Whether it joins step 3 as a fourth arm is the user's call.
+
+### Step 2: status audit of t192-rerank (registered 5 December 2026, before any number)
+
+This is a read-only audit. It has no variants and adds no breakdowns after the numbers are seen. Tool: docs/studies/status_audit.clj; output: data/runs/logs/status-t192-rerank.txt.
+- **Rows.** Every kind's year country rows at December origins 2003-2022, scored as the base scores them (at risk as published: the y column of forecasts.tsv), with bnm.benchmarks' benchmarks (bnm.usability/year-rows).
+- **Calibration:**
+  - p/rate;
+  - the correlation over the 20 origins between the origin's mean p and its rate (bnm-1dw's measure);
+  - quintiles of p pooled over all rows, each with its mean p and rate, and whether the rate rises across the quintiles.
+- **Scores against benchmarks** (positive means better): log and Brier gain over causal climatology (`:rate`, the level's past rate known at the origin) and over the place's own history (`:clim`, its own past rate smoothed toward the level's).
+- **Ranking:** within-origin AUC (pooled by pairs) and pooled AUC, reported separately; history's within-origin AUC beside them.
+- **Alerts at p ≥ 0.2,** cost (4 × misses + false alarms) / rows:
+  - the model's cost against never alerting and always alerting;
+  - the change against the better of those two constant rules;
+  - hit rate and false-alarm rate.
+- **By origin regime,** fixed by the R4 and market v2 rule. A wave origin's rate on the scored rows is at least 1.5 times the kind's 2003-2022 mean. A post-wave origin is the year after a wave that is not itself one. Calm origins are the rest. For each set: within-origin AUC, log gain over climatology and alert cost.
+- **Intervals:** an origin-block bootstrap (bnm.usability/draws over origin years, 2000 draws, seed 1), 90%. Country rows are not counted as independent.
+- **Use.** This tells which of bnm-1dw and bnm-56c.15 are still live, and where, and routes the step 4 slate. It is not an adoption test and produces no candidate.
+
+**Step 2 result (5 December 2026; docs/studies/status_audit.clj at 3442375's successor, data/runs/logs/status-t192-rerank.txt).** As registered. 90% intervals over origin blocks. Gains are positive when better.
+
+| kind | p/rate | mean p vs rate r | within-origin AUC | log gain vs climatology | vs own history | alerts vs better constant | hit / false alarms |
+|---|---|---|---|---|---|---|---|
+| conflict | 0.94 | +0.17 | 0.912 [0.895, 0.927] | +0.109 [+0.090, +0.128] | +0.041 [+0.025, +0.057] | +0.159 [+0.119, +0.201] | 0.60 / 0.075 |
+| war | 1.43 | -0.09 | 0.914 [0.888, 0.937] | +0.036 [+0.026, +0.046] | +0.020 [+0.010, +0.030] | +0.016 [+0.001, +0.033] | 0.37 / 0.024 |
+| coup | 0.90 | +0.17 | 0.877 [0.861, 0.893] | +0.056 [+0.050, +0.061] | +0.066 [+0.059, +0.072] | +0.045 [+0.031, +0.062] | 0.32 / 0.015 |
+| violence | 1.19 | +0.67 | 0.826 [0.801, 0.853] | +0.076 [+0.069, +0.084] | +0.064 [+0.050, +0.078] | +0.071 [+0.051, +0.091] | 0.46 / 0.086 |
+| protest | 1.32 | +0.10 | 0.828 [0.784, 0.871] | +0.025 [+0.018, +0.032] | +0.007 [+0.001, +0.014] | +0.024 [+0.012, +0.037] | 0.41 / 0.027 |
+| inflation | 0.74 | +0.24 | 0.816 [0.788, 0.847] | +0.011 [+0.009, +0.013] | +0.016 [+0.011, +0.022] | 0 (never alerts) | 0 / 0 |
+| banking | 1.34 | -0.15 | 0.736 [0.638, 0.798] | +0.006 [+0.002, +0.009] | +0.030 [+0.019, +0.042] | 0 (never alerts) | 0 / 0 |
+| currency | 1.39 | +0.20 | 0.736 [0.693, 0.776] | +0.016 [+0.007, +0.025] | +0.001 [-0.011, +0.014] | +0.006 [-0.006, +0.018] | 0.15 / 0.017 |
+| market | 1.29 | +0.50 | 0.739 [0.659, 0.834] | +0.073 [-0.044, +0.191] | +0.136 [+0.014, +0.263] | +0.171 [-0.176, +0.338] | 0.62 / 0.352 |
+| sovereign | 1.02 | +0.19 | 0.649 [0.608, 0.696] | +0.005 [+0.003, +0.007] | +0.031 [+0.023, +0.040] | -0.001 [-0.002, -0.000] | 0 / 0.001 |
+| food | 1.04 | +0.24 | 0.650 [0.607, 0.703] | +0.026 [+0.001, +0.048] | +0.091 [+0.038, +0.147] | +0.056 [-0.118, +0.166] | 0.52 / 0.339 |
+| fiscal | 1.07 | +0.08 | 0.572 [0.545, 0.601] | +0.006 [-0.016, +0.027] | +0.024 [-0.001, +0.047] | +0.050 [-0.038, +0.110] | 0.80 / 0.687 |
+| growth | 0.87 | +0.39 | 0.460 [0.383, 0.516] | +0.032 [-0.026, +0.112] | +0.084 [+0.014, +0.185] | +0.081 [-0.041, +0.277] | 0.28 / 0.048 |
+
+*Regimes* (within-origin AUC; alert cost against the better constant rule):
+- Growth ranks backwards outside waves: calm 0.386 and post-wave 0.386, waves 0.498.
+- Market crashes' alerts cost more than the better constant in waves (1.319 against 0.133: crashes missed) and in calm years (0.443 against 0.298: false alarms).
+- Food's alerts in waves cost 1.055 against 0.543.
+- Fiscal ranks at chance in waves (0.490).
+- Conflict, war, coup, violence and protest beat the constant rule in every regime set, except protest's post-wave (0.074 against 0.072) and war's calm (0.088, equal).
+
+*Reading, for routing only:*
+- **bnm-1dw is no longer live as filed.** No kind's origin mean p now runs against its rate. The filed figures were -0.28 to -0.64. Now banking is -0.15 and war -0.09, which is noise over 20 origins (the r sd is about 0.22). Sovereign, inflation, currency and coup are now positive.
+- **bnm-56c.15 has narrowed.** Every p/rate is inside 0.67-1.5. Five kinds over-forecast by 1.3-1.4 (war, currency, banking, protest, market). Market crashes' top quintile issues 0.60 against a rate of 0.41. Growth's quintiles are not monotone.
+- **Currency crises add nothing over the country's own history on probability** (log gain +0.001 [-0.011, +0.014]), though they rank above it (0.736 against 0.648). The usability grade said "probabilities", which held against climatology.
+- **Sovereign defaults' rare alerts cost slightly more than never alerting** (-0.001, wholly below 0): 0.1% false alarms and no hits.
+
+### Step 3: the live correctness bugs, five runs (registered 5 December 2026, before any code or run)
+
+The user approved the step 3 design after a second pasted review ("approved for registration"). It closed bnm-1dw, kept bnm-56c.15 open in its narrowed form, approved the step 4 slate and added bnm-suj as a fourth fix. The review's amendments A-C are folded in. The user approved an augur release for rule (b) ("push a new augur release as needed").
+
+**The fixes,** each test first:
+1. **bnm-56c.34, standardizer start by origins.** `:flow-std-min-origins 10` comes back from bnm.lattice/withdrawn-keys at the already registered value, 10, which is not tuned. A flow input reads 0 at a node until the node has seen 10 origins, counted as origins and not rows. The current refusal test (lattice_test, t-withdrawn) is replaced by tests of the gate.
+2. **bnm-93n, frailty's first origins.** Until a node's frailty has filtered its first origin, the shared state is issued and learned at an uninformed prior (mean 0, the frailty's prior variance) instead of the grid's tie-break choice with sd 0. After that, frailty is unchanged.
+3. **bnm-1hu, rule (b): common-support comparison, in augur.dynamic's averaging (a new augur release).**
+   - **Liveness.** A model is live at a period when it had input at issue time: its group's inputs were present for the rows issued then. Liveness is never inferred from a model's weight.
+   - **Pairwise records.** For models j and k, D_jk is the forgetting-discounted sum of (log score of j - log score of k), and n_jk the discounted count of scored rows, over periods when both were live. A pair with no shared live period contributes no observation.
+   - **Scores.** s minimizes the sum over pairs with n_jk > 0 of n_jk (s_j - s_k - D_jk)^2, with the base model's (always live) s fixed at 0. When every model is live at every period, D is consistent and s is each model's discounted log score relative to the base, which is what the weights are now.
+   - **Weights.** In log space, log w_k = log prior_k + s_k, normalized by log-sum-exp. The existing recovery floor is kept: w ← (1 - 1e-6) w + 1e-6 / n, so a weight never underflows to a share it cannot recover from.
+   - **Byte identity.** While every model has been live at every period so far, the existing update runs unchanged, so all-live nodes give byte-identical weights.
+   - **No live period yet.** A group with no live period has no pairwise observation and stays at its prior share. The always-live base keeps the comparison graph connected.
+   - **Tests (augur):**
+     - all-live invariance (byte-identical);
+     - a late informative group gains weight within its first years live;
+     - a late noise group gains none;
+     - recovery after a severe early loss through the floor;
+     - a pair with zero shared origins contributes nothing;
+     - a group with no live periods stays at its prior while the base keeps the graph connected.
+   - In bnm the rule is the spec key `:common-support true`.
+4. **bnm-suj, banking crisis spans.** `--banking-spans true` comes back, as it stood before the streamlining (ea8b5df). Each banking crisis is busy from onset to end, read from data/derived/banking-spans.tsv, in the lattice's own catalogue and the scoring catalogue. That file's sha256 goes into the recorded inputs.
+
+**Runs,** one at a time from the bnm-pub worktree at the commit that holds all four fixes. Each run is t192-rerank's command plus:
+
+| run | adds | kinds allowed to change, and how |
+|---|---|---|
+| t193-34 | `:flow-std-min-origins 10` in `--set` | any of the 13: flow inputs read 0 at a node's first 9 origins |
+| t193-93n | the frailty first-origin prior (spec key, named at build) | any kind whose nodes carry frailty (the base's `:frailty {}` and the `--kind-set` frailty entries); others byte-identical |
+| t193-1hu | `:common-support true` | any kind whose averaged nodes have a group that goes live after the node's first origin; nodes with every group live throughout give byte-identical weights |
+| t193-suj | `--banking-spans true` | banking_crisis only; the other 12 byte-identical to t192-rerank |
+| t193-fixes | all four | the union; the other 12 kinds byte-identical to the same command without `--banking-spans` |
+
+**Scoring.** Every run is scored against t192-rerank: `bnm.links --folds` (folds 2003-06, 2007-09, 2010-12, 2013-19, 2020-22), pooled Brier and log, alerts at p ≥ 0.2 (bnm.alerts) and within-origin AUC, for year country rows at December origins 2003-2022.
+- **Banking under spans (amendment A):** t192-rerank's forecasts are rescored on the arm's spanned at-risk rows only. These are the rows the arm issues and scores, with its labels; spans only remove mid-crisis rows, so no kept row's label changes. Folds, proper scores, AUC and alert cost are all computed on those identical rows.
+
+**Gate: adopt unless clearly worse,** fixed now. A run is clearly worse if any of these hold:
+- (i) it fails the fold rule as amended 18 and 20 November and dominance does not override (bnm.links/fold-verdict, dominance-verdict);
+- (ii) its pooled alert-cost change interval lies wholly below 0;
+- (iii) a kind or mechanism outside its row of the scope table changes.
+
+A pooled gain is not required: neutral is acceptable for a correctness fix.
+- **t193-fixes is the candidate.** The four single-fix arms are for attribution only, and no arm is chosen by its score.
+- **If t193-fixes is clearly worse,** the arms say which fix did it. Any recombination is a new registered run.
+- **Adoption** is the user's call and takes effect only after the 2027-Q1 issue, which stays on t192-rerank.
+
+**Step 3 amended (5 December 2026, before any t193 run; the user: adopt the leader form, after a pasted review).** The registered rule (b) failed its own planted test and is replaced.
+- *The failed form, disclosed:* least squares on the pairwise sums with the base's score fixed at 0. In the planted test (a strong early model leads the base for 40 periods, then a slightly better model goes live), five periods after entry the late model's weight was 2.5e-7 under it, against 0.025 under the posterior and 0.9998 under the leader form. Its comparisons chained through the always-live base, so the leader's 45-period record against the base still counted against a newcomer measured over 5. The error was mine, in the registered formula; the test caught it before any run.
+- **The leader form (replaces the registered weights; everything else in the rule (b) entry stands):**
+  - The leader is the model with the largest discounted record against the base.
+  - A model's log weight is its log prior plus its discounted log-score difference against the leader over the rows both were live.
+  - If the two share no row, it goes through the base: (its record against the base) + (the base's against the leader). A model never live therefore keeps its prior's ratio to the base.
+  - Weights are normalized in log space, with the 1e-6 floor.
+  - Unchanged: issue-time liveness, byte identity while every model is live on every row, and a pair with no shared rows contributing nothing.
+  - augur refuses any `:form` but `:leader`, and the least-squares code is removed.
+- *Tests (augur v0.28.0, 0dcc256; 254 tests, 0 failures):* the six registered, plus a leader changing hands (finite normalized weights, then direct comparison with the new leader, exact to 1e-12) and the exact no-overlap fallback.
+- *Variance, disclosed (the reviewer's check, 20 fixed seeds of the planted test):* the late model's weight five periods after entry ranged from 0.0016 to nearly 1.0. At twenty periods, 3 of 20 were below 0.25. Five periods is little evidence. No stabilizing parameter is added: that would be unregistered tuning. The t193 harm gate is the check on the practical effect.
+- *Scope, found while wiring:* in the lattice a node's parent, contradiction and feedback groups read nothing until the node is informed. They are dormant at its first origins, so almost every node takes the common-support path, not only those with late data groups. t193-1hu's scope row stands (any kind may change), and its parenthetical about all-live nodes is in practice empty. bnm's test checks the wiring instead: a group live with no scored row yet carries the base's weight exactly.
+- *bnm-93n, named at build:* the existing `:frailty {:start :prior-predictive}`, the grid's prior predictive (mean 0, its variance the grid's weighted prior variance). It goes in `--set`'s `:frailty` and in banking's `--kind-set` `:frailty` entry, since a kind's entry replaces the map. It is tested with the base's frailty gauges.
+- *No further weighting changes will be introduced from the t193 scores.*
+
+**Step 3 build note (5 December 2026, before any t193 result).**
+- *Scoring:* `docs/studies/t193_score.clj <run>`. It prints `bnm.links`' fold report, the pooled alert cost at 4:1 (`bnm.alerts/cost-diff`), within-origin AUC pooled by pairs over kind × origin year, and gate (i)-(ii). All of it is on the rows both runs issued and resolved, with the run's labels. For banking under spans that is the arm's spanned rows, which is amendment A. Gate (i) is the fold rule as amended 18 November, with the 20 November dominance override as registered. Gate (iii) is read from the run script's per-kind byte comparison with t192-rerank (`data/runs/t193/runs.sh`).
+- *A scope check added, t193-fixes-nosuj:* t193-fixes's command without `--banking-spans`. The scope table compares t193-fixes's other 12 kinds against "the same command without `--banking-spans`", and no registered run produced that. It runs after the five, it is a check (not scored, not a candidate), and its only output is the 12-kind byte comparison.
+- *bnm-93n arm:* `--set`'s `:frailty` becomes `{:start :prior-predictive}`, and banking's `--kind-set` entry gets `:start :prior-predictive` beside `:rhos [0.0]`.
+
+**Step 3, group-class diagnostics for bnm-1hu (registered 5 December 2026, before any t193 result; the user, after a pasted review: broad common support stays, plus diagnostics).** These are for attribution only. They add no candidate and no scored run, and change neither the leader form nor any scope row.
+- *Classes.* At each year country node, every averaged group is classed:
+  - **structural:** the flow groups `:up :down :contradiction :turn :exposure :feedback` (bnm.lattice/flow-groups without `:base` and `:all`), whose input means something only once the node has resolved outcomes, errors or parent state;
+  - **source-late:** a gauge group first live after the node's first origin, because its series starts or is published later;
+  - **live throughout:** a gauge group live from the node's first origin;
+  - **mixed:** `:all`, which reads both kinds of input;
+  - `:base`, the reference.
+- *What is read, and from where.* All of it comes from the existing `weights.tsv` traces of t193-1hu and t192-rerank. A group's recorded weight is 0 exactly when it had no input at the origin (bnm.lattice `live-weights`), and positive otherwise (the 1e-6 floor).
+  - each group's first-live origin;
+  - its overlap count with every other group: the origins, labels known by the origin read, at which both were live;
+  - old and new weights at selected origins: Decembers 2003, 2008, 2013, 2018 and 2022;
+  - per kind, the largest changes in log weight (t193-1hu minus t192-rerank) over December origins 2003-2022, reported separately for structural and source-late groups.
+- *The leader is not in the traces.* The traces hold weights only, not the pairwise records. A weight-based proxy is the group with the largest weight over prior, but it is not the leader, since a group can beat the leader on their shared rows. To show the leader of a node, a kind of t193-1hu is replayed unscored with the averaging state kept. The replay is accepted only if its forecasts are byte-identical to t193-1hu's. It runs only if t193-1hu is clearly worse or the decomposition below needs it.
+- *If t193-1hu causes harm,* its losses are decomposed by kind and by the class of the groups whose weights moved most, before any exemption is considered. A structural exemption, or prior-predictive structural inputs before first information, would be a modelling change: a separately reviewed and registered shadow, not part of this series.
+- Script: `docs/studies/t193_groups.clj`, written before any t193 result is read.
+
+### Step 3 result (5 December 2026): t193-fixes is clearly worse; the base stays t192-rerank
+
+All five runs were made from bnm-pub at d39f188 and scored by `docs/studies/t193_score.clj` against t192-rerank: year country nodes, December origins 2003-2022, on the rows both runs issued, with the run's labels. Per-kind Brier figures come from `bnm.links --runs`. Logs are in `data/runs/logs/t193-*`.
+
+| run | pooled Brier | fold losses, 90% interval below 0 | alert cost, bench − run | AUC gain | gate |
+|---|---|---|---|---|---|
+| t193-fixes | −0.00103 [−0.00230 +0.00013] | 2013-19 −0.00146, 2020-22 −0.00385 | −0.0081 [−0.0187 +0.0055] | −0.0103 | clearly worse (i) |
+| t193-suj | −0.00001 | 2020-22 −0.00002 | −0.00003 | −0.0008 | fails (i) on a negligible fold loss |
+| t193-34 | −0.00016 | none | −0.0028 [−0.0190 +0.0120] | +0.0001 | see below |
+| t193-93n | −0.00083 [−0.00154 −0.00003] | 2013-19, 2020-22, pooled | −0.0077 [−0.0149 +0.0001] | −0.0048 | clearly worse (i) |
+| t193-1hu | −0.00033 | 2013-19 −0.00070 | −0.0033 | −0.0008 | clearly worse (i) |
+
+- *Scope (iii).* It held for every run:
+  - t193-suj changed banking only;
+  - the other arms may change any kind, and every arm changed all 13.
+  - The t193-fixes-nosuj check is running; its result will be added when it finishes.
+- *Gate (ii).* No alert-cost interval lies wholly below 0.
+- *A contradiction in the registration, disclosed.* Gate (i) is the fold rule, which requires a pooled Brier gain. The same entry also says a pooled gain is not required. Both were written before any result, and the error is mine. It does not decide t193-fixes, which loses non-thin folds under either reading. It decides only the attribution arm t193-34, which has no fold loss and a pooled −0.00016. That reading is left to the user and is not chosen here.
+- *Attribution (Brier by kind; t193-fixes: market −0.0115, food −0.0053, growth −0.0013; violence +0.0022, fiscal +0.0014, coup +0.0013).*
+  - **Market:** 93n −0.0079, 34 −0.0021, 1hu −0.0007.
+  - **Food:** 34 −0.0044, 93n −0.0034.
+  - **Growth:** 34 −0.0017, 1hu −0.0015, 93n −0.0013.
+  - **Banking:** 34 +0.0018, but in t193-fixes it is −0.0001.
+  - The largest single cost is the frailty prior-predictive start (93n), in market crashes. The 10-origin standardizer (34) costs food and growth but gains banking, coups and fiscal. Common support (1hu) is small and spread, worst in war (−0.0016) and growth.
+- *bnm-1hu group diagnostics* (`data/runs/logs/t193-1hu-groups.txt`). The largest log-weight changes are large in both structural and source-late groups, ±8 to ±17 in log weight, mostly moves to or from the 1e-6 floor. They do not separate the two classes. t193-1hu's 2013-19 loss falls mostly in war and growth. The registered replay that keeps the averaging state is the next step if that is pursued.
+- *Decision.* Per the registration, t193-fixes is not adopted and no recombination is made here. Any recombination, for example 34 with suj, or 34 alone, is a new registered run on the user's call. The 2027-Q1 issue stays on t192-rerank.
+
+**Step 3 follow-up (5 December 2026; the user, after a pasted review).**
+- *Scope check t193-fixes-nosuj: passed.* t193-fixes's 12 non-banking kinds are byte-identical to the same command without `--banking-spans`.
+- *Gate reading, the user's decision.* The approved harm screen stands: no pooled gain is required. The sentence making gate (i) require one was the inconsistent one. Gate (i) is therefore a fold loss (non-thin, interval below 0) that dominance does not override.
+  - t193-34 is **not clearly worse:** it has no fold loss, its alert-cost interval crosses 0, and its scope held. This is for attribution only and does not make it a candidate.
+  - t193-fixes, t193-93n and t193-1hu stay clearly worse. t193-suj fails on its 2020-22 loss of −0.00002.
+- *No recombination is registered.* 34 alone already exists, and choosing 34+suj now would be selection on the same scores. The base is frozen through 2027-Q1, and no recombination or adoption is decided before the diagnosis below and the 2027-Q1 issue.
+- *Diagnosis, registered before it is read; read-only, no new candidate runs.* Each failure is to be classed as implementation, sequencing or approach.
+  1. **93n:** market and food. Compare t193-93n's `frailty.tsv` with t192-rerank's (state m, v, the chosen rho and sd) from each node's first origin, to see where the paths separate and whether they rejoin. Then compare its per-origin Brier with t192-rerank's in the losing folds.
+  2. **1hu:** war and growth. Run the registered averaging-state replay, one kind at a time, unscored and accepted only if byte-identical to t193-1hu's forecasts. Read the leader transitions and floor crossings at the origins where t193-1hu loses.
+  3. **Banking interaction.** 34 gains +0.0018 alone, but banking is −0.0001 in t193-fixes. Decompose with the runs that exist:
+     - t193-fixes against t193-fixes-nosuj: suj inside the combination;
+     - t193-fixes-nosuj against t193-34: 93n and 1hu on top of 34;
+     - with t193-93n and t193-1hu alone as references.
+
+**Step 3 diagnosis (5 December 2026; read-only, as registered).**
+- **bnm-1hu: implementation, my error.**
+  - *The fault.* The registered rule keeps the floor "so a weight never underflows to a share it cannot recover from". In the posterior the floor is applied every period, and the floored weight is the next period's prior, so a losing model's deficit is capped near log(n/1e-6). In augur v0.28.0's common-support path, the floor is applied only to the output weights. The pairwise records are never floored, so a deficit grows without bound and must be won back in full.
+  - *Planted check* (augur's test world, forget 0.99; one model never live, which forces the path). After the leader's signal dies at period 60, the posterior hands the lead to the better model in 3 periods; common support takes 28.
+  - *The same signature in the traces.* War: in t192-rerank `all` takes the lead from history around 2012, but in t193-1hu history holds it until about 2018. War's fold losses (2010-12 −0.0015, 2013-19 −0.0037) fall in that window. Growth's loss is in 2007-09 (−0.0082), where the base's weight runs 0.62 against 0.54.
+  - The registered replay with the averaging state was not needed to classify this: the weights traces and the planted check show the mechanism. If the user wants the replay, it remains available.
+  - *No fix is made here.* Changing how the floor bounds the records changes the registered rule and needs the user's decision and a new registration. v0.28.0 is used by no base or issue.
+- **bnm-93n: approach (propagation), not shown to be implementation.**
+  - The change acts only at each node's first frailty origin, as designed: market in 1964, food in 2007.
+  - Market's frailty state then differs by 0.1-0.3 at every origin through 2022 and never rejoins. The online lattice carries the perturbation forward through the base model's learned coefficients and the grid's candidate records.
+  - Market's losses are 2013-19 (−0.0103) and 2020-22 (−0.0142), 50 years after the change. In food, the grid then chooses rho 0.8 over 0.5 in 2015-21 and issues a smaller shock in 2020 (+1.61 against +2.14), which is food's 2020-22 loss.
+  - The traces cannot separate a systematic effect of the first-origin prior from path dependence: any perturbation at 1964 could move 2013-22 this much. A placebo perturbation would separate them, but it is not registered and is not run.
+- **The banking interaction: a consequence of 1hu.**
+  - Alone, 34 moves banking's lead to `up` in 2013, against 2018 in t192-rerank, and gains +0.0018.
+  - Under common support, credit-wide (source-late, from 1967) leads banking from 2010, at weights of 0.97-1.00. This holds in t193-1hu and in t193-fixes-nosuj until 2020, so `up` cannot take over early and 34's gain is gone. Decomposed: fixes-nosuj against 34 is −0.0018; suj within the combination is −0.00016.
+  - The floor fault above likely prolongs credit-wide's lead; not separated here.
+- **Classes:** 1hu implementation; 93n approach (propagation); 34 not clearly worse; suj negligible (its 2020-22 loss is −0.00002).
+
+**bnm-57e fix, registered (5 December 2026, before any code or run; the user: "fix the bug in augur and tag a new release ... then see if it addresses the issue").**
+- *The fix.* After each period's update, every pairwise record D_jk is clamped to [−B, B], with B = log(n / 1e-6) for n models. In log terms this is the bound the posterior's per-period floor puts on any model's deficit to the top under equal priors (bnm's case), so a model behind by the floor recovers once it has won back B discounted nats, as under the posterior.
+  - The output floor, the leader form, issue-time liveness and the all-live byte identity are unchanged.
+  - Through the base, a deficit can reach 2B; that is kept.
+- *Tests (augur, test first):*
+  - in the planted takeover world (the leader's signal dies at period 60, one model never live), the new leader passes 0.5 within 5 periods of the posterior's switch (now 28 against 3);
+  - every existing test still passes.
+- *Release:* augur v0.29.0, pinned in bnm.
+- *Check run t193-1hu-floor:* t193-1hu's command at the new pin, scored by `docs/studies/t193_score.clj` against t192-rerank under the harm screen as the user read it (gate (i) a non-thin fold loss not overridden by dominance; (ii); (iii) any kind). It is also compared with t193-1hu for war, growth and banking.
+  - It answers one question: does the fix remove 1hu's harm?
+  - It is not a candidate. No recombination or adoption follows from it before the 2027-Q1 issue, and t193-fixes is not rerun unless the user asks.
+
+**t193-1hu-floor result (5 December 2026): the fix does not remove 1hu's harm, and the fix itself is faulty.**
+- *Against t192-rerank:* Brier −0.00056 [−0.00123 +0.00021]; fold losses 2013-19 (−0.00132) and 2020-22 (−0.00226); alert cost −0.0037 [−0.0102 +0.0030]; AUC gain −0.0004. Clearly worse on (i).
+- *Against t193-1hu:* pooled −0.00023 [−0.00099 +0.00047]. War −0.00143 against −0.00157 (about unchanged), growth −0.00119 against −0.00148. Market gains +0.0029 on t193-1hu, but conflict loses −0.0046, a new loss.
+- *War's hand-off moved earlier* (violence holds the top weight from 2013, against history until about 2018 in t193-1hu), but war's loss stayed.
+- *The fault, mine, in v0.29.0.* The leader is the model with the largest record against the base. Where the base sits at the floor, every good model's record against it saturates at +B, so the leader is an arbitrary one of them (Clojure's `max-key` takes the last tie). Every model more than B ahead of that leader is then clamped to +B against it and ties with the others.
+  - Conflict 2003 shows it: `down` 0.46 and history 0.49, where the posterior (t192-rerank) and t193-1hu both give 0.01 and 0.99.
+  - The composition through the base, D(k, base) + D(base, leader), saturates the same way: two clamped records sum to 0.
+- So the check cannot answer whether bounding the records removes 1hu's harm.
+
+**bnm-57e corrected fix, registered (5 December 2026, before any code or run; the same request).**
+- *The leader* is the unbeaten model: the one whose smallest clamped record against any other model is largest (maximin). A pair with no shared row is compared through the base.
+- *Through the base,* the records are kept raw as well as clamped. A path through the base sums the raw records, then clamps the sum to [−B, B].
+- *Unchanged:* the per-pair clamp, the output floor, issue-time liveness and the all-live byte identity.
+- *Tests (augur, test first):*
+  - a world where the base sits far below three good models, with the arbitrary tie-break picking the weakest: the best model's weight is above 0.9, as under the posterior (fails under v0.29.0);
+  - a model sharing no row with the leader, with both far above the base: its weight follows the raw records' sum;
+  - every existing test still passes.
+- *Release:* augur v0.29.1, pinned in bnm.
+- *Check run t193-1hu-floor2:* t193-1hu's command at the new pin, scored and compared as t193-1hu-floor was (against t192-rerank under the harm screen, and against t193-1hu for war, growth, banking and conflict).
+  - It is not a candidate. No recombination or adoption follows from it before the 2027-Q1 issue.
+
+**t193-1hu-floor2 result (5 December 2026): the corrected fix removes 1hu's harm. It is a check, not a candidate.**
+- *Against t192-rerank:* Brier +0.00007 [−0.00033 +0.00055]; no fold loss (the fold rule passes); alert cost +0.0007 [−0.0044 +0.0054]; within-origin AUC 0.7063 against 0.7047 (+0.0016). Not clearly worse on (i) or (ii); every kind moved, as common support is meant to.
+- *Against t193-1hu:* +0.00040 [−0.00021 +0.00094]. War −0.00014 against −0.00157; growth −0.00083 against −0.00148; banking −0.00012 against −0.00007; conflict +0.00020, where v0.29.0 had −0.0046.
+- *Hand-offs as in the base:* war's top weight moves from history to `all` by 2013 (t192-rerank about 2012; t193-1hu about 2018). Conflict is `all` from 2008, as in t192-rerank. In banking, credit-wide no longer holds the lead: process, then booms, then `up` from 2018.
+- *What remains:* growth −0.00083 and food −0.00069, within noise at this size.
+- bnm-57e is closed. No recombination, rerun of t193-fixes or adoption follows before the 2027-Q1 issue; whether 1hu (v0.29.1) re-enters a combination is the user's call.
+
+## Food waves as a forward-only shadow (step 4, item 1; registered 5 December 2026, before any code or number)
+
+The user approved the draft for registration ("the food draft is approved for registration") after a pasted review that answered its three questions. The answers are folded in below: causal learning (Q1) with F1's intercept fixed at zero and each origin weighted equally, oil kept (Q2), the strict gate kept (Q3), and empty regime cells defined. The draft was docs/drafts/food-shadow.md at 4588e55.
+
+### Why, and what it must fix
+
+- **Objective.** Improve food price shocks' origin-level forecast (how many countries enter a shock in a wave year) while keeping the country ranking it has now.
+- **The level problem.** In the step 2 audit, t192-rerank's origin mean p tracks the origin's onset rate at only r = +0.24. In wave origins, its alerts cost 1.055 against 0.543 for the better constant rule: it misses waves.
+- **bnm-11y's mechanism.** At the food year node, the leading model (world gauges) has zero weight from 2010. A world gauge is the same for every country at an origin, so it can move the level but cannot rank. The other groups rank but carry no wave timing. Bayesian model averaging picks one model per node, so it cannot combine "level from one model, ranking from another". The standardizer cause is already fixed (`--lead-std history`, in the base); what remains is this pooling limit.
+- **The design answer.** Separate level from ranking explicitly: a common logit shift per origin carries the level, and within-origin terms carry the ranking. Both are applied on top of the issued forecast, as market crashes' rerank is. The averaging is not touched.
+
+### What stays fixed
+
+- **Base:** t192-rerank only. It does not assume 93n, 34, suj, common support or t193-1hu-floor2. The 2027-Q1 issue, bnm.ledger and the base are untouched.
+- **The shadow never feeds an issue,** and nothing under `registered/` is written.
+- **No historical score.** No variant is scored on any origin before December 2026, including pre-2003 and including as a diagnostic. No specification is chosen on history.
+- **History is used only for:** implementation, coverage counts, publication lags, identity checks, and causal fitting of the registered coefficients on resolved learning rows (the user, Q1: "causal learning is allowed and preferable"). No check prints a score.
+
+### Variants: one shadow, two theory-led variants (oil and fertiliser both kept: distinct cost-push channels, the user, Q2)
+
+Both apply to food price shocks' year country rows at the December origin, with the issued t192-rerank p as the offset. Quarter rows, aggregates and the other 12 kinds are untouched.
+
+**World gauges at origin t (F1 and F2),** read point in time at their availability dates:
+- *oil12:* the 12-month change in log Brent (world `energy/oil_brent`), stale after 30 months as the political set reads it;
+- *fert12:* the 12-month change in the log World Bank Pink Sheet fertiliser index (world `pinksheet/fertiliser`, bnm.named/load-food2; available a month after its month; stale after 4).
+- Each is standardized by its mean and population sd over the December origins from 1980 to t at which it is observed (rolling, training-only). A gauge missing at t reads 0.
+- *Theory:* cost-push pass-through. Energy and fertiliser are upstream of food production and transport, with lags of about 3-12 months into consumer food prices. Neither is a world food price, so this is not the closed world-food-price split (bnm-7yg.6), which used the FAO food index alone.
+
+**F1, level only.** logit p′ = logit p_base + δ_t, with δ_t = b_oil · oil12_t + b_fert · fert12_t.
+- The same δ_t is added to every country row at the origin, so the within-origin order is the base's, exactly (an identity test).
+- *Fit, causal, at each origin t:* the posterior mode of (b_oil, b_fert) given the learning rows known at t. The likelihood is logistic, with the base's issued logit as the offset and the two standardized gauges as the only inputs.
+  - **No intercept.** No constant term enters the fit or the shift. augur.logit/fit always frees x[0], so it is not used for F1 as it stands. The fit is either an augur option without an intercept (released test first) or a two-coefficient Newton fit in bnm.food-shadow. A free intercept would be generic rolling recalibration, which the boundary excludes.
+  - **Each origin has equal total weight.** Each learning row's weight is 1/n_s, with n_s the number of learning rows at its origin s, so each origin's rows sum to one. A common wave then counts once, not once per country.
+- *Priors:* independent Gaussians, mean +0.10 for oil and +0.15 for fertiliser, sd 0.25, on the gauges' standardized scale. These are bnm-5rn's pass-through priors, committed before its code (docs/LEADING.md, 50fff6c). Signs are expected positive; no constraint is imposed. The priors are the ridge for oil and fertiliser's collinearity; neither gauge is dropped later because of correlation or any historical score.
+- *Fallback:* with no learning origin at which a gauge is observed, the posterior mode is the prior mean, so the coefficients are the prior means. This is deterministic and is not a third variant.
+
+**F2, level plus exposure ranking.** F1's δ_t applied after a within-origin rerank (bnm.market-rerank/rerank, unchanged; features centred within the origin; one shift holds the origin's mean at the base's), with:
+- *imports × fert12:* the country's food imports share (`food/imports_share`, stale 30) times fert12_t;
+- *fuel × oil12:* the country's fuel imports share (`energy/fuel_imports_share`, stale 30) times oil12_t.
+- Each share is standardized across food's catalogue countries observed at t; a missing share reads 0. The rerank's prior is 1.0, as in growth's shadow. Its fit uses country rows with weight 1, as the rerank does; its intercept is free but cannot move the level, because the features are centred and the shift holds the origin's mean.
+- *Theory:* a world cost shock passes through most where a country imports its food and its fuel.
+- So F1 − base isolates the level, and F2 − F1 isolates the ranking.
+
+**Not included, and why:**
+- *Generic intercept recalibration:* excluded by the boundary.
+- *The world food index or the FAO 6-month indices:* the closed split, and bnm-5rn's set was chosen after looking at 2020-21.
+- *The country's own latest food inflation:* it ranked well in the Round 1 comparison (0.603 against 0.591), which is a historical score, so using it would be selection on history.
+
+**Disclosed.** The exposure interactions follow the political quarter's `food12-x-imports` form and docs/LEADING.md's pass-through reasoning. Fertiliser was among bnm-5rn's gauges, judged on 2020-22 in-sample and found not to pay as a node model (CALIBRATION 15). It enters here as a level layer, a different use, and is judged only forward.
+
+**Learning rows.** Food's year country rows under lb/onset-target, from the first December origin at which the base issued food year rows, with label-known-at ≤ t.
+
+### Issue calendar and integrity
+
+- **Issuance:** at each December origin from December 2026 through December 2028, on the issued base run after that January's refresh (the first is bnm-ewf's run for 2027-Q1).
+- **Files:** `shadow/food-level/<YYYY>-12/shadow.tsv` with base, F1 and F2 p per row, plus `manifest.edn` holding:
+  - the code commit and the feature specification;
+  - the base command and run name;
+  - the input files and their sha256s, the outputs and their sha256s;
+  - the origin and a timestamp.
+- The manifest's sha256 is recorded in CALIBRATION and committed before any of the origin's outcomes exist. A later build that does not reproduce a recorded output byte for byte is not the shadow.
+
+**Resolution,** under lb/label-known-at with food's catalogue (known-lag 18; window to t + 24):
+
+| Origin | Window closes | Resolves |
+|---|---|---|
+| December 2026 | December 2028 | June 2030 |
+| December 2027 | December 2029 | June 2031 |
+| December 2028 | December 2030 | June 2032 |
+
+The gate script refuses to run until label-known-at says an origin is known; the calendar date alone never advances it. Interim results (June 2030, June 2031) are descriptive only.
+
+### Evaluation and gate
+
+**Signs:** positive is better for every difference. AUC: candidate − base; log score, Brier and alert cost: base − candidate; false-alarm rate: base − candidate.
+
+**Reported every time:**
+- log score and Brier;
+- within-origin AUC (pooled by pairs) and pooled AUC;
+- each origin's mean p against its onset rate;
+- the 4:1 alert table at p ≥ 0.2: cost against never and always alerting, hit rate and false alarms.
+- Everything is split into wave, post-wave and calm origins:
+  - a wave origin's rate on the scored rows is at least 1.5 × 0.1630 = 0.2445 (food's 2003-2022 rate on the audit's rows, an outcome rate fixed here and not a score);
+  - a post-wave origin is the year after a wave that is not itself one;
+  - calm is the rest.
+  - **An empty cell** (for example, no wave origin among the three) is reported as "not applicable", with no claim of evidence. It counts as neither a pass nor a failure. The pooled gate below still applies in full.
+
+**Inference.**
+- A country-block bootstrap: 2000 draws, seed 1, with the same draw across origins.
+- Intervals are conditional on these three origins.
+- The level is common within an origin, so three origins carry little evidence about the level. The country bootstrap does not cover origin-to-origin variation, and the report says so beside every level number.
+
+**F1 passes only if all of these hold:**
+- (a) the pooled log-score change's interval has its lower end above 0;
+- (a′) the log-score change is above 0 in at least two of the three origins;
+- (b) within-origin AUC equals the base's at every origin (an identity check);
+- (c) the alert-cost change's interval is not wholly below 0;
+- (d) the false-alarm rate on calm origins does not rise (point estimate ≥ 0); with no calm origin, (d) is not applicable and the others decide.
+
+**F2 passes only if all of these hold:**
+- F1 passes;
+- F2 meets (a), (a′), (c) and (d) against t192-rerank;
+- F2 − F1 within-origin AUC has its interval's lower end above 0;
+- F2 − F1's log-score change is not wholly below 0.
+
+The gate is kept strict on purpose (the user, Q3): a positive point estimate with two improving origins is too weak with this little prospective evidence. **If F1 fails:** the result is "no prospective evidence established", and the gate is not relaxed. The power is low, so a failure does not show that waves are unforecastable. There are no rescue variants, and no further food-level work is scored on these origins. **If a variant passes,** it becomes a candidate; adoption is the user's call.
+
+### Build, after registration (test first; no scoring of history)
+
+1. `bnm.food-shadow`, tested in both runner lists:
+   - the two gauges and the exposure terms;
+   - F1's shift and F2's rerank-then-shift;
+   - identity tests: F1 keeps every within-origin order; F2 holds the origin mean before the shift; only food's December year country rows change; with both gauges at 0, F1 equals the base;
+   - fit tests: F1's fit has no intercept (a planted world with a pure level offset and gauges at 0 leaves the shift at 0); doubling one origin's country rows leaves F1's coefficients unchanged (equal origin weight); with no learning rows the coefficients are the prior means.
+2. `bnm.food-shadow-issue`: outputs and the manifest, under bnm.ledger/recording; it refuses an origin before December 2026 and refuses to overwrite.
+3. `docs/studies/food_shadow_gate.clj`: committed before any shadow output; it refuses to run until the labels are known.
+4. Coverage and lag checks only: gauge availability at each December origin, exposure-share coverage across food's countries, and the learning-row count. Counts only, no scores.
+
+**Food shadow built (5 December 2026; bnm-z62, 8a8c286).** Tests first.
+- *augur v0.30.0:* `augur.logit/fit` gains `:intercept false` (no constant; inputs scaled, not centred) and `:prior-mean`. 6 tests; augur suite 264, 0 failures. With the defaults the fit is unchanged; the bnm suite holds at the new pin.
+- `bnm.food-shadow`, `bnm.food-shadow-issue` and bnm.food-shadow-test (12 tests, in both runner lists). bnm suite: 1674 tests, 0 failures.
+- *The checks the user asked for before fiscal:*
+  - F1 has exactly two coefficients and no intercept. With the gauges reading nothing, the fit is the prior means and F1 equals the base byte for byte, even though the planted outcomes carry a strong level.
+  - Duplicating an origin's rows leaves F1's coefficients unchanged (to 1e-9), both in the fit and from the forecasts.
+  - F1 keeps every country's order with one common log-odds shift. F2 holds the origin's mean before the shift and then adds F1's own shift.
+  - Only food's December year country rows from the first shadow origin change. Quarter rows, regional rows and earlier origins are equal.
+  - The issue writes the output's sha256 into the manifest, returns the manifest's sha256, and refuses an existing origin.
+  - The gate refuses unresolved labels: on the real catalogue at December 2025, "labels for December 2026 are known only from month 24365" (June 2030). Empty regime cells and a missing calm cell report "not applicable".
+- *Coverage, availability and lags (docs/studies/food_shadow_coverage.clj; counts only, no fit or score printed; data/runs/logs/food-shadow-coverage.txt):*
+  - oil12 is observed at 38 of 46 Decembers, from 1988; fert12 at all 46.
+  - At December 2025, Brent reads December 2025 (lag 0) and the fertiliser index November 2025 (lag 1).
+  - Food imports and fuel imports shares cover 145 of 165 catalogue countries at 2025 (124 at 2000, 153 at 2020).
+  - F1 has 2829 learning rows over 19 origins (2003-2021) known by December 2025.
+- *Lint:* no errors in the new files. The 10 errors elsewhere in the project are false positives (format strings filled by `some->>`, and a test that checks a wrong-arity call throws).
+- *Next:* issue December 2026 after the January refresh, with bnm-ewf and growth's shadow; record the manifest's sha256 here.
+
+## Fiscal consolidations as a forward-only shadow (step 4, item 2; registered 5 December 2026, before any code or number)
+
+The user approved the draft for registration ("the fiscal draft is approved for registration") after a pasted review that answered its three questions:
+- S2's prior is N(+0.10, 0.25²), disclosed as a weak design prior, not a literature estimate (Q1);
+- the level input is the median (Q2);
+- both exp24 and bal24 are kept (Q3);
+- D2 is not fixed here (bnm-7yg.12 stays open at P3; if D2 is reopened, the one-sided gap is a separate registered target change and a prerequisite for using it).
+
+The draft was docs/drafts/fiscal-shadow.md at 244c265.
+
+### Why, and what it must fix
+
+**The target.** A fiscal consolidation is the general government balance up 1.5 points of GDP or more and expenditure down a point or more in the year, once in three years (Global Macro Database; bnm.economic-events/consolidations).
+
+**The step 2 audit of t192-rerank** (year country rows, December origins 2003-2022):
+- *Rate:* 0.2378, so a constant alert at p ≥ 0.2 is almost the right rule. The base alerts on most rows (hit 0.80, false alarms 0.69). Alerts can only become informative through better ranking.
+- *Ranking is weak and fails in waves:* within-origin AUC 0.572 overall, 0.490 at the three wave origins (2009, 2019, 2020) and 0.519 post-wave.
+- *The level chases waves:* origin mean p against rate, r = +0.08. At the post-wave origins (2010, 2021) the log gain over climatology is −0.111: the base keeps forecasting the wave after it has passed.
+
+**The mechanism.** Consolidation waves follow global downturns, as temporary stimulus is withdrawn (2010-11, 2021-22). Under the catalogue's rule, the country most likely to show "balance up 1.5, spending down 1" is one that has just expanded: spending's share of GDP rose and the balance fell over the previous two years, so withdrawal and the GDP rebound reverse both. A country that expanded long ago has already reversed. The base reads 12-month changes (the fiscal theory group in bnm.kind-theory). Given GMD's lag (a year's figure is out about nine months later), a 12-month change at a December origin compares the last two published years. Once the reversal has begun, it shows the reversal and no longer shows what is left of the expansion. The 24-month change measures the net expansion still in place against the year before the downturn, which is the part that has yet to reverse. Under an earlier decay variant, a trace also found the fiscal node's weight on `up` rather than on the theory group.
+
+**The design answer.** A two-year reversal signal for ranking (S1) and, separately, a common level that tracks how much unwinding is still pending across countries (S2). Both apply on top of the issued forecast, as food's F1 and F2 do.
+
+### What stays fixed
+
+These are as in the food registration:
+- **Base:** t192-rerank only, assuming none of 93n, 34, suj, common support or t193-1hu-floor2.
+- **The shadow never feeds an issue.**
+- **No historical score or specification choice** on any origin before December 2026, including pre-2003.
+- **History is used only for:** implementation, coverage, publication lags, identity checks, and causal fitting of the registered coefficients on resolved learning rows. A fixed-prior fallback applies only when no fit is possible.
+
+### Variants: one shadow, two theory-led variants
+
+Both apply to fiscal consolidations' year country rows at the December origin, with the issued t192-rerank p as the offset. Quarter rows, aggregates and the other 12 kinds are untouched.
+
+**Country features at origin t,** read point in time at their availability dates (GMD's annual balance and spending from data/derived/fiscal-series.tsv, as the fiscal theory group reads them; stale 30):
+- *exp24:* the 24-month change in general government expenditure, % of GDP (`fiscal/expenditure_gdp`);
+- *bal24:* the 24-month change in the general government balance, % of GDP (`fiscal/balance_gdp`).
+- Each is standardized across the fiscal catalogue's countries observed at t (population sd); a missing value reads 0.
+- *Expected signs:* + for exp24 and − for bal24. Neither sign is imposed.
+- Both are kept (the user, Q3): exp24 is the spending expansion available to withdraw, and bal24 is the deterioration available to recover, including on the revenue side. The ridge handles their overlap.
+
+**S1, ranking only.** bnm.market-rerank/rerank, unchanged, on [exp24, bal24]:
+- features centred within the origin;
+- augur.logit/fit with prior 1.0;
+- one shift holds the origin's mean p at the base's;
+- learning rows are country rows with weight 1, as in growth's G1 and food's F2.
+
+**S2, ranking plus level.** S1, then a common log-odds shift δ_t = b · u_t:
+- *u_t:* the median (robust to a few extreme or denominator-driven moves, a typical country's pending reversal, and less sensitive to coverage; the user, Q2) of the raw exp24 across the fiscal catalogue's countries observed at t, standardized over the December origins from 1980 to t at which it is observed (rolling, training-only); missing reads 0.
+- *The fit, as food's F1:* causal, at each origin t, on the learning rows known at t, with the base's issued log odds as the offset. No intercept (augur.logit/fit `:intercept false`). Each origin's rows weighted to sum to one. Prior N(+0.10, 0.25²) on the standardized scale: a weak design prior that carries the mechanism's direction (a larger two-year expansion leaves more to reverse), not a literature estimate. The sign is not constrained, so evidence can reverse it. With no learning origin the coefficient is +0.10.
+- *Theory:* the median two-year rise in spending is the pending stimulus withdrawal. It is high just after a global downturn and falls once countries have reversed, which is where the base over-forecasts.
+- So S1 − base isolates ranking, and S2 − S1 isolates the level.
+
+**Learning rows.** Fiscal's year country rows under lb/onset-target, from the first December origin at which the base issued them, with label-known-at ≤ t.
+
+**Not included, and why:**
+- *Generic intercept recalibration:* excluded.
+- *The discretionary D2 target:* its two-sided HP output gap is not point in time (bnm-7yg.12).
+- *The fiscal theory group's other inputs* (debt, spread, elections, growth, external debt): already in the base, and its offset AUC (0.633) is a historical score, so reusing the set would be selection on history.
+- *The 10-year spread:* covers 33 countries only.
+
+**Disclosed.** The design is motivated by the audit's regime numbers (wave AUC 0.490, post-wave log −0.111), which are development-sample diagnostics. The 24-month window is set by the mechanism (the downturn year plus the year after), not by any score. Both variants are therefore judged only forward.
+
+### Issue calendar and integrity
+
+- **Issuance:** at each December origin from December 2026 through December 2028, after that January's refresh, on the issued base run.
+- **Files:** `shadow/fiscal-reversal/<YYYY>-12/shadow.tsv` with base, S1 and S2 p, and `manifest.edn`, hashed and recorded in CALIBRATION before outcomes exist. The writer refuses an existing origin.
+- **Resolution,** under lb/label-known-at with fiscal's catalogue (known-lag 18; window to t + 24): December 2026 resolves June 2030, December 2027 June 2031, December 2028 June 2032. The gate refuses until the labels are known; interim results are descriptive only.
+
+### Evaluation and gate
+
+**Signs and measures** are as in the food registration:
+- log score and Brier;
+- within-origin AUC (pooled by pairs) and pooled AUC;
+- each origin's mean p against its rate;
+- the 4:1 alert table at p ≥ 0.2;
+- all split into wave, post-wave and calm origins: a wave origin's rate is at least 1.5 × 0.2378 = 0.3567, fiscal's 2003-2022 rate on the audit's rows.
+- An empty cell is reported as "not applicable", with no claim of evidence, and counts as neither a pass nor a failure. The pooled gate still applies.
+- Inference: a country-block bootstrap, 2000 draws, seed 1, the same draw across origins; 90% intervals conditional on the three origins.
+
+**S1 passes only if all of these hold** (the ranking gate, as growth's G1):
+- (a) the pooled within-origin AUC change has its lower end above 0;
+- (a′) the AUC change is above 0 in at least two of the three origins;
+- (b) the log-score change is not wholly below 0;
+- (c) the alert-cost change is not wholly below 0;
+- (d) the false-alarm rate does not rise (point estimate ≥ 0).
+
+**S2 passes only if all of these hold** (the level gate, as food's F1, on S2 − S1):
+- S1 passes;
+- S2 − S1's pooled log-score change has its lower end above 0, and is above 0 in at least two of the three origins;
+- S2's within-origin AUC equals S1's at every origin (an identity check);
+- S2 against the base meets (c), and (d) on calm origins (not applicable without one).
+
+**If S1 fails:** "no prospective evidence established". The gate is not relaxed and there are no rescue variants. **If a variant passes,** it becomes a candidate; adoption is the user's call.
+
+### Build, after registration (test first)
+
+1. `bnm.fiscal-shadow`, reusing bnm.food-shadow's level fit, gate machinery and issue writer (generalized rather than copied where possible), with tests in both runner lists:
+   - the 24-month reads at availability, the cross-country standardization and the median u_t;
+   - S1 holds the origin's mean; S2 keeps S1's order with one common shift; S2's fit has one coefficient and no intercept, and is unchanged by duplicating an origin's rows; only fiscal's December year country rows change.
+2. `bnm.fiscal-shadow-issue` and `docs/studies/fiscal_shadow_gate.clj`: committed before any output; manifest hashing, overwrite refusal and the label refusal tested.
+3. A coverage script that prints counts only: exp24 and bal24 coverage across the fiscal countries at each December, u_t's availability, the fiscal series' publication lag at the last origin, and the learning-row count.
+
+**Fiscal shadow built (5 December 2026; bnm-rjz, 7f45beb).** Tests first; bnm.fiscal-shadow-test, 13 tests, in both runner lists. bnm suite: 1687 tests, 0 failures.
+- *Shared machinery.* Food's level fit, regime split, label refusal, country-block comparison and issue writer moved to `bnm.forward-shadow`, and food now calls it. Food's 12 tests are unchanged and pass, and nothing of food has been issued. The name `bnm.shadow` was already taken by an older, unrelated tool.
+- *Identity-only checks, as for food:*
+  - The reads are 24-month changes at availability: at December 2025, 2024 against 2022.
+  - S1 reads both features, standardized across countries, with a missing value reading 0. It holds the origin's mean and changes only fiscal's December year country rows from December 2026.
+  - S2 has one coefficient and no intercept. With no rows it is +0.10. With the level input reading nothing, S2 equals S1 exactly. Duplicating an origin's rows leaves it unchanged. It keeps S1's order with one common shift.
+  - The level input is the median, then standardized over origins.
+  - The issue's manifest hashing and overwrite refusal are tested.
+  - The gate refuses unresolved labels: on the real catalogue at December 2025, December 2026 is known only from month 24365 (June 2030). Empty regime cells report "not applicable".
+- *Bug found by the coverage script and fixed:* `load-fiscal` passed the registered variables as a vector, which bnm.named/load-series calls as a set. It threw on the first real read. It now passes a set, and a test reads a small fiscal table through it, keeping only the two registered series.
+- *Coverage, availability and lags (docs/studies/fiscal_shadow_coverage.clj; counts only; data/runs/logs/fiscal-shadow-coverage.txt):*
+  - Of 171 catalogue countries, exp24 is observed for 169 and bal24 for 169 at December 2025 (96 and 89 at 1980, 153 and 152 at 2000).
+  - u_t is observed at all 46 Decembers, standardized at 45.
+  - The expenditure lag at December 2025 is 12 months for 169 countries (one at 84, one at 180).
+  - S2 has 6334 learning rows over 42 origins (1980-2021). The causal fit uses them; nothing is scored on them.
+- *Next:* issue December 2026 after the January refresh, with food and growth; record each manifest's sha256 here.
+
+## Banking crises' commodity exposure as a forward-only shadow (step 4, item 3; registered 6 December 2026, before any code or number)
+
+The user approved the draft for registration with three amendments ("With these amendments, the banking draft is approved for registration"):
+- Q1: exposure is commodity volatility times the primary share of *production*, by the existing point-in-time definition, with no export-share variant;
+- Q2: false alarms are judged on calm origins only, and the overall alert-cost check stays;
+- Q3: five origins, December 2026 to December 2030, with the AUC majority rule at three of five.
+
+The draft was docs/drafts/banking-shadow.md at 651411f.
+
+**Disclosed, a mistake in the draft (mine).** The draft said E&P's interaction uses a primary-*export* share. It does not. Their heterogeneity result is for countries with a high share of primary goods in production (and with fixed exchange rates). bnm.named already reads it that way: agriculture plus resource rents, `tools/bnm/named.clj` terms-of-trade and fx. The ToT index's net-export weighting stays useful, but volatility drops its sign and does not stand in for the production condition.
+
+### Target, stated first
+
+- **The base's banking target, unchanged:** banking_crisis as t192-rerank issues and scores it, meaning Laeven-Valencia systemic onsets in the run's catalogue (known-lag 18, 130 units), at risk as published, on the year window (t, t + 24].
+- **No spans.** The shadow does not assume bnm-suj (`--banking-spans`): rows, labels and learning rows are the base's. If suj is adopted later, this shadow is still judged on the target it was issued against, recorded in each manifest's base command.
+
+### Why
+
+- **bnm-g5t.29.** Banking crises change type with the global driver: credit booms around 2008, commodity busts in 2014-16. The 2015-22 onsets are mostly commodity exporters outside the credit-data panel, which combinations weighted on 2003-14 miss.
+- **The step 2 audit of t192-rerank:** rate 0.0315 (82 onsets over 2600 rows); within-origin AUC 0.736 overall, 0.578 at the post-wave origins (2008, 2014); p/rate 1.34; no alert at p ≥ 0.2 (hit 0, false alarms 0).
+- **The mechanism (Eberhardt & Presbitero 2021).** Where the primary sector is large, commodity price volatility, not credit growth, predicts banking crises.
+
+Kept out: bank-health encodings (NPLs, capital, liquidity; t126), the aftermath reading (t129), the boom/bust split of the ToT level (t128), credit, spans, and any export-share variant.
+
+### What stays fixed
+
+As in the food and fiscal registrations: base t192-rerank only; the shadow never feeds an issue; no historical score or specification choice on any origin before December 2026, pre-2003 included; history only for implementation, coverage, lags, identity checks and causal fitting.
+
+### Variants: one shadow, two theory-led variants (both ranking, the origin's mean held)
+
+Both re-rank banking's year country rows at the December origin with bnm.market-rerank/rerank, unchanged: the issued t192-rerank p as offset, features centred within the origin, prior 1.0, one shift holding the origin's mean p. Learning rows are country rows, weight 1.
+
+**Country inputs at origin t:**
+- *vol24:* the population sd of the monthly changes in log commodity terms of trade (`trade/commodity_tot`, stored in logs) over the 24 months to the latest month available at t, stale 9. At least 18 of the 24 changes must be present, else missing.
+- *primary:* bnm.named's existing point-in-time definition, unchanged: (agriculture share of output + resource rents / GDP) / 100, each read `:value`, stale 30, lag 24, summed with a missing component reading 0 (`:sum-or-zero`); missing only when both are.
+- *exposure* = vol24 × primary. Missing when either is missing. Standardized across the banking catalogue's countries observed at t; a missing value reads 0. Expected sign +, not imposed.
+
+**World gauge at origin t (B2 only):** *bust24*, minus the 24-month change in the log IMF all-commodities index (`commodities/all_index`, FRED PALLFNFINDEXM, stale 3), so a fall reads positive. Standardized over the December origins from 1980 to t at which it is observed (rolling); missing reads 0.
+
+**The variants:**
+- **B1, exposure:** [exposure].
+- **B2, conditioned on the global driver:** [exposure, exposure × bust24], the product of the standardized values. A world bust is common to an origin, so its own effect is removed by the centring and the mean hold.
+
+**Disclosed, earlier uses of related signals:**
+- `:tot-vol-x-primary` (12-month volatility, stale 6, times the same primary share) is in bnm.named's terms-of-trade group, scored in the October 2026 entry trials (TRIALS #10, "tot"). `:tot-vol-x-peg-x-primary` is in the fx group (TRIALS #9).
+- `:tot-vol12` and `:tot12-x-exporter` sat in t92's nine-signal coverage group, neutral with late entry (t93-entry-cov, within 0.00002).
+- These are historical scores of related signals in other uses: groups inside the averaging, a 12-month window, mixed with other signals. The 24-month window matches the year node's window and is not chosen on any score. B2's form follows growth's G2. Both variants are judged only forward.
+
+**Learning rows.** Banking's year country rows under lb/onset-target, from the first December origin at which the base issued them, with label-known-at ≤ t.
+
+### Issue calendar and integrity
+
+- Issued at each December origin from December 2026 through December 2030 (five origins), after that January's refresh, on the issued base run.
+- Files go to `shadow/banking-commodity/<YYYY>-12/` (shadow.tsv with base, B1 and B2; manifest.edn), hashed and recorded here before outcomes exist. The writer refuses an existing origin.
+- **Resolution** under lb/label-known-at with banking's catalogue (known-lag 18): December 2026 resolves June 2030, and so on to December 2030 in June 2034. A determination also needs the catalogue to hold an edition covering the window's years; if none does, the gate waits.
+- Every interim result is descriptive only.
+- **Stopping rule:** no extension past five origins, and no rescue variants after a failure.
+
+### Evaluation and gate
+
+**Measures**, as for food and fiscal: log score and Brier; within-origin and pooled AUC; origin mean p against the rate; the 4:1 alert table; all split into wave, post-wave and calm. A wave origin's rate is at least 1.5 × 0.0315 = 0.0473. Empty cells are "not applicable"; the pooled gate still applies.
+
+**Inference:** country-block bootstrap, 2000 draws, seed 1, the same draw across all five origins; 90% intervals conditional on the five origins.
+
+**B1 passes only if all hold:**
+- (a) the pooled within-origin AUC change has its lower end above 0;
+- (a′) the AUC change is above 0 in at least three of the five origins;
+- (b) the log-score change is not wholly below 0;
+- (c) the alert-cost change, over all rows, is not wholly below 0;
+- (d) the false-alarm rate on calm origins does not rise (point estimate ≥ 0); "not applicable" if no origin is calm.
+
+**B2 passes only if all hold:** B1 passes; B2 meets (a)-(d) against the base; B2 − B1's pooled within-origin AUC change has its lower end above 0.
+
+Calm-only (d) is banking's own rule, because its base never alerts: an overall (d) would fail any shadow that starts warning, including in crisis years. Growth's registered gate is unchanged.
+
+**If B1 fails:** "no prospective evidence established". **If a variant passes,** it becomes a candidate; adoption is the user's call.
+
+**Power, stated now.** At the audit's rate, five origins of about 130 countries give roughly 20 onsets. An interval excluding 0 on within-origin AUC still needs a large effect, and a failure shows little.
+
+### Build, after registration (test first)
+
+1. `bnm.banking-shadow` on bnm.forward-shadow, tests in both runner lists:
+   - vol24's window, its 18-of-24 rule; primary as bnm.named reads it; exposure missing when either part is, and its standardization;
+   - bust24's sign and rolling standardization;
+   - B2 equals B1 when the gauge reads nothing;
+   - both hold the origin's mean; only banking's December year country rows change; the rows are the base's, no span applied;
+   - the gate: (a′) at three of five, (d) on calm origins.
+2. The issue tool and `docs/studies/banking_shadow_gate.clj` (manifest hashing, overwrite refusal and the label refusal tested), committed before any output.
+3. A coverage script, counts only: vol24, primary and exposure coverage across the 130 units by December; bust24's availability; the series' lags at the last origin; the learning rows.
+
+**Banking commodity shadow built (6 December 2026; bnm-dpw, 81f484b).** Tests first; bnm.banking-shadow-test, 16 tests, in both runner lists. bnm suite: 1703 tests, 0 failures.
+- *Identity-only checks:*
+  - vol24 is the population sd of the monthly changes over the 24 months to the latest published month (stale 9), at least 18 of 24.
+  - primary equals bnm.named's, now one shared def (`bnm.named/primary-share`, used by the terms-of-trade and fx builders unchanged); exposure is missing when either part is, standardized across countries, missing reading 0.
+  - bust24 reads a fall as positive, stale 3, standardized on Decembers up to the origin only.
+  - B2 equals B1 (within 1e-9) when the bust reads nothing. Both hold the origin's mean and change only banking's December year country rows from December 2026; the shadow refuses origins after December 2030. Learning labels are lb/onset-target's on the run's catalogue, no span.
+  - The gate: (a′) at three of five; (d) on calm origins, so crisis-year alerts with quiet calm years pass (d) while the overall false-alarm rate rises. Manifest hashing, overwrite refusal and the label refusal (December 2030 known June 2034) are tested.
+- *Bug found by the coverage script and fixed:* `commodities/all_index` is not among bnm.named's default variables, so bust24 read nothing at every December and B2 would have equalled B1. The issue tool's loader now names the four registered series, with a test.
+- *Coverage, availability and lags (docs/studies/banking_shadow_coverage.clj; counts only; data/runs/logs/banking-shadow-coverage.txt):*
+  - Of 130 catalogue units at December 2025: vol24 128, primary 126, exposure 125 (91 at 1985, 125 at 2000).
+  - bust24 is observed at 32 of 46 Decembers, from December 1994.
+  - Lags at December 2025: commodity_tot 9 months for all 128 countries, at the registered stale-9 limit; agriculture 12 months (123); resource rents 48 months (125), within lag 24 plus stale 30; all_index 2.
+  - 5291 learning rows over 42 origins (1980-2021). The rerank uses them; nothing is scored on them.
+- *Open for the user:* commodity_tot sits at the stale limit. A one-month slip at an origin would leave vol24 missing almost everywhere, and B1 and B2 would then issue nearly the base. Not changed; any change is a registered amendment before December 2026's issue.
+- *Next:* issue December 2026 after the January refresh, with food, fiscal and growth; record each manifest's sha256 here.
+
+**Banking stale limit: kept as registered (user decision, 6 December 2026, before any issue).** "Keep stale-9 and proceed with the registered issue plan."
+- No extended limit, no backfill, no substitute series, and no waiting for a later IMF release to be treated as known at the December origin.
+- *At each January refresh, before issuing:* run scripts/check-feeds.py and docs/studies/banking_shadow_coverage.clj at the origin. Then issue food, fiscal, growth and banking as scheduled. Record each input's latest published month and coverage beside its manifest. Record and commit each manifest's sha256 here before any outcome exists.
+- *If commodity_tot is more than nine months old at an origin:* banking is issued exactly as registered. Missing exposure reads 0, so B1 and B2 may be nearly the base. The origin is marked here as **data-limited / effectively base** and still counts among the five. It is not skipped or replaced, because choosing origins by data availability could bias the evaluation.
+- *Reading a failure:* if banking fails with several data-limited origins, the result is "no prospective evidence established under available publication coverage". It is not read as a failure of the commodity mechanism.

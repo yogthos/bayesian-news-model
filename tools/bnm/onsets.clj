@@ -54,7 +54,10 @@
     jolt -A:tools -M -m bnm.onsets [--name onsets] [--from 1985] [--rows <run>]
                                    [--kinds a,b] [--models base,history,...] [--groups mix,ties]
                                    [--events <training run with rows/, for the event model's state>]
-                                   [--delay n] [--threads n]
+                                   [--delay n] [--threads n] [--to year]
+
+  --to year is the last year of slow observations the rows are recorded
+  from (2026 by default); a run whose origins reach 2027 needs --to 2027.
 
   --delay n gives every input group's values from n quarters before each
   row: a gain that survives the delay cannot be same-quarter leakage.
@@ -238,15 +241,32 @@
    ["violence_surge" "SYR" "2011-04"] ["violence_surge" "LBY" "2011-02"] ["market_crash" "USA" "2008-10"]
    ["market_crash" "DEU" "2001-07"] ["banking_crisis" "GBR" "2007-08"] ["banking_crisis" "GRC" "2010-05"]])
 
+(defn release-known
+  "The month an onset of `kind` dated `date` (a month index) is known, no
+  earlier than its source's release (PIT 1, bnm-7yg.8.3.1): UCDP's conflict
+  and war onsets in October of the next year (the lattice's
+  --release-calendar), banking onsets 18 months on (Laeven & Valencia's
+  convention, which data/slow/events.tsv gives its own onsets; the ESRB's
+  are written known the day they start). Other kinds keep `known`."
+  ^long [kind ^long date ^long known]
+  (case kind
+    ("conflict_onset" "war_onset") (max known (+ (* 12 (inc (quot date 12))) 9))
+    "banking_crisis" (max known (+ date 18))
+    known))
+
 (defn read-event-sets
   "data/slow/events.tsv as bnm.onset/event-sets: each onset's earliest
-  quarter, every quarter it could be, and the quarter it became known."
+  quarter, every quarter it could be, and the quarter it became known, no
+  earlier than the source's release (`release-known`)."
   [path]
-  (let [q #(quot (st/month-of %) 3)]
-    (with-open [r (io/reader path)]
-      (o/event-sets (for [line (line-seq r)
-                          :let [[kind unit date _ latest known] (str/split line #"\t" -1)]]
-                      [kind unit (q date) (q (or latest date)) (q (or known date))])))))
+   (let [q #(quot (long %) 3)
+         m st/month-of]
+     (with-open [r (io/reader path)]
+       (o/event-sets (for [line (line-seq r)
+                           :let [[kind unit date _ latest known] (str/split line #"\t" -1)
+                                 k (m (or known date))]]
+                       [kind unit (q (m date)) (q (m (or latest date)))
+                        (q (release-known kind (m date) k))])))))
 
 (defn read-events [path]
   (with-open [r (io/reader path)]
@@ -472,6 +492,28 @@
     (doseq [[j i] (map-indexed vector idx)] (aset out j (aget full (long i))))
     out))
 
+(defn train-range
+  "[lo hi]: each input's smallest and largest value over the training rows'
+  input arrays `xs` (bnm-uoc)."
+  [xs]
+  (let [xs (vec xs) k (alength ^doubles (first xs))
+        lo (double-array k Double/POSITIVE_INFINITY) hi (double-array k Double/NEGATIVE_INFINITY)]
+    (doseq [^doubles x xs, j (range k)]
+      (aset lo j (min (aget lo j) (aget x j)))
+      (aset hi j (max (aget hi j) (aget x j))))
+    [lo hi]))
+
+(defn clip-to
+  "x with each input clipped to [lo hi] (`train-range`), so a test row far
+  outside the rows a logit was fit on (Venezuela's 2019 food inflation)
+  cannot drive its log odds without bound; nil range leaves x as it is."
+  ^doubles [rng ^doubles x]
+  (if-let [[^doubles lo ^doubles hi] rng]
+    (let [out (double-array (alength x))]
+      (dotimes [j (alength x)] (aset out j (max (aget lo j) (min (aget hi j) (aget x j)))))
+      out)
+    x))
+
 (defn- keep-negative?
   "A fixed 15% of the negatives, chosen by hashing, for speed; weighted back up."
   [unit q]
@@ -585,6 +627,7 @@
                        beta nil
                        fx nil
                        prior prior
+                       rng nil
                        preds []]
                   (if-not yr
                     (with-meta preds {:prior prior})
@@ -603,6 +646,8 @@
                                       :when (and (some? y) (or y (keep-negative? unit q)))]
                                   {:x (xf r) :y y :q q :unit unit :path (when hier? (hier-path unit))
                                    :w (* (Math/pow 0.95 (/ (- q0 q) 4.0)) (if y 1.0 (/ 100.0 15.0)))})
+                          ;; the inputs' range on the rows the coefficients were fit to
+                          rng (if (some :y train) (train-range (map :x train)) rng)
                           [beta fx prior] (cond
                                             (not (some :y train)) [beta fx prior]
                                             hier? (let [f (fit-hier train k {:beta beta :fx fx :prior prior} (assoc hier-opts :raw raw))]
@@ -611,10 +656,10 @@
                                             :else [(lgt/fit train k {:prior prior :start beta :raw raw}) fx prior])
                           scored (for [{:keys [unit q y] :as r} prepared
                                        :when (and beta (= (quot q 4) yr) (>= yr score-from))]
-                                   [q (checked (lgt/predict beta (xf r) (if fx (hier/effect fx (hier-path unit)) 0.0))
+                                   [q (checked (lgt/predict beta (clip-to rng (xf r)) (if fx (hier/effect fx (hier-path unit)) 0.0))
                                              {:year yr :prior prior :unit unit})
                                     y unit])]
-                      (recur more beta fx prior (into preds scored)))))))
+                      (recur more beta fx prior rng (into preds scored)))))))
             ;; multi-task (mt-): the kind's rows and the other kinds' rows
             ;; weighted by lam, an extra column marking the others so the
             ;; kind keeps its own intercept; the coefficients are shared, so
@@ -629,6 +674,7 @@
                                            out))]
                 (loop [[yr & more] (filter #(>= % (+ 10 (first years))) years)
                        beta nil
+                       rng nil
                        preds []]
                   (if-not yr
                     preds
@@ -642,10 +688,11 @@
                                    {:x (x+ full true) :y y :w (* lam (w q y))})
                           train (concat own others)
                           beta (if (some :y own) (lgt/fit train k {:prior 100.0 :start beta :raw raw}) beta)
+                          rng (if (some :y own) (train-range (map :x train)) rng)
                           scored (for [{:keys [unit q y full]} prepared
                                        :when (and beta (= (quot q 4) yr) (>= yr score-from))]
-                                   [q (lgt/predict beta (x+ full false)) y unit])]
-                      (recur more beta (into preds scored)))))))
+                                   [q (lgt/predict beta (clip-to rng (x+ full false))) y unit])]
+                      (recur more beta rng (into preds scored)))))))
             ;; analogs (bnm.analog): fit on the resolved rows each scored
             ;; year, negatives thinned to a third of the usual sample
             run-analog
@@ -810,12 +857,27 @@
 
 (defn- f3 [x] (if x (format "%.3f" (double x)) "  -  "))
 
-(defn run [{:keys [name from rows kinds models groups delay threads] event-run :events}]
+(defn withdrawn-check
+  "Refuses --release-known and --real-lags (PIT 1, bnm-7yg.8.3.1): every
+  onset is known at its source's release and every series read at its
+  true publication without them (bnm-7yg.8.3.6, docs/AVAILABILITY.md)."
+  [opts]
+  (doseq [k [:release-known :real-lags] :when (get opts k)]
+    (throw (ex-info (str "bnm.onsets: --" (name k) " is withdrawn: every input is read as published (docs/AVAILABILITY.md)") {}))))
+
+(defn observation-years
+  "[first last] years of slow observations the rows are recorded from: from
+  1950 to --to (2026 by default, the year every run before 2027 used)."
+  [{:keys [to]}]
+  [1950 (if to (parse-long to) 2026)])
+
+(defn run [{:keys [name from rows kinds models groups delay threads] event-run :events :as opts}]
   (let [run-name (or name "onsets")
         from (parse-long (or from "1985"))
         score-from (first tune-years)
         dir (str "data/runs/" run-name)
         _ (io/make-parents (str dir "/x"))
+        _ (withdrawn-check opts)
         event-sets (read-event-sets "data/slow/events.tsv")
         events (:onsets event-sets)
         coverage-q (read-coverage "data/slow/coverage.tsv")
@@ -825,7 +887,7 @@
         variables (st/read-variables "data/slow/variables.tsv")
         [rows labels] (if rows
                         (read-rows (str "data/runs/" rows "/rows.tsv"))
-                        (let [by-month (st/read-observations "data/slow/series.tsv" 1950 2026)
+                        (let [by-month (apply st/read-observations "data/slow/series.tsv" (observation-years opts))
                               [rows mdl] (record-rows {:globals st/default-globals} variables by-month from)
                               labels (slow/input-labels mdl)]
                           (write-rows (str dir "/rows.tsv") rows labels)

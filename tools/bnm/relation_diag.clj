@@ -28,7 +28,6 @@
             [bnm.kinds :as kinds]
             [bnm.relations :as rl]
             [bnm.warm-up :as wu]
-            [bnm.world-run :as wr]
             [clojure.java.io :as io]
             [clojure.string :as str]))
 
@@ -171,7 +170,7 @@
         run (or run "t42-world-norel")
         to (or (some-> to parse-long) 2002)
         cats (kinds/catalogues)
-        graph (wr/read-graph)
+        graph (read-string (slurp "data/runs/sequencing/graph.edn"))
         ks (set (map first (keys graph)))
         ks (into ks (map second (keys graph)))
         years (into {} (pmap (fn [k] [k (read-year run k)]) ks))

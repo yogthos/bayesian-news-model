@@ -31,19 +31,24 @@
   origin: an onset dated m is known at m plus its kind's publication lag
   (`lags`, {kind months}), the rule the year node's own history gauges
   read (docs/CALIBRATION.md t133)."
-  [onsets lags kind kinds countries]
-  (let [known (fn [k ms t] (let [c (- t (get lags k 0))] (filter #(<= % c) ms)))
-        others (remove #{kind} kinds)
-        n (double (count countries))
-        world (memoize (fn [t h] (/ (reduce + 0.0 (map #(kernel (known kind (get-in onsets [kind %]) t) t h) countries)) n)))]
-    (fn [u t]
-      (let [own (known kind (get-in onsets [kind u]) t)
-            wf (world t fast-months)
-            ws (world t slow-months)]
-        [(- (kernel own t fast-months) wf)
-         (- (kernel own t slow-months) ws)
-         wf
-         (reduce + 0.0 (map #(kernel (known % (get-in onsets [% u]) t) t fast-months) others))]))))
+  ([onsets lags kind kinds countries]
+   (known-row onsets lags kind kinds countries (fn [k u _] (get-in onsets [k u]))))
+  ([onsets lags kind kinds countries listed]
+   ;; `listed` (fn [kind unit t]): the onsets the catalogue showed at t, as
+   ;; its editions listed them (bnm.lattice-banking/onsets-at; code review,
+   ;; 2 December 2026); the final catalogue in the five-argument form
+   (let [known (fn [k u t] (let [c (if (fn? lags) (lags k t) (- t (get lags k 0)))] (filter #(<= % c) (listed k u t))))
+         others (remove #{kind} kinds)
+         n (double (count countries))
+         world (memoize (fn [t h] (/ (reduce + 0.0 (map #(kernel (known kind % t) t h) countries)) n)))]
+     (fn [u t]
+       (let [own (known kind u t)
+             wf (world t fast-months)
+             ws (world t slow-months)]
+         [(- (kernel own t fast-months) wf)
+          (- (kernel own t slow-months) ws)
+          wf
+          (reduce + 0.0 (map #(kernel (known % u t) t fast-months) others))])))))
 
 (def added-names "The year gauges `with-gauges` adds." [:own-fast-net :own-slow-net :world-fast :others-fast])
 

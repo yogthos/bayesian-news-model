@@ -21,12 +21,9 @@
   what each node read, and when, is recorded in one shape.")
 
 (defn base
-  "The base poset of a lattice `spec` ({:scales :levels :parent}). A
-  :frailty-only scale (bnm.lattice, recursive step 4) keeps no sections,
-  so it is not in it; nor is a :leaf scale (step 4b), whose sections no
-  other node reads."
+  "The base poset of a lattice `spec` ({:scales :levels :parent})."
   [{:keys [scales levels parent]}]
-  {:scales (mapv :name (remove #(or (:frailty-only %) (:leaf %)) scales)) :levels levels :parent parent})
+  {:scales (mapv :name scales) :levels levels :parent parent})
 
 (defn finer
   "The scales finer than `scale`, finest first."

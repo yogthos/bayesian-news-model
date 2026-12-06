@@ -35,7 +35,7 @@
 (def turn-defs
   "Candidate turns, [stock flow]: the stock stretched while the flow falls
   from its three-year peak."
-  [[:growth3 :log-gdppc] [:anocracy :polyarchy] [:participation :assembly] [:participation :polyarchy]])
+  [[:growth3 :rel-gdppc] [:anocracy :polyarchy] [:participation :assembly] [:participation :polyarchy]])
 
 (defn- z-all
   "Each series standardized over all its country-years."

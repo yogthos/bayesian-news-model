@@ -39,7 +39,7 @@
 (deftest leading-from-declarations-is-the-hand-built-reader
   (if-not (.exists (io/file series-path))
     (println "leading-from-declarations-is-the-hand-built-reader: no" series-path ", skipped")
-    (let [db (merge (nm/load-series series-path (st/read-variables "data/slow/variables.tsv") {:real-lags true})
+    (let [db (merge (nm/load-series series-path (st/read-variables "data/slow/variables.tsv"))
                     (nm/load-food2))
           old (ref-leading db)
           [names new] (nm/leading db)
@@ -120,7 +120,7 @@
 (deftest the-other-builders-from-declarations
   (if-not (.exists (io/file series-path))
     (println "the-other-builders-from-declarations: no" series-path ", skipped")
-    (let [db (nm/load-series series-path (st/read-variables "data/slow/variables.tsv") {:real-lags true})
+    (let [db (nm/load-series series-path (st/read-variables "data/slow/variables.tsv"))
           units (sort (distinct (map first (filter #(= "trade/commodity_tot" (second %)) (keys db)))))
           months (vec (range (+ (* 12 1985) 2) (* 12 2026) 3))
           wc (nm/world-credit db (set units) months)
@@ -187,7 +187,7 @@
 (deftest the-political-builders-from-declarations
   (if-not (.exists (io/file series-path))
     (println "the-political-builders-from-declarations: no" series-path ", skipped")
-    (let [db (nm/load-series series-path (st/read-variables "data/slow/variables.tsv") {:real-lags true})
+    (let [db (nm/load-series series-path (st/read-variables "data/slow/variables.tsv"))
           units (sort (distinct (map first (filter #(= "people/infant_mortality" (second %)) (keys db)))))
           months (vec (range (+ (* 12 1985) 2) (* 12 2026) 3))
           check (fn [label old [names new] expect-names]

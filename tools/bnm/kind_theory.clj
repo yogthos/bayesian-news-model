@@ -20,7 +20,7 @@
   rules of thumb: external debt, reserves, inflation, growth; Reinhart and
   Rogoff 2009) and the global push, US monetary tightening (the Volcker
   defaults of 1982-83, 2022's). :sign, each input's direction in that
-  literature, read only by --theory-signs (bnm-7yg.6)."
+  literature (the withdrawn --theory-signs read it, bnm-7yg.6)."
   [{:name :external-debt :var "debt/external_gni" :read [:value] :stale 30 :sign 1}
    {:name :reserves :var "debt/reserves_months" :read [:value] :stale 30 :sign -1}
    {:name :inflation :var "economy/inflation" :read [:value] :stale 30 :sign 1}
@@ -379,13 +379,6 @@
 
 (defn decls "A kind's theory signals, or nil." [kind] (get by-kind kind))
 
-(defn signs
-  "A theory's declared sign per input (bnm-7yg.6, --theory-signs), or nil
-  unless every input declares one."
-  [kind]
-  (let [ds (decls kind)]
-    (when (and (seq ds) (every? :sign ds)) (mapv :sign ds))))
-
 (def decay-stocks
   "t137 (reports/Crisis aftermath and trend reversal.md, rank 2): each
   theory's legacy stocks, the levels an onset leaves raised for years
@@ -487,30 +480,18 @@
   last value decayed toward the region's mean) with the share missing as
   one more input. :add true (t112): the offset kept and only the theory's slopes,
   b.z past the intercept, added to a country's year log odds through
-  :offset-add; the level stays the lattice's. :raw true (t121): the
-  slopes' priors on each column's own scale (bnm.theory/fits).
+  :offset-add; the level stays the lattice's.
   :penalties (t124): a precision multiplier per raw input.
   :decay {:d (fn [unit origin]) :levels [raw index]} (t137): after the
   inputs, d (the decay since the kind's last known onset, 0 when none) and
   each listed input's standardized value times d, so the slope on a legacy
   stock changes with time since the onset (a non-proportional hazard) and
-  the aftermath has its own level. :precision p (t138): the interactions'
-  prior precision p times the default's, so a few post-onset rows cannot
-  give them a large slope; d and the inputs at the default. :level false
-  (t139): no d column, only the stocks times d, so the year node's history
-  gauges keep the aftermath's level and it is not counted twice.
-  :signs (bnm-7yg.6): one of -1, 0, +1 per raw input; a slope fit against
-  its sign is held at zero (bnm.theory/fits :signs); the imputed missing
-  share and the decay columns are free. Not with :shapes. :half-life h
+  the aftermath has its own level. :half-life h
   (bnm-7yg.6): the fit weights each row by 0.5^(age / h years)
   (bnm.theory/fits). :level :history (bnm-7yg.6), with :half-life: the
   half-life sets the slopes, the full history the level (bnm.theory/fits)."
   ([sp row width] (with-theory sp row width {}))
-  ([{:keys [scales levels start end target offset parent] :as sp} row width {:keys [add impute shapes raw penalties decay signs half-life level]}]
-  (when (and signs shapes)
-    (throw (ex-info "bnm.kind-theory: :signs takes no :shapes: each input is five shape columns" {})))
-  (when (and signs (not= width (count signs)))
-    (throw (ex-info "bnm.kind-theory: one sign per raw input" {:width width :signs signs})))
+  ([{:keys [scales levels start end target offset parent] :as sp} row width {:keys [add impute shapes penalties decay half-life level]}]
   (when (and add decay)
     (throw (ex-info "bnm.kind-theory: :decay goes with a theory that sets the offset, not :add" {})))
   (when (and add shapes)
@@ -519,30 +500,22 @@
         per (:per (first (filter #(= :year (:name %)) scales)))
         os (filter #(zero? (mod (inc (- % start)) per)) (range start (inc end)))
         ;; bnm-s6m: missing inputs filled (bnm.impute), the share missing a column more
-        pens (cond penalties (column-penalties penalties {:shapes shapes :impute impute})
-                   ;; t138: the decay's interactions held tighter, all else at the default
-                   (:precision decay) (column-penalties (repeat width 1.0) {:shapes shapes :impute impute}))
+        pens (when penalties (column-penalties penalties {:shapes shapes :impute impute}))
         [row width] (if impute [(im/impute row width countries (vec os) parent) (inc width)] [row width])
         zs (vec (for [i (range width)] (th/place-z (fn [u t] (nth (row u t) i)) countries os 20)))
         inputs (if shapes
                  (fn [u t] (let [r (row u t)] (vec (mapcat (fn [i z] (shape (some-> r (nth i)) (z u t))) (range width) zs))))
                  (fn [u t] (mapv #(% u t) zs)))
-        level? (not (false? (:level decay)))
         inputs (if-let [{:keys [d levels]} decay]
                  (fn [u t] (let [dv (double (or (d u t) 0.0))
                                  xs (map #(* dv (double (or ((zs %) u t) 0.0))) levels)]
-                             (into (inputs u t) (if level? (cons dv xs) xs))))
+                             (into (inputs u t) (cons dv xs))))
                  inputs)
         pens (if (and pens decay)
-               (into (cond-> pens level? (conj 1.0)) (repeat (count (:levels decay)) (double (or (:precision decay) 1.0))))
+               (into (conj pens 1.0) (repeat (count (:levels decay)) 1.0))
                pens)
-        ;; x[0] the intercept's; the missing share and the decay's columns free
-        sv (when signs
-             (vec (concat [0] signs (when impute [0])
-                          (when-let [{:keys [levels]} decay] (repeat (+ (count levels) (if level? 1 0)) 0)))))
-        args (cond-> {:places countries :origins os :prior 1.0 :inputs inputs :raw (boolean raw) :penalties pens
+        args (cond-> {:places countries :origins os :prior 1.0 :inputs inputs :penalties pens
                       :target (fn [u t] (target :year u t))}
-               sv (assoc :signs sv)
                half-life (assoc :half-life half-life)
                level (assoc :level level))]
     (if add
@@ -555,7 +528,7 @@
                              (when (and (= :year scale) (cs place))
                                (when-let [^doubles b (get fits t)]
                                  (reduce + 0.0 (map-indexed (fn [i z] (* (aget b (inc i)) (double (or z 0.0)))) (inputs place t))))))
-               :kind-theory {:fits fits :inputs inputs :add true :raw (boolean raw) :penalties pens :signs sv :half-life half-life :level level}))
+               :kind-theory {:fits fits :inputs inputs :add true :penalties pens :half-life half-life :level level}))
       (let [off (th/offsets args)
             members (members-fn sp)]
         (assoc sp
@@ -563,7 +536,7 @@
                          (if (= :year scale)
                            (th/any-of (keep #(get off [% t]) (members place)))
                            (when offset (offset scale place t))))
-               :kind-theory {:offsets off :inputs inputs :raw (boolean raw) :penalties pens :signs sv :half-life half-life :level level}))))))
+               :kind-theory {:offsets off :inputs inputs :penalties pens :half-life half-life :level level}))))))
 
 (defn with-own-inputs
   "[row width] for a spec whose year node already reads a theory
@@ -583,18 +556,15 @@
 (defn with-kind-theory
   "The named kinds' specs with their declared theory (`decls`) read from
   the slow table `db`; those in `add` on top of their offset (t112). The
-  last argument, a map: :signed, the kinds whose slopes keep their
-  declared signs; :half-lives, {kind years} for the theory fit's memory
-  (bnm-7yg.6)."
+  last argument, a map: :half-lives, {kind years} for the theory fit's
+  memory; :levels, the kinds whose half-life fit keeps the full history's
+  level (bnm-7yg.6)."
   ([specs kinds db] (with-kind-theory specs kinds db #{}))
   ([specs kinds db add] (with-kind-theory specs kinds db add false))
   ([specs kinds db add impute] (with-kind-theory specs kinds db add impute false))
-  ([specs kinds db add impute shapes] (with-kind-theory specs kinds db add impute shapes false))
-  ([specs kinds db add impute shapes raw] (with-kind-theory specs kinds db add impute shapes raw nil))
-  ([specs kinds db add impute shapes raw decay] (with-kind-theory specs kinds db add impute shapes raw decay nil))
-  ([specs kinds db add impute shapes raw decay decay-precision] (with-kind-theory specs kinds db add impute shapes raw decay decay-precision true))
-  ([specs kinds db add impute shapes raw decay decay-precision decay-level] (with-kind-theory specs kinds db add impute shapes raw decay decay-precision decay-level {}))
-  ([specs kinds db add impute shapes raw decay decay-precision decay-level {:keys [signed half-lives levels] :or {signed #{} half-lives {} levels #{}}}]
+  ([specs kinds db add impute shapes] (with-kind-theory specs kinds db add impute shapes nil))
+  ([specs kinds db add impute shapes decay] (with-kind-theory specs kinds db add impute shapes decay {}))
+  ([specs kinds db add impute shapes decay {:keys [half-lives levels] :or {half-lives {} levels #{}}}]
   (reduce (fn [acc k]
             (let [ds (or (decls k) (throw (ex-info (str "bnm.kind-theory: no theory declared for " k) {:kind k})))]
               (check-loaded ds db)
@@ -607,29 +577,24 @@
                     (assoc acc kd (with-theory sp row width
                                     {:add (contains? add kd) :impute (if (set? impute) (contains? impute kd) impute)
                                      :shapes (if (set? shapes) (contains? shapes kd) shapes)
-                                     :raw (if (set? raw) (contains? raw kd) raw)
                                      :decay (when-let [d (get decay kd)]
-                                              (cond-> {:d d :levels (decay-levels k)}
-                                                decay-precision (assoc :precision decay-precision)
-                                                (false? decay-level) (assoc :level false)))
-                                     :signs (when (contains? signed kd)
-                                              (or (signs k) (throw (ex-info (str "bnm.kind-theory: no signs declared for " k) {:kind k}))))
+                                              {:d d :levels (decay-levels k)})
                                      :half-life (get half-lives kd)
                                      :level (when (contains? levels kd) :history)})))
                   acc))))
           specs kinds)))
 
 (defn with-global-theory-row
-  "`with-global-theory`'s core on a given row: opts :impute, :shapes and
-  :raw (raw-scale priors, t123), each true or a set of kinds;
-  :driver-precision (t124), the world drivers' precision multiplier."
-  [specs kinds row {:keys [impute shapes raw driver-precision]}]
+  "`with-global-theory`'s core on a given row: opts :impute, true or a set
+  of kinds; :driver-precision (t124), the world drivers' precision
+  multiplier."
+  [specs kinds row {:keys [impute driver-precision]}]
   (let [on (fn [o k] (if (set? o) (contains? o k) (boolean o)))]
     (reduce (fn [acc k]
               (when-not (global-kinds k)
                 (throw (ex-info (str "bnm.kind-theory: the global layer is for the economic kinds, not " k) {:kind k})))
               (if (contains? acc k)
-                (update acc k with-theory row (count global) (cond-> {:add true :impute (on impute k) :shapes (on shapes k) :raw (on raw k)}
+                (update acc k with-theory row (count global) (cond-> {:add true :impute (on impute k)}
                                                          driver-precision (assoc :penalties (driver-penalties driver-precision))))
                 acc))
             specs kinds)))
@@ -639,12 +604,10 @@
   their offset (with-theory :add): its slopes refit at each origin, the
   drivers moving every country's level together and the interactions
   moving the exposed ones. Goes with a kind's own theory, which sets the
-  offset. impute, shapes and raw: true, false or a set of kinds."
+  offset. impute: true, false or a set of kinds."
   ([specs kinds db] (with-global-theory specs kinds db false))
-  ([specs kinds db impute] (with-global-theory specs kinds db impute false))
-  ([specs kinds db impute shapes] (with-global-theory specs kinds db impute shapes false))
-  ([specs kinds db impute shapes raw] (with-global-theory specs kinds db impute shapes raw nil))
-  ([specs kinds db impute shapes raw driver-precision]
+  ([specs kinds db impute] (with-global-theory specs kinds db impute nil))
+  ([specs kinds db impute driver-precision]
    (check-loaded global db)
-   (with-global-theory-row specs kinds (:row (sg/assemble db global)) {:impute impute :shapes shapes :raw raw :driver-precision driver-precision})))
+   (with-global-theory-row specs kinds (:row (sg/assemble db global)) {:impute impute :driver-precision driver-precision})))
 
