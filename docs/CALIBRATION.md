@@ -6905,3 +6905,19 @@ Calm-only (d) is banking's own rule, because its base never alerts: an overall (
    - the gate: (a′) at three of five, (d) on calm origins.
 2. The issue tool and `docs/studies/banking_shadow_gate.clj` (manifest hashing, overwrite refusal and the label refusal tested), committed before any output.
 3. A coverage script, counts only: vol24, primary and exposure coverage across the 130 units by December; bust24's availability; the series' lags at the last origin; the learning rows.
+
+**Banking commodity shadow built (6 December 2026; bnm-dpw, 81f484b).** Tests first; bnm.banking-shadow-test, 16 tests, in both runner lists. bnm suite: 1703 tests, 0 failures.
+- *Identity-only checks:*
+  - vol24 is the population sd of the monthly changes over the 24 months to the latest published month (stale 9), at least 18 of 24.
+  - primary equals bnm.named's, now one shared def (`bnm.named/primary-share`, used by the terms-of-trade and fx builders unchanged); exposure is missing when either part is, standardized across countries, missing reading 0.
+  - bust24 reads a fall as positive, stale 3, standardized on Decembers up to the origin only.
+  - B2 equals B1 (within 1e-9) when the bust reads nothing. Both hold the origin's mean and change only banking's December year country rows from December 2026; the shadow refuses origins after December 2030. Learning labels are lb/onset-target's on the run's catalogue, no span.
+  - The gate: (a′) at three of five; (d) on calm origins, so crisis-year alerts with quiet calm years pass (d) while the overall false-alarm rate rises. Manifest hashing, overwrite refusal and the label refusal (December 2030 known June 2034) are tested.
+- *Bug found by the coverage script and fixed:* `commodities/all_index` is not among bnm.named's default variables, so bust24 read nothing at every December and B2 would have equalled B1. The issue tool's loader now names the four registered series, with a test.
+- *Coverage, availability and lags (docs/studies/banking_shadow_coverage.clj; counts only; data/runs/logs/banking-shadow-coverage.txt):*
+  - Of 130 catalogue units at December 2025: vol24 128, primary 126, exposure 125 (91 at 1985, 125 at 2000).
+  - bust24 is observed at 32 of 46 Decembers, from December 1994.
+  - Lags at December 2025: commodity_tot 9 months for all 128 countries, at the registered stale-9 limit; agriculture 12 months (123); resource rents 48 months (125), within lag 24 plus stale 30; all_index 2.
+  - 5291 learning rows over 42 origins (1980-2021). The rerank uses them; nothing is scored on them.
+- *Open for the user:* commodity_tot sits at the stale limit. A one-month slip at an origin would leave vol24 missing almost everywhere, and B1 and B2 would then issue nearly the base. Not changed; any change is a registered amendment before December 2026's issue.
+- *Next:* issue December 2026 after the January refresh, with food, fiscal and growth; record each manifest's sha256 here.
