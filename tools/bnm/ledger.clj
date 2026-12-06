@@ -12,7 +12,7 @@
     jolt -A:tools -M -m bnm.ledger score --issue 2026-Q4-r1 --scale year [--kinds a,b]
     jolt -A:tools -M -m bnm.ledger claim [--scale year]
     jolt -A:tools -M -m bnm.ledger size-check [--run t49-world-norel]
-    jolt -A:tools -M -m bnm.ledger port --issue 2026-Q4-r4   (after a jolt upgrade)
+    jolt -A:tools -M -m bnm.ledger port --issue 2026-Q4-r4   (after a jolt or dependency upgrade)
     jolt -A:tools -M -m bnm.ledger port --base true
 
   An issue is a quarter, YYYY-Qn, or a corrected issue of one, YYYY-Qn-rN.
@@ -833,31 +833,81 @@
 (defn tag-of "The version tag of a jolt version string: \"jolt v0.8.32\" -> \"v0.8.32\"." [version]
   (last (str/split (str version) #" ")))
 
+;; A toolchain is what runs the code besides the code: the installed jolt and
+;; every dependency's pin. A port is to a toolchain, so a dependency bumped is
+;; ported like a jolt upgrade (thirtieth note to L1).
+
+(defn deps-pins
+  "{lib pin} of a deps map: a git dependency's sha, a maven one's version, a
+  local one's root."
+  [deps]
+  (into (sorted-map)
+        (for [[lib coord] deps]
+          [lib (or (:git/sha coord) (:mvn/version coord) (:local/root coord))])))
+
+(defn- deps-pins-of
+  "Pins of `deps`, whether already pins or deps coordinates."
+  [deps]
+  (when deps
+    (into (sorted-map) (for [[lib v] deps] [lib (if (map? v) (get (deps-pins {lib v}) lib) v)]))))
+
+(defn installed-toolchain
+  "{:jolt :deps} of this checkout: the installed jolt and deps.edn's pins."
+  []
+  {:jolt (str/trim (str (:out (sh/sh "jolt" "--version"))))
+   :deps (deps-pins (:deps (read-string (slurp "deps.edn"))))})
+
+(defn- as-toolchain
+  "`tc` as {:jolt :deps}: a bare jolt version runs on `own-deps`."
+  [tc own-deps]
+  (if (map? tc) tc {:jolt tc :deps own-deps}))
+
+(defn toolchain-key
+  "The key a port to `tc` is registered under, beside a reference made on
+  `own-deps`: the jolt version alone when the pins are the same (as ports
+  were keyed before), else the jolt and a hash of the pins."
+  [tc own-deps]
+  (let [{:keys [jolt deps]} (as-toolchain tc own-deps)]
+    (if (or (nil? own-deps) (= (deps-pins-of deps) (deps-pins-of own-deps)))
+      jolt
+      (str jolt " +deps " (subs (sfc/sha256-hex (.getBytes (pr-str (deps-pins-of deps)) "UTF-8")) 0 10)))))
+
+(defn key-tag
+  "The directory name of a port's key: \"jolt v0.8.33\" -> \"v0.8.33\",
+  \"jolt v0.8.33 +deps 0123456789\" -> \"v0.8.33+deps-0123456789\"."
+  [k]
+  (let [[_ v h] (re-matches #"\S+ (\S+)(?: \+deps (\S+))?" (str k))]
+    (if h (str v "+deps-" h) (or v (tag-of k)))))
+
 (def ports-dir "registered/ledger-ports/")
 
-(defn port-path [issue version] (str ports-dir issue "/" (tag-of version) "/forecasts.tsv"))
+(defn port-path [issue k] (str ports-dir issue "/" (key-tag k) "/forecasts.tsv"))
 
 (def ports
-  "Registered ports of issues to later jolt versions (thirtieth note to L1):
-  {issue {jolt version {:forecasts SHA-256 :max-diff d}}}, written by
+  "Registered ports of issues to later toolchains (thirtieth note to L1):
+  {issue {toolchain-key {:forecasts SHA-256 :max-diff d}}}, written by
   `bnm.ledger port --issue X` beside the issue, never in place of it."
   {"2026-Q4-r3" {"jolt v0.8.32" {:forecasts "6b65438e31a6e0a65a46d7e8bac27e702e8fddaa181077336b1bfde27f0655fd"
                                  :max-diff 4.36652380919611E-11}}})
 
 (defn reference-for
-  "{:path :sha} of what issue `prev` must reproduce on `version` (the
-  installed jolt): its registered forecasts.tsv on the jolt its manifest
-  records, else its registered port to `version`; refuses with neither."
-  ([prev manifest version] (reference-for prev manifest version {:issued issued :ports ports}))
-  ([prev manifest version {:keys [issued ports]}]
-   (cond (= version (:jolt manifest))
-         {:path (str ledger-dir prev "/forecasts.tsv") :sha (get-in issued [prev :files "forecasts.tsv"])}
-         (get-in ports [prev version])
-         {:path (port-path prev version) :sha (get-in ports [prev version :forecasts])}
-         :else
-         (throw (ex-info (str "bnm.ledger: " prev " was issued on " (:jolt manifest) " and this is " version
-                              ": port it first (jolt -A:tools -M -m bnm.ledger port --issue " prev "); refusing")
-                         {:issue prev :jolt version})))))
+  "{:path :sha} of what issue `prev` must reproduce on `tc`, the installed
+  toolchain ({:jolt :deps}, or a bare jolt version on the manifest's
+  pins): its registered forecasts.tsv on the toolchain its manifest records,
+  else its registered port to `tc`; refuses with neither."
+  ([prev manifest tc] (reference-for prev manifest tc {:issued issued :ports ports}))
+  ([prev manifest tc {:keys [issued ports]}]
+   (let [own (deps-pins-of (:deps manifest))
+         tc (as-toolchain tc own)
+         k (toolchain-key tc own)]
+     (cond (= k (:jolt manifest))
+           {:path (str ledger-dir prev "/forecasts.tsv") :sha (get-in issued [prev :files "forecasts.tsv"])}
+           (get-in ports [prev k])
+           {:path (port-path prev k) :sha (get-in ports [prev k :forecasts])}
+           :else
+           (throw (ex-info (str "bnm.ledger: " prev " was issued on " (:jolt manifest) " and this is " k
+                                ": port it first (jolt -A:tools -M -m bnm.ledger port --issue " prev "); refusing")
+                           {:issue prev :toolchain tc}))))))
 
 (defn repro-script
   "The script issue `prev`'s own commit runs (twenty-ninth and thirtieth
@@ -900,12 +950,19 @@
            last
            read-string))
 
+(defn overlay-deps!
+  "The worktree `wt`'s deps.edn with `deps` as its :deps, the rest its own."
+  [wt deps]
+  (let [f (str wt "/deps.edn")]
+    (spit f (pr-str (assoc (read-string (slurp f)) :deps deps)))))
+
 (defn run-at-commit!
   "Runs `repro-script` for issue `prev` in a temporary worktree at its
   manifest's :code-commit with this checkout's data, on the installed
-  jolt; the worktree is removed after, pass or fail. Returns the summary
-  printed after `tag`; refuses without one."
-  [prev {:keys [sh repo manifest tmp]} script-text tag]
+  jolt and, given `deps`, those dependencies in place of the commit's (a
+  port to a toolchain); the worktree is removed after, pass or fail.
+  Returns the summary printed after `tag`; refuses without one."
+  [prev {:keys [sh repo manifest tmp deps write-deps!] :or {write-deps! overlay-deps!}} script-text tag]
   (let [commit (:code-commit manifest)
         wt (str (str/replace (str tmp) #"/+$" "") "/bnm-ledger-" prev)
         script (str wt "-run.clj")
@@ -918,6 +975,7 @@
     (ok (sh "git" "worktree" "add" "--detach" wt commit) (str "a worktree at " commit))
     (try
       (ok (sh "ln" "-s" (str repo "/data") (str wt "/data")) "linking the data")
+      (when deps (write-deps! wt deps))
       (spit script script-text)
       (println "rerunning" prev "at its own commit" commit "on" (str inputs-root prev))
       (let [{:keys [out err]} (sh "jolt" "-A:tools" "-M" script :dir wt)
@@ -934,8 +992,13 @@
       (finally (sh "git" "worktree" "remove" "--force" wt)))))
 
 (defn- defaults [prev]
-  {:sh sh/sh :repo (.getCanonicalPath (io/file ".")) :manifest (read-manifest prev) :check check-issue
-   :tmp (System/getProperty "java.io.tmpdir") :jolt (installed-jolt)})
+  (let [manifest (read-manifest prev)
+        tc (installed-toolchain)
+        deps (:deps (read-string (slurp "deps.edn")))]
+    (cond-> {:sh sh/sh :repo (.getCanonicalPath (io/file ".")) :manifest manifest :check check-issue
+             :tmp (System/getProperty "java.io.tmpdir") :jolt (:jolt tc) :toolchain tc}
+      ;; the commit runs on this checkout's pins when they differ from its own
+      (and (:deps manifest) (not= (deps-pins-of (:deps manifest)) (:deps tc))) (assoc :deps deps))))
 
 (defn reproduce-at-commit!
   "Reruns registered issue `prev` at its own commit on the installed jolt
@@ -943,9 +1006,9 @@
   reference (`reference-for`) byte for byte. Returns the summary with the
   reference's hash, the columns and the commit."
   ([prev] (reproduce-at-commit! prev (defaults prev)))
-  ([prev {:keys [check manifest jolt reference] :as opts}]
+  ([prev {:keys [check manifest jolt toolchain reference] :as opts}]
    (check prev)
-   (let [{:keys [path sha]} (or reference (reference-for prev manifest jolt))
+   (let [{:keys [path sha]} (or reference (reference-for prev manifest (or toolchain jolt)))
          _ (when-not reference (check-file path sha))
          r (run-at-commit! prev opts (repro-script prev (:repo opts) path :reproduce nil) "REPRODUCED")]
      (when-not (:reproduced r)
@@ -954,18 +1017,20 @@
             :columns (or (:columns opts) (str/split (first (str/split-lines (slurp path))) #"\t"))))))
 
 (defn port-issue!
-  "Ports issue `prev` to the installed jolt (thirtieth note to L1): reruns
-  it at its own commit on its archive, checks the text against its
-  registered forecasts with `close-text`, writes it beside the issue
-  (`port-path`) and prints what to register in `ports`."
+  "Ports issue `prev` to the installed toolchain (thirtieth note to L1):
+  reruns it at its own commit on its archive, on this checkout's pins,
+  checks the text against its registered forecasts with `close-text`,
+  writes it beside the issue (`port-path`) and prints what to register in
+  `ports`."
   [prev]
-  (let [{:keys [manifest jolt check repo] :as opts} (defaults prev)
-        path (port-path prev jolt)
+  (let [{:keys [manifest toolchain check repo] :as opts} (defaults prev)
+        k (toolchain-key toolchain (deps-pins-of (:deps manifest)))
+        path (port-path prev k)
         out (str repo "/data/runs/ledger-" prev "-port.tsv")]
     (check prev)
-    (when (= jolt (:jolt manifest)) (throw (ex-info (str "bnm.ledger: " prev " was issued on " jolt "; nothing to port") {})))
-    (when (or (get-in ports [prev jolt]) (.exists (io/file path)))
-      (throw (ex-info (str "bnm.ledger: " prev " is already ported to " jolt " (" path "); a port is never redone") {})))
+    (when (= k (:jolt manifest)) (throw (ex-info (str "bnm.ledger: " prev " was issued on " k "; nothing to port") {})))
+    (when (or (get-in ports [prev k]) (.exists (io/file path)))
+      (throw (ex-info (str "bnm.ledger: " prev " is already ported to " k " (" path "); a port is never redone") {})))
     (io/delete-file out true)
     (run-at-commit! prev opts (repro-script prev repo (str ledger-dir prev "/forecasts.tsv") :port out) "PORTED")
     (let [text (slurp out)
@@ -973,9 +1038,9 @@
       (io/make-parents path)
       (spit path text)
       (let [sha (sfc/sha256-file path)]
-        (println "ported" prev "to" jolt ":" rows "rows, largest difference" max-diff)
+        (println "ported" prev "to" k ":" rows "rows, largest difference" max-diff)
         (println "register in bnm.ledger/ports:")
-        (prn {prev {jolt {:forecasts sha :max-diff max-diff}}})
+        (prn {prev {k {:forecasts sha :max-diff max-diff}}})
         {:path path :forecasts sha :max-diff max-diff}))))
 
 ;; --- issuing ---------------------------------------------------------------------
@@ -1040,35 +1105,69 @@ To check by hand:
   v0.8.32 with no row differing (thirtieth note to L1)."
   "jolt v0.8.32")
 
+(def base-toolchain
+  "The toolchain the base files were made on: `base-jolt` and the pins of
+  `base-code`'s deps.edn."
+  {:jolt base-jolt
+   :deps {'io.github.jlt-commons/augur "f1b03680dbc1530a9fa5a47914a0816a48d3f13f"
+          'io.github.jlt-commons/dodeca "20b01f749d8789ae5d6a6756649a2278d240199d"}})
+
 (def base-ports
-  "The base's forecasts ported to later jolt versions (thirtieth note to
-  L1): {jolt version {kind SHA-256}}, under data/runs/<base>@<tag>/, written
-  by `bnm.ledger port --base true`."
+  "The base's forecasts ported to later toolchains (thirtieth note to L1):
+  {toolchain-key {kind SHA-256}}, under data/runs/<base>@<key-tag>/,
+  written by `bnm.ledger port --base true`."
   {})
 
 (defn base-reference
-  "{:dir :files} the issue's base check compares with on `version`, the
-  installed jolt: the base's own files on `base-jolt`, else its registered
-  port; refuses with neither."
-  ([version] (base-reference version base-jolt base-ports))
-  ([version made-on ported]
-   (cond (= version made-on) {:dir (str "data/runs/" base) :files base-files}
-         (ported version) {:dir (str "data/runs/" base "@" (tag-of version)) :files (ported version)}
-         :else (throw (ex-info (str "bnm.ledger: the base files were made on " made-on " and this is " version
-                                    ": port them first (jolt -A:tools -M -m bnm.ledger port --base true); refusing")
-                               {:jolt version})))))
+  "{:dir :files} the issue's base check compares with on `tc`, the
+  installed toolchain ({:jolt :deps}, or a bare jolt version on the base's
+  pins): the base's own files on `made-on`, else its registered port;
+  refuses with neither."
+  ([tc] (base-reference tc base-toolchain base-ports))
+  ([tc made-on ported]
+   (let [made-on (as-toolchain made-on (:deps base-toolchain))
+         tc (as-toolchain tc (:deps made-on))
+         k (toolchain-key tc (:deps made-on))]
+     (cond (= k (:jolt made-on)) {:dir (str "data/runs/" base) :files base-files}
+           (ported k) {:dir (str "data/runs/" base "@" (key-tag k)) :files (ported k)}
+           :else (throw (ex-info (str "bnm.ledger: the base files were made on " (:jolt made-on) " and its pins, and this is "
+                                      k ": port them first (jolt -A:tools -M -m bnm.ledger port --base true); refusing")
+                                 {:toolchain tc}))))))
 
 (defn base-code-check
   "Refuses an issue whose code (`code-diff`, git's names of the files under
   `code-paths` that differ from `base-code`) is not the base's, bnm.ledger
   aside: the forward ledger issues the base of record, never a reading it
-  was not built on."
-  [code-diff]
-  (when-let [differing (seq (remove #{ledger-path} (str/split-lines (or code-diff ""))))]
-    (when (some seq differing)
-      (throw (ex-info (str "bnm.ledger: the code is not the base's (" base "): issue from a worktree at " base-code
-                           " until a new base is chosen; differing: " (str/join " " (take 5 differing)))
-                      {:base-code base-code})))))
+  was not built on. deps.edn may differ in its pins alone, to a toolchain
+  the base is ported to (or being ported to, `porting?`): `base-edn` and
+  `head-edn` are deps.edn at `base-code` and here."
+  ([code-diff] (base-code-check code-diff nil))
+  ([code-diff {:keys [base-edn head-edn toolchain base-ports porting?] :or {base-ports base-ports}}]
+   (let [differing (remove #{ledger-path} (filter seq (str/split-lines (or code-diff ""))))
+         deps? (some #{"deps.edn"} differing)
+         others (remove #{"deps.edn"} differing)]
+     (when (or (seq others) (and deps? (nil? head-edn)))
+       (throw (ex-info (str "bnm.ledger: the code is not the base's (" base "): issue from a worktree at " base-code
+                            " until a new base is chosen; differing: " (str/join " " (take 5 differing)))
+                       {:base-code base-code})))
+     (when deps?
+       (when (not= (dissoc base-edn :deps) (dissoc head-edn :deps))
+         (throw (ex-info "bnm.ledger: deps.edn differs from the base's beyond its pins; refusing" {})))
+       (when-not porting?
+         (base-reference toolchain base-toolchain base-ports)))
+     nil)))
+
+(defn- deps-edn-at
+  "deps.edn at `commit` as data."
+  [commit]
+  (read-string (git "show" (str commit ":deps.edn"))))
+
+(defn- code-check!
+  "base-code-check on this checkout, `porting?` when porting the base."
+  [porting?]
+  (base-code-check (apply git "diff" "--name-only" base-code "HEAD" "--" (remove #{"test"} code-paths))
+                   {:base-edn (deps-edn-at base-code) :head-edn (read-string (slurp "deps.edn"))
+                    :toolchain (installed-toolchain) :porting? porting?}))
 
 (defn issue!
   [{:keys [issue quarter date run]}]
@@ -1083,7 +1182,7 @@ To check by hand:
     (when (.exists (io/file dir)) (throw (ex-info (str dir " exists; an issue is never redone") {:dir dir})))
     (let [dirty (apply git "status" "--porcelain" "--" code-paths)]
       (when (seq dirty) (throw (ex-info (str "bnm.ledger: commit the code first:\n" dirty) {}))))
-    (base-code-check (apply git "diff" "--name-only" base-code "HEAD" "--" (remove #{"test"} code-paths)))
+    (code-check! false)
     (let [commit (git "rev-parse" "HEAD")
           prev (previous-issue issued id)
           repro (when prev (reproduce-at-commit! prev))
@@ -1106,7 +1205,7 @@ To check by hand:
             _ (when (not= (set ks) (set (keys kinds/tiers)))
                 (throw (ex-info (str "bnm.ledger: the run's kinds " (vec ks) " are not the base's") {:kinds ks})))
             base-check (if (= before base-inputs)
-                         (let [{bdir :dir bfiles :files} (base-reference (installed-jolt))
+                         (let [{bdir :dir bfiles :files} (base-reference (installed-toolchain))
                                shas (check-base bdir bfiles)
                                rp (into (sorted-map)
                                         (for [k ks]
@@ -1128,7 +1227,7 @@ To check by hand:
                       :code-commit commit
                       :command (command-line args)
                       :jolt (str/trim (:out (sh/sh "jolt" "--version")))
-                      :deps (select-keys (:deps (read-string (slurp "deps.edn"))) ['io.github.jlt-commons/augur 'io.github.jlt-commons/dodeca])
+                      :deps (:deps (read-string (slurp "deps.edn")))
                       :end end :issue-month issue-month
                       :origins (into (sorted-map) (for [s [:quarter-lead :quarter-w2 :year :half-decade]] [s (latest-origin s end)]))
                       :inputs before
@@ -1449,28 +1548,29 @@ To check by hand:
     (spit (str "data/runs/" run "/ledger-size-check.txt") (str out))))
 
 (defn port-base!
-  "Ports the base's forecasts to the installed jolt (thirtieth note to L1):
-  runs its command through base-end on this code (which must be the
-  base's), checks each kind with `close-text` against the base's files,
-  and prints what to register in `base-ports`."
+  "Ports the base's forecasts to the installed toolchain (thirtieth note to
+  L1): runs its command through base-end on this code (which must be the
+  base's, deps.edn's pins aside), checks each kind with `close-text`
+  against the base's files, and prints what to register in `base-ports`."
   []
-  (let [jolt (installed-jolt)
-        out (str base "@" (tag-of jolt))
+  (let [tc (installed-toolchain)
+        k (toolchain-key tc (:deps base-toolchain))
+        out (str base "@" (key-tag k))
         dir (str "data/runs/" out)]
-    (base-code-check (apply git "diff" "--name-only" base-code "HEAD" "--" (remove #{"test"} code-paths)))
-    (when (= jolt base-jolt) (throw (ex-info (str "bnm.ledger: the base files were made on " jolt "; nothing to port") {})))
-    (when (or (base-ports jolt) (.exists (io/file dir)))
-      (throw (ex-info (str "bnm.ledger: the base is already ported to " jolt " (" dir "); a port is never redone") {})))
+    (code-check! true)
+    (when (= k base-jolt) (throw (ex-info (str "bnm.ledger: the base files were made on " k "; nothing to port") {})))
+    (when (or (base-ports k) (.exists (io/file dir)))
+      (throw (ex-info (str "bnm.ledger: the base is already ported to " k " (" dir "); a port is never redone") {})))
     (check-base (str "data/runs/" base) base-files)
     (apply wr/-main (command out base-end))
     (let [r (into (sorted-map)
-                  (for [k (keys base-files)]
-                    [k (assoc (close-text (slurp (str "data/runs/" base "/" k "/forecasts.tsv"))
-                                          (slurp (str dir "/" k "/forecasts.tsv")))
-                              :sha (sha256-big (str dir "/" k "/forecasts.tsv")))]))]
-      (println "ported" base "to" jolt "; largest difference" (apply max (map :max-diff (vals r))))
+                  (for [kind (keys base-files)]
+                    [kind (assoc (close-text (slurp (str "data/runs/" base "/" kind "/forecasts.tsv"))
+                                             (slurp (str dir "/" kind "/forecasts.tsv")))
+                                 :sha (sha256-big (str dir "/" kind "/forecasts.tsv")))]))]
+      (println "ported" base "to" k "; largest difference" (apply max (map :max-diff (vals r))))
       (println "register in bnm.ledger/base-ports:")
-      (prn {jolt (update-vals r :sha)})
+      (prn {k (update-vals r :sha)})
       r)))
 
 (defn -main [& args]

@@ -830,3 +830,78 @@
       (is (= "registered/ledger-ports/2026-Q4-r3/v0.8.32/forecasts.tsv" path))
       (is (= sha (sfc/sha256-file path)) "the port on disk is the registered one")
       (is (< (get-in lg/ports ["2026-Q4-r3" "jolt v0.8.32" :max-diff]) lg/port-tolerance)))))
+
+(deftest a-port-is-to-a-toolchain-the-jolt-and-every-dependency
+  ;; a dependency bumped is ported like a jolt upgrade: the base's code on
+  ;; the new toolchain must match the base's files up to arithmetic
+  (let [base-deps (:deps lg/base-toolchain)
+        bumped (assoc base-deps 'io.github.jlt-commons/dodeca "ea37db9b3c296abbfc3c7652800f04270e131637")]
+    (testing "the pins: a git dependency's sha, a maven one's version"
+      (is (= {'a/b "abc" 'c/d "1.2.3"}
+             (lg/deps-pins {'a/b {:git/url "u" :git/tag "v1" :git/sha "abc"} 'c/d {:mvn/version "1.2.3"}}))))
+    (testing "the base's toolchain is v0.8.32 on a1bfd89's dependencies"
+      (is (= lg/base-jolt (:jolt lg/base-toolchain)))
+      (is (= {'io.github.jlt-commons/augur "f1b03680dbc1530a9fa5a47914a0816a48d3f13f"
+              'io.github.jlt-commons/dodeca "20b01f749d8789ae5d6a6756649a2278d240199d"}
+             base-deps)))
+    (testing "a key is the jolt alone on the reference's dependencies, as ports were keyed before"
+      (is (= "jolt v0.9.0" (lg/toolchain-key {:jolt "jolt v0.9.0" :deps base-deps} base-deps)))
+      (let [k (lg/toolchain-key {:jolt "jolt v0.9.0" :deps bumped} base-deps)]
+        (is (re-matches #"jolt v0\.9\.0 \+deps [0-9a-f]{10}" k))
+        (is (re-matches #"v0\.9\.0\+deps-[0-9a-f]{10}" (lg/key-tag k)))
+        (is (not= k (lg/toolchain-key {:jolt "jolt v0.9.0" :deps (assoc bumped 'x/y "1")} base-deps)))))
+    (testing "the base's reference on a toolchain"
+      (is (= {:dir (str "data/runs/" lg/base) :files lg/base-files} (lg/base-reference lg/base-toolchain)))
+      (let [tc {:jolt lg/base-jolt :deps bumped}
+            k (lg/toolchain-key tc base-deps)]
+        (is (thrown-with-msg? Exception #"port --base true" (lg/base-reference tc lg/base-toolchain {})))
+        (is (= {:dir (str "data/runs/" lg/base "@" (lg/key-tag k)) :files {"coup" "ccc"}}
+               (lg/base-reference tc lg/base-toolchain {k {"coup" "ccc"}})))))
+    (testing "an issue's reference on a toolchain whose dependencies differ from its manifest's"
+      (let [manifest {:jolt "jolt v0.8.32" :deps {'io.github.jlt-commons/augur {:git/sha "aaa"}}}
+            tc {:jolt "jolt v0.8.32" :deps {'io.github.jlt-commons/augur "bbb"}}
+            k (lg/toolchain-key tc {'io.github.jlt-commons/augur "aaa"})
+            reg {:issued {"X" {:files {"forecasts.tsv" "own"}}} :ports {"X" {k {:forecasts "ported"}}}}]
+        (is (= {:path "registered/ledger/X/forecasts.tsv" :sha "own"}
+               (lg/reference-for "X" manifest {:jolt "jolt v0.8.32" :deps {'io.github.jlt-commons/augur "aaa"}} reg)))
+        (is (= {:path (str "registered/ledger-ports/X/" (lg/key-tag k) "/forecasts.tsv") :sha "ported"}
+               (lg/reference-for "X" manifest tc reg)))
+        (is (thrown-with-msg? Exception #"port --issue X"
+                              (lg/reference-for "X" manifest (assoc-in tc [:deps 'io.github.jlt-commons/augur] "ccc") reg)))))))
+
+(deftest deps-edn-may-differ-from-the-base's-only-in-ported-pins
+  (let [base-edn {:paths ["src" "resources"] :deps {'io.github.jlt-commons/augur {:git/sha "f1b03680dbc1530a9fa5a47914a0816a48d3f13f"}
+                                                     'io.github.jlt-commons/dodeca {:git/sha "20b01f749d8789ae5d6a6756649a2278d240199d"}}
+                  :aliases {:tools {:extra-paths ["tools"]}}}
+        bumped (assoc-in base-edn [:deps 'io.github.jlt-commons/dodeca :git/sha] "ea37db9")
+        tc {:jolt lg/base-jolt :deps (lg/deps-pins (:deps bumped))}
+        k (lg/toolchain-key tc (:deps lg/base-toolchain))]
+    (is (nil? (lg/base-code-check "deps.edn\n" {:base-edn base-edn :head-edn base-edn :toolchain lg/base-toolchain :base-ports {}}))
+        "the same pins")
+    (is (thrown-with-msg? Exception #"port --base true"
+                          (lg/base-code-check "deps.edn\n" {:base-edn base-edn :head-edn bumped :toolchain tc :base-ports {}}))
+        "new pins, not yet ported")
+    (is (nil? (lg/base-code-check "deps.edn\n" {:base-edn base-edn :head-edn bumped :toolchain tc :base-ports {k {"coup" "c"}}}))
+        "new pins, ported")
+    (is (nil? (lg/base-code-check "deps.edn\n" {:base-edn base-edn :head-edn bumped :toolchain tc :base-ports {} :porting? true}))
+        "new pins, while porting the base to them")
+    (is (thrown-with-msg? Exception #"deps.edn differs from the base's beyond its pins"
+                          (lg/base-code-check "deps.edn\n" {:base-edn base-edn :head-edn (assoc bumped :paths ["src"])
+                                                            :toolchain tc :base-ports {k {"coup" "c"}}})))
+    (is (thrown-with-msg? Exception #"issue from a worktree at a1bfd89"
+                          (lg/base-code-check "deps.edn\ntools/bnm/named.clj\n" {:base-edn base-edn :head-edn bumped :toolchain tc
+                                                                                 :base-ports {k {"coup" "c"}}})))))
+
+(deftest a-rerun-at-an-issue's-commit-takes-the-installed-pins
+  (let [calls (atom []) written (atom nil)
+        fake (fn [& args] (swap! calls conj (vec args))
+               (if (= "jolt" (first args)) {:exit 0 :out "REPRODUCED {:issue \"X\" :reproduced true :lines 2}" :err ""} {:exit 0 :out "" :err ""}))
+        opts {:sh fake :repo "/repo" :manifest {:code-commit "abc1234" :jolt "jolt v0.8.32"} :tmp "/tmp"
+              :deps {'io.github.jlt-commons/augur {:git/url "u" :git/sha "new"}}
+              :write-deps! (fn [wt deps] (reset! written [wt deps]))}]
+    (lg/run-at-commit! "X" opts "(println 1)" "REPRODUCED")
+    (is (= ["/tmp/bnm-ledger-X" {'io.github.jlt-commons/augur {:git/url "u" :git/sha "new"}}] @written)
+        "the worktree's deps.edn gets this checkout's :deps before the run")
+    (reset! written nil)
+    (lg/run-at-commit! "X" (dissoc opts :deps) "(println 1)" "REPRODUCED")
+    (is (nil? @written) "without :deps the commit's own are kept")))
