@@ -6676,3 +6676,21 @@ The gate is kept strict on purpose (the user, Q3): a positive point estimate wit
 2. `bnm.food-shadow-issue`: outputs and the manifest, under bnm.ledger/recording; it refuses an origin before December 2026 and refuses to overwrite.
 3. `docs/studies/food_shadow_gate.clj`: committed before any shadow output; it refuses to run until the labels are known.
 4. Coverage and lag checks only: gauge availability at each December origin, exposure-share coverage across food's countries, and the learning-row count. Counts only, no scores.
+
+**Food shadow built (5 December 2026; bnm-z62, 8a8c286).** Tests first.
+- *augur v0.30.0:* `augur.logit/fit` gains `:intercept false` (no constant; inputs scaled, not centred) and `:prior-mean`. 6 tests; augur suite 264, 0 failures. With the defaults the fit is unchanged; the bnm suite holds at the new pin.
+- `bnm.food-shadow`, `bnm.food-shadow-issue` and bnm.food-shadow-test (12 tests, in both runner lists). bnm suite: 1674 tests, 0 failures.
+- *The checks the user asked for before fiscal:*
+  - F1 has exactly two coefficients and no intercept. With the gauges reading nothing, the fit is the prior means and F1 equals the base byte for byte, even though the planted outcomes carry a strong level.
+  - Duplicating an origin's rows leaves F1's coefficients unchanged (to 1e-9), both in the fit and from the forecasts.
+  - F1 keeps every country's order with one common log-odds shift. F2 holds the origin's mean before the shift and then adds F1's own shift.
+  - Only food's December year country rows from the first shadow origin change. Quarter rows, regional rows and earlier origins are equal.
+  - The issue writes the output's sha256 into the manifest, returns the manifest's sha256, and refuses an existing origin.
+  - The gate refuses unresolved labels: on the real catalogue at December 2025, "labels for December 2026 are known only from month 24365" (June 2030). Empty regime cells and a missing calm cell report "not applicable".
+- *Coverage, availability and lags (docs/studies/food_shadow_coverage.clj; counts only, no fit or score printed; data/runs/logs/food-shadow-coverage.txt):*
+  - oil12 is observed at 38 of 46 Decembers, from 1988; fert12 at all 46.
+  - At December 2025, Brent reads December 2025 (lag 0) and the fertiliser index November 2025 (lag 1).
+  - Food imports and fuel imports shares cover 145 of 165 catalogue countries at 2025 (124 at 2000, 153 at 2020).
+  - F1 has 2829 learning rows over 19 origins (2003-2021) known by December 2025.
+- *Lint:* no errors in the new files. The 10 errors elsewhere in the project are false positives (format strings filled by `some->>`, and a test that checks a wrong-arity call throws).
+- *Next:* issue December 2026 after the January refresh, with bnm-ewf and growth's shadow; record the manifest's sha256 here.
