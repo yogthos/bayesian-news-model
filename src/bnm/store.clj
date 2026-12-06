@@ -118,7 +118,6 @@
    :stats (:stats mdl)
    :calibration (:calibration mdl)
    :spread (:spread mdl)
-   :coverage-since (:coverage-since mdl)
    :pool (model/pool->data (:pool mdl))})
 
 (defn- volumes-part [mdl]
@@ -149,7 +148,7 @@
         (throw (ex-info "stored node does not fit the structure" {:id (:id row)}))))
     (model/refresh!
      (merge mdl
-            (select-keys header [:bin :exposure :stats :calibration :spread :coverage-since])
+            (select-keys header [:bin :exposure :stats :calibration :spread])
             {:pending (or pending {})}
             (when track {:track (track/<-part track)})
             (when volumes
@@ -165,8 +164,7 @@
                          :pending (read-part store :pending)
                          :track (read-part store :track)}
                         (read-nodes store nil))]
-      (assoc mdl :saved {:bin (:bin mdl) :ids (mapv :id (:nodes mdl)) :track (:track mdl)
-                         :coverage-since (:coverage-since mdl)}))))
+      (assoc mdl :saved {:bin (:bin mdl) :ids (mapv :id (:nodes mdl)) :track (:track mdl)}))))
 
 (defn save-model!
   "Writes `mdl` to `store`. When it has learned since it was last saved to
@@ -180,15 +178,13 @@
         fresh? (and saved (= (:bin saved) (:bin mdl)) (= (:ids saved) ids))]
     (if fresh?
       (write! store (cond-> {:pending (:pending mdl {})}
-                      (not (identical? (:track saved) (:track mdl))) (assoc :track (track/->part (:track mdl)))
-                      ;; a source's coverage begins mid-bin: the header says from which bin
-                      (not= (:coverage-since saved) (:coverage-since mdl)) (assoc :header (header mdl)))
+                      (not (identical? (:track saved) (:track mdl))) (assoc :track (track/->part (:track mdl))))
               [] [])
       (write! store {:header (header mdl) :volumes (volumes-part mdl) :pending (:pending mdl {})
                      :track (track/->part (:track mdl))}
               (rows mdl)
               (vec (remove (set ids) (node-ids store)))))
-    (assoc mdl :saved {:bin (:bin mdl) :ids ids :track (:track mdl) :coverage-since (:coverage-since mdl)})))
+    (assoc mdl :saved {:bin (:bin mdl) :ids ids :track (:track mdl)})))
 
 ;; --- one node at a time ---------------------------------------------------------------------
 

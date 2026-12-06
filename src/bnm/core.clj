@@ -121,7 +121,13 @@
                           c (ev/channel e)]
                       (if (or (nil? c) (nil? a1) (and last-bin (<= b last-bin)))
                         m
-                        (update-in m [:pending b source] (fnil conj [])
+                        (update-in (cond-> m
+                                     ;; an event of a day the week's coverage leaves out:
+                                     ;; the week is read as it was before coverage
+                                     (when-let [cov (get-in m [:pending b :coverage source])]
+                                       (not (contains? cov date)))
+                                     (update-in [:pending b :coverage] dissoc source))
+                                   [:pending b source] (fnil conj [])
                                    [a1 (sector s1) a2 (sector s2)
                                     (when (and adm (geo/province? adm)) adm)
                                     c (double (or n 1))]))))
@@ -134,30 +140,23 @@
   only some days of a week has its week's counts read per covered day, and
   is absent from a week it covered on fewer than :min-coverage-days (3 by
   default). A covered day moves time on as an event does, so event-free
-  covered weeks close the ones before. Days in a bin already learned are
-  ignored, like late events, and recording a day twice is recording it
-  once. A week that already holds the source's events with no coverage
-  (buffered before coverage was recorded) keeps the legacy reading: its
-  coverage is not taken. Returns the model."
+  covered weeks close the ones before. Give a day's coverage before its
+  events: a week already holding the source's events with no coverage
+  (read before coverage was kept) keeps the legacy reading, and so does a
+  covered week that is given an event of a day it doesn't cover. Days in
+  a bin already learned are ignored, like late events, and recording a
+  day twice is recording it once. Returns the model."
   [m source days]
   (let [bd (bin-days m)
         last-bin (:bin m)
-        bins (map #(t/bin-of (t/day %) bd) days)
-        ;; the first bin read through coverage: a bin already holding the
-        ;; source's events with none recorded keeps the legacy reading
-        since (or (get-in m [:coverage-since source])
-                  (when (seq bins)
-                    (let [b0 (apply min bins)]
-                      (if (and (seq (get-in m [:pending b0 source]))
-                               (nil? (get-in m [:pending b0 :coverage source])))
-                        (inc b0)
-                        b0))))
-        m (cond-> m since (assoc-in [:coverage-since source] since))
-        m (reduce (fn [m [d b]]
-                    (if (or (and last-bin (<= b last-bin)) (< b since))
-                      m
-                      (update-in m [:pending b :coverage source] (fnil conj (sorted-set)) d)))
-                  m (map vector days bins))
+        m (reduce (fn [m d]
+                    (let [b (t/bin-of (t/day d) bd)
+                          legacy? (and (seq (get-in m [:pending b source]))
+                                       (nil? (get-in m [:pending b :coverage source])))]
+                      (if (or (and last-bin (<= b last-bin)) legacy?)
+                        m
+                        (update-in m [:pending b :coverage source] (fnil conj (sorted-set)) d))))
+                  m days)
         newest (some->> (keys (:pending m)) seq (apply max))]
     (if newest (advance m newest) m)))
 

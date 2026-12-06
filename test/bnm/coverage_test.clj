@@ -78,20 +78,19 @@
         (is (= (:exposure absent) (:exposure m)) "3 days under a minimum of 4: absent")))))
 
 (deftest coverage-is-idempotent-and-order-free
-  ;; once a source's coverage has begun, a week's coverage may come before
-  ;; or after its events, and more than once
+  ;; a week's coverage is given before its events, and may be given again
   (let [ds (range 4)
         once (feed 3 (constantly ds) true)
         twice (reduce (fn [m w]
                         (let [ds (map #(+ (* 7 w) %) ds)]
                           (as-> m m
-                            (if (zero? w) (bnm/add-coverage m "newsroom" (map date ds)) m)
+                            (bnm/add-coverage m "newsroom" (map date ds))
                             (reduce #(bnm/add-events %1 "newsroom" (day-events %2)) m ds)
                             (bnm/add-coverage m "newsroom" (map date ds))
                             (bnm/add-coverage m "newsroom" (map date (reverse ds))))))
                       (bnm/create cfg) (range 3))
         twice (bnm/add-events twice "newsroom" (day-events 21))]
-    (is (= (:exposure once) (:exposure twice)) "coverage after the events, and again, reads the same")
+    (is (= (:exposure once) (:exposure twice)) "coverage given again, in any order, reads the same")
     (is (= (node-bytes once) (node-bytes twice)))
     (testing "a day of a week already learned is ignored, like a late event"
       (is (= (:pending once) (:pending (bnm/add-coverage once "newsroom" [(date 0)])))))))
@@ -101,7 +100,7 @@
                     (let [ds (map #(+ (* 7 w) %) (range 7))
                           m (bnm/add-coverage m "newsroom" [(date (* 7 w))])]
                       (reduce (fn [m d] (-> m (bnm/add-events "gdelt" (day-events d))
-                                            (bnm/add-events "newsroom" (day-events d))))
+                                            (cond-> (= d (* 7 w)) (bnm/add-events "newsroom" (day-events d)))))
                               m ds)))
                   (bnm/create cfg) (range 4))
         m (bnm/add-events m "gdelt" (day-events 28))]
@@ -115,7 +114,6 @@
         st (store/memory-store)
         back (store/load-model (do (store/save-model! st m) st))]
     (is (= (:pending m) (:pending back)) "pending coverage survives a save and load")
-    (is (= (:coverage-since m) (:coverage-since back)) "and where the source's coverage began")
     (is (= #{(date 0) (date 1)} (set (get-in back [:pending (t/bin-of start 7) :coverage "newsroom"]))))))
 
 (deftest covered-days-move-time-on-without-events
@@ -140,9 +138,32 @@
     (let [close #(bnm/add-events % "newsroom" (day-events 7))]
       (is (= (:exposure (close legacy)) (:exposure (close upgraded))) "the week reads as it always did"))
     (testing "the next week is coverage-aware"
-      (let [m (-> (bnm/add-events upgraded "newsroom" (day-events 7))
-                  (bnm/add-coverage "newsroom" (map date [7 8 9 10])))]
+      (let [m (-> (bnm/add-coverage upgraded "newsroom" (map date [7 8 9 10]))
+                  (bnm/add-events "newsroom" (day-events 7)))]
         (is (= 4 (count (get-in m [:pending (inc b) :coverage "newsroom"]))))))))
 
 (deftest a-covered-day-is-a-date
   (is (thrown? Exception (bnm/add-coverage (bnm/create cfg) "newsroom" ["not-a-day"]))))
+
+(deftest legacy-weeks-are-kept-week-by-week
+  ;; one call covering two weeks: the first held events read before coverage
+  ;; was kept, and stays legacy; the second is read per covered day
+  (let [b (t/bin-of start 7)
+        legacy (reduce #(bnm/add-events %1 "newsroom" (day-events %2)) (bnm/create cfg) (range 7))
+        m (bnm/add-coverage legacy "newsroom" (map date (concat [4 5 6] [7 8 9 10])))]
+    (is (nil? (get-in m [:pending b :coverage "newsroom"])) "the legacy week takes no coverage")
+    (is (= 4 (count (get-in m [:pending (inc b) :coverage "newsroom"]))) "the next week does")))
+
+(deftest an-event-of-an-uncovered-day-returns-its-week-to-the-legacy-reading
+  ;; a host that learns events read before coverage into a covered week:
+  ;; scaling them by the covered days would overcount, dropping them would lose them
+  (let [b (t/bin-of start 7)
+        covered (-> (bnm/create cfg)
+                    (bnm/add-coverage "newsroom" (map date [0 1 2 3]))
+                    (as-> m (reduce #(bnm/add-events %1 "newsroom" (day-events %2)) m [0 1 2 3])))
+        mixed (bnm/add-events covered "newsroom" (day-events 5))
+        plain (reduce #(bnm/add-events %1 "newsroom" (day-events %2)) (bnm/create cfg) [0 1 2 3 5])]
+    (is (= 4 (count (get-in covered [:pending b :coverage "newsroom"]))))
+    (is (nil? (get-in mixed [:pending b :coverage "newsroom"])))
+    (let [close #(bnm/add-events % "newsroom" (day-events 7))]
+      (is (= (:exposure (close plain)) (:exposure (close mixed))) "read exactly as without coverage"))))
