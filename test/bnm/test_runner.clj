@@ -131,6 +131,7 @@
             [bnm.market-rerank-test]
             [bnm.dev-folds-test]
             [bnm.ledger-test]
+            [bnm.calibration-replay-test]
             [bnm.engine-test]
             [bnm.regime-test]
             [bnm.modules-world3-test]
@@ -303,6 +304,7 @@
     bnm.market-rerank-test
     bnm.dev-folds-test
     bnm.ledger-test
+    bnm.calibration-replay-test
     bnm.episodes-test
     bnm.stat-test
     bnm.table-test
