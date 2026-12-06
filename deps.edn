@@ -8,8 +8,8 @@
                                      :git/tag "v0.30.0"
                                      :git/sha "3a9eb99f6bd25b0c98b6e337fec43ffbd6eb0b64"}
         io.github.jlt-commons/dodeca {:git/url "https://github.com/jlt-commons/dodeca"
-                                      :git/tag "v0.1.0"
-                                      :git/sha "20b01f749d8789ae5d6a6756649a2278d240199d"}}
+                                      :git/tag "v0.1.4"
+                                      :git/sha "ef23763cd1f59437cbe26c2a628ebcba89842b14"}}
 
  :aliases
  {:test {:extra-paths ["test" "tools"]
