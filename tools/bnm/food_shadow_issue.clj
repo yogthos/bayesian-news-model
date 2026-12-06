@@ -8,6 +8,7 @@
   docs/CALIBRATION.md and commit before the origin's outcomes are out.
   jolt -A:tools -M -m bnm.food-shadow-issue <base-run> <year> <end>"
   (:require [bnm.food-shadow :as fs]
+            [bnm.forward-shadow :as fw]
             [bnm.growth-shadow-issue :as gi]
             [bnm.ledger :as lg]
             [bnm.named :as nm]
@@ -15,27 +16,15 @@
             [bnm.world-run :as wr]
             [clojure.java.io :as io]
             [clojure.java.shell :as sh]
-            [clojure.pprint :as pp]
             [clojure.string :as str]))
 
 (def kind "food_price_shock")
 
-(defn rows->tsv [rows]
-  (apply str "place\tbase\tF1\tF2\n"
-         (for [{:keys [place base F1 F2]} rows] (str place "\t" base "\t" F1 "\t" F2 "\n"))))
-
 (defn write-origin!
-  "Writes `rows` to `dir`/shadow.tsv and `manifest` (with the output's
-  sha256 and the row count added) to `dir`/manifest.edn; returns the
-  manifest's sha256. Refuses when `dir` exists: an issued origin is never
-  rewritten."
+  "Writes `rows` (place, base, F1, F2) and `manifest` to `dir`; returns the
+  manifest's sha256; refuses an existing origin (bnm.forward-shadow)."
   [dir rows manifest]
-  (when (.exists (io/file dir)) (throw (ex-info (str dir " exists: an issued origin is never rewritten") {:dir dir})))
-  (let [out (str dir "/shadow.tsv") mpath (str dir "/manifest.edn")]
-    (io/make-parents out)
-    (spit out (rows->tsv rows))
-    (spit mpath (with-out-str (pp/pprint (assoc manifest :outputs (lg/hashes [out]) :rows (count rows)))))
-    (lg/sha256-big mpath)))
+  (fw/write-origin! dir [:base :F1 :F2] rows manifest))
 
 (defn -main [run year end]
   (let [t (+ (* 12 (parse-long year)) 11)
@@ -60,7 +49,7 @@
                                             :priors fs/priors :intercept false :origin-weight "1/n per origin"
                                             :functions '[bnm.food-shadow/readers bnm.food-shadow/level-rows bnm.food-shadow/level-fit
                                                          bnm.food-shadow/exposure-fn bnm.food-shadow/f1 bnm.food-shadow/f2
-                                                         bnm.market-rerank/rerank augur.logit/fit]
+                                                         bnm.market-rerank/rerank bnm.forward-shadow/level-fit augur.logit/fit]
                                             :first-origin fs/first-origin :train-from fs/train-from :rerank-prior 1.0}
                             :base-run run :offset "the base run's food_price_shock year country p" :base-command cmd
                             :inputs (lg/hashes (sort (distinct read)))})]

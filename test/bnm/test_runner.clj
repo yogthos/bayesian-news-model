@@ -126,6 +126,7 @@
             [bnm.common-support-test]
             [bnm.growth-shadow-test]
             [bnm.food-shadow-test]
+            [bnm.fiscal-shadow-test]
             [bnm.market-rerank-test]
             [bnm.dev-folds-test]
             [bnm.ledger-test]
@@ -296,6 +297,7 @@
     bnm.common-support-test
     bnm.growth-shadow-test
     bnm.food-shadow-test
+    bnm.fiscal-shadow-test
     bnm.market-rerank-test
     bnm.dev-folds-test
     bnm.ledger-test
