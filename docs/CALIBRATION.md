@@ -6921,3 +6921,9 @@ Calm-only (d) is banking's own rule, because its base never alerts: an overall (
   - 5291 learning rows over 42 origins (1980-2021). The rerank uses them; nothing is scored on them.
 - *Open for the user:* commodity_tot sits at the stale limit. A one-month slip at an origin would leave vol24 missing almost everywhere, and B1 and B2 would then issue nearly the base. Not changed; any change is a registered amendment before December 2026's issue.
 - *Next:* issue December 2026 after the January refresh, with food, fiscal and growth; record each manifest's sha256 here.
+
+**Banking stale limit: kept as registered (user decision, 6 December 2026, before any issue).** "Keep stale-9 and proceed with the registered issue plan."
+- No extended limit, no backfill, no substitute series, and no waiting for a later IMF release to be treated as known at the December origin.
+- *At each January refresh, before issuing:* run scripts/check-feeds.py and docs/studies/banking_shadow_coverage.clj at the origin. Then issue food, fiscal, growth and banking as scheduled. Record each input's latest published month and coverage beside its manifest. Record and commit each manifest's sha256 here before any outcome exists.
+- *If commodity_tot is more than nine months old at an origin:* banking is issued exactly as registered. Missing exposure reads 0, so B1 and B2 may be nearly the base. The origin is marked here as **data-limited / effectively base** and still counts among the five. It is not skipped or replaced, because choosing origins by data availability could bias the evaluation.
+- *Reading a failure:* if banking fails with several data-limited origins, the result is "no prospective evidence established under available publication coverage". It is not read as a failure of the commodity mechanism.
