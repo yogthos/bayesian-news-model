@@ -6798,3 +6798,20 @@ Both apply to fiscal consolidations' year country rows at the December origin, w
    - S1 holds the origin's mean; S2 keeps S1's order with one common shift; S2's fit has one coefficient and no intercept, and is unchanged by duplicating an origin's rows; only fiscal's December year country rows change.
 2. `bnm.fiscal-shadow-issue` and `docs/studies/fiscal_shadow_gate.clj`: committed before any output; manifest hashing, overwrite refusal and the label refusal tested.
 3. A coverage script that prints counts only: exp24 and bal24 coverage across the fiscal countries at each December, u_t's availability, the fiscal series' publication lag at the last origin, and the learning-row count.
+
+**Fiscal shadow built (5 December 2026; bnm-rjz, 7f45beb).** Tests first; bnm.fiscal-shadow-test, 13 tests, in both runner lists. bnm suite: 1687 tests, 0 failures.
+- *Shared machinery.* Food's level fit, regime split, label refusal, country-block comparison and issue writer moved to `bnm.forward-shadow`, and food now calls it. Food's 12 tests are unchanged and pass, and nothing of food has been issued. The name `bnm.shadow` was already taken by an older, unrelated tool.
+- *Identity-only checks, as for food:*
+  - The reads are 24-month changes at availability: at December 2025, 2024 against 2022.
+  - S1 reads both features, standardized across countries, with a missing value reading 0. It holds the origin's mean and changes only fiscal's December year country rows from December 2026.
+  - S2 has one coefficient and no intercept. With no rows it is +0.10. With the level input reading nothing, S2 equals S1 exactly. Duplicating an origin's rows leaves it unchanged. It keeps S1's order with one common shift.
+  - The level input is the median, then standardized over origins.
+  - The issue's manifest hashing and overwrite refusal are tested.
+  - The gate refuses unresolved labels: on the real catalogue at December 2025, December 2026 is known only from month 24365 (June 2030). Empty regime cells report "not applicable".
+- *Bug found by the coverage script and fixed:* `load-fiscal` passed the registered variables as a vector, which bnm.named/load-series calls as a set. It threw on the first real read. It now passes a set, and a test reads a small fiscal table through it, keeping only the two registered series.
+- *Coverage, availability and lags (docs/studies/fiscal_shadow_coverage.clj; counts only; data/runs/logs/fiscal-shadow-coverage.txt):*
+  - Of 171 catalogue countries, exp24 is observed for 169 and bal24 for 169 at December 2025 (96 and 89 at 1980, 153 and 152 at 2000).
+  - u_t is observed at all 46 Decembers, standardized at 45.
+  - The expenditure lag at December 2025 is 12 months for 169 countries (one at 84, one at 180).
+  - S2 has 6334 learning rows over 42 origins (1980-2021). The causal fit uses them; nothing is scored on them.
+- *Next:* issue December 2026 after the January refresh, with food and growth; record each manifest's sha256 here.
