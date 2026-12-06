@@ -199,7 +199,8 @@
 
 (defn lo-above-0? [r k] (boolean (some-> (get-in r [k :lo]) pos?)))
 (defn not-below-0? [r k] (boolean (some-> (get-in r [k :hi]) (>= 0.0))))
-(defn gains-at-two? [r k] (>= (count (filter #(some-> (get % k) pos?) (vals (:per-origin r)))) 2))
+(defn gains-at? [r k n] (>= (count (filter #(some-> (get % k) pos?) (vals (:per-origin r)))) n))
+(defn gains-at-two? [r k] (gains-at? r k 2))
 (defn same-order? [r] (every? #(some-> (:auc %) Math/abs (< 1e-12)) (vals (:per-origin r))))
 (defn calm-fa-check [r] (let [x (:calm-fa r)] (if (= :not-applicable x) x (boolean (some-> x (>= 0.0))))))
 (defn passes? [checks] (every? #(or (true? %) (= :not-applicable %)) (vals checks)))

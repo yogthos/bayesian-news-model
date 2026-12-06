@@ -659,6 +659,15 @@
         (when (and since gap (pos? gap)) (min 2.0 (/ (* 12.0 since) gap)))
         (when typed (if change (Math/exp (- (/ (- t change) 60.0))) 0.0))]))])
 
+(def primary-share
+  "The primary share of output as a fraction, point in time: agriculture's
+  share of output plus resource rents, % of GDP, each as published 24
+  months before the origin (stale 30), a missing one counting 0, nil when
+  both are; /100. Eberhardt & Presbitero 2021's condition is the primary
+  sector in production, not exports."
+  [:div [:sum-or-zero {:var "economy/agriculture_share" :read [:value] :stale 30 :lag 24}
+         {:var "energy/resource_rents_gdp" :read [:value] :stale 30 :lag 24}] 100.0])
+
 (def tot-names [:tot12 :tot3 :tot12-fall :tot-vol :tot-vol-x-primary])
 
 (defn terms-of-trade
@@ -672,8 +681,7 @@
   [db _units _months]
   (let [tot12 {:var "trade/commodity_tot" :read [:change 12] :stale 30}
         vol {:var "trade/commodity_tot" :read [:volatility 12] :stale 6}
-        primary [:div [:sum-or-zero {:var "economy/agriculture_share" :read [:value] :stale 30 :lag 24}
-                             {:var "energy/resource_rents_gdp" :read [:value] :stale 30 :lag 24}] 100.0]]
+        primary primary-share]
     [tot-names
      (:row (sg/assemble db [{:name :tot12 :expr tot12}
                             {:name :tot3 :expr {:var "trade/commodity_tot" :read [:change 3] :stale 30}}
@@ -692,8 +700,7 @@
   [db _units _months]
   (let [v (fn [var] {:var var :read [:value] :stale 30})
         vol {:var "trade/commodity_tot" :read [:volatility 12] :stale 6}
-        primary [:div [:sum-or-zero {:var "economy/agriculture_share" :read [:value] :stale 30 :lag 24}
-                             {:var "energy/resource_rents_gdp" :read [:value] :stale 30 :lag 24}] 100.0]]
+        primary primary-share]
     [fx-names
      (:row (sg/assemble db (conj (mapv (fn [n var] {:name n :expr (v var)}) (pop fx-names)
                                        ["finance/fx_peg" "finance/fx_falling" "finance/anchor_usd" "finance/anchor_euro"
