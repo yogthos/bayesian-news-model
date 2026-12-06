@@ -5,7 +5,7 @@
  ;; Space is A5 equal-area cells (dodeca, docs/PRINCIPLES.md 11).
  :paths ["src" "resources"]
  :deps {io.github.jlt-commons/augur {:git/url "https://github.com/jlt-commons/augur"
-                                     :git/sha "5da8d8af07f75da3ad239f7b8d7c4ac897d71e70"}
+                                     :git/sha "c6cd2e1b452d2756019e2be136b4da65b87455d6"}
         io.github.jlt-commons/dodeca {:git/url "https://github.com/jlt-commons/dodeca"
                                       :git/tag "v0.1.0"
                                       :git/sha "20b01f749d8789ae5d6a6756649a2278d240199d"}}

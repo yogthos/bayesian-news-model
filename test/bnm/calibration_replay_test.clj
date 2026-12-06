@@ -36,3 +36,11 @@
         "not an escalation channel")
     (is (nil? (cr/parse-line "r/africa\t:region\tviolence\tactive\t10.0\t20.0\t12\t8\t11\t15\t0.4\t0.2\t0.1"))
         "regions are not learned from")))
+
+(deftest the-lender-is-the-nearest-bin-seen-enough-the-lower-on-a-tie
+  (let [n [0 0 0 50 0 0 0 50 0 0 0 0 0 0]]
+    (is (= 5 (cr/lender (assoc n 5 12) 5 10)) "a bin seen enough lends to itself")
+    (is (= 3 (cr/lender n 5 10)) "two below and two above: the lower")
+    (is (= 7 (cr/lender n 6 10)))
+    (is (= 7 (cr/lender n 12 10)))
+    (is (nil? (cr/lender (vec (repeat 14 0)) 6 10)) "none seen enough")))
