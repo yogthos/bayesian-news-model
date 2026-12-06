@@ -45,11 +45,15 @@ The one value that isn't data is `:st :resolutions`, a memoized function over th
 
 The spec closes over the tables read from the 69 inputs, through memoized closures and gauge tables built eagerly over start..end. It isn't serialized. It's rebuilt on load from the inputs, which are named by hash (see below). A snapshot records the hashes it was built on, and a load against different inputs is refused unless the host says it is moving to new inputs (see revisions).
 
-**The post-steps** run once per December origin:
-- `bnm.market-rerank/rerank` on market_crash refits on every earlier December year-country row from 1980. It uses the p issued before reranking.
-- `bnm.recalibrate-intercept/recalibrate` on inflation_crisis reads that kind's December rows for origins in [o−156, o−48].
+**The post-steps** run once, after the loop, on each kind's finished `:forecasts` (`world_run.clj:823-828`):
+- `bnm.market-rerank/rerank` on market_crash: per December origin from 2003, it refits on every earlier December year-country row from 1980, using the p before reranking.
+- `bnm.recalibrate-intercept/recalibrate` on inflation_crisis: per December origin, it reads that kind's December rows for origins in [o−156, o−48].
 
-Each needs its own history: market_crash's pre-rerank December rows, and inflation_crisis's last 14 years of December rows. Those histories are saved with the snapshot under `:post`. Neither can be recomputed from the lattice state, because the book holds the reranked p.
+Neither writes back into the lattice. The book, the models and the raw `:forecasts` are never post-transformed, and nothing later in a run learns from a reranked or recalibrated p. That has to stay true.
+- The snapshot keeps the raw `:forecasts`.
+- The post-step output is derived from them, per origin, and kept only as a cache under `:post`, so a December's result needn't be refitted when it's read again.
+- The cache never feeds `step`, and can be thrown away and rebuilt from the raw forecasts at any time.
+- Computing a December's post-steps as it closes, rather than over the whole run at the end, is allowed only once the full-split test (below) proves the result identical to the end-of-run transform.
 
 ## Snapshot
 
