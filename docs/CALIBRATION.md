@@ -6551,3 +6551,10 @@ All five runs were made from bnm-pub at d39f188 and scored by `docs/studies/t193
 - *Release:* augur v0.29.1, pinned in bnm.
 - *Check run t193-1hu-floor2:* t193-1hu's command at the new pin, scored and compared as t193-1hu-floor was (against t192-rerank under the harm screen, and against t193-1hu for war, growth, banking and conflict).
   - It is not a candidate. No recombination or adoption follows from it before the 2027-Q1 issue.
+
+**t193-1hu-floor2 result (5 December 2026): the corrected fix removes 1hu's harm. It is a check, not a candidate.**
+- *Against t192-rerank:* Brier +0.00007 [−0.00033 +0.00055]; no fold loss (the fold rule passes); alert cost +0.0007 [−0.0044 +0.0054]; within-origin AUC 0.7063 against 0.7047 (+0.0016). Not clearly worse on (i) or (ii); every kind moved, as common support is meant to.
+- *Against t193-1hu:* +0.00040 [−0.00021 +0.00094]. War −0.00014 against −0.00157; growth −0.00083 against −0.00148; banking −0.00012 against −0.00007; conflict +0.00020, where v0.29.0 had −0.0046.
+- *Hand-offs as in the base:* war's top weight moves from history to `all` by 2013 (t192-rerank about 2012; t193-1hu about 2018). Conflict is `all` from 2008, as in t192-rerank. In banking, credit-wide no longer holds the lead: process, then booms, then `up` from 2018.
+- *What remains:* growth −0.00083 and food −0.00069, within noise at this size.
+- bnm-57e is closed. No recombination, rerun of t193-fixes or adoption follows before the 2027-Q1 issue; whether 1hu (v0.29.1) re-enters a combination is the user's call.

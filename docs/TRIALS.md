@@ -377,7 +377,7 @@ for this file.
 | t193-1hu | 2026-12-05 | t192-rerank with `:common-support true` (bnm-1hu, leader form, augur v0.28.0; single-fix arm) | any | Brier −0.00033; 2013-19 loss | attribution only | step 3 |
 | t193-fixes | 2026-12-05 | t192-rerank with all four step 3 fixes | any | Brier −0.00103; 2013-19, 2020-22 losses: clearly worse, not adopted | user's (after 2027-Q1) | step 3 |
 | t193-1hu-floor | 2026-12-05 | t193-1hu with the bnm-57e floor fix (augur v0.29.0) | any | Brier −0.00056; 2013-19, 2020-22 losses; conflict −0.0046 new; fix faulty (leader ties at the clamp) | check only: does the fix remove 1hu's harm (no) | step 3 |
-| t193-1hu-floor2 | 2026-12-05 | t193-1hu with the corrected bnm-57e fix (augur v0.29.1: unbeaten leader, raw records through the base) | any | pending | check only: does the corrected fix remove 1hu's harm | step 3 |
+| t193-1hu-floor2 | 2026-12-05 | t193-1hu with the corrected bnm-57e fix (augur v0.29.1: unbeaten leader, raw records through the base) | any | Brier +0.00007 [−0.00033 +0.00055]; no fold loss; AUC +0.0016, alert cost +0.0007; war −0.00014 (t193-1hu −0.00157) | check only: does the corrected fix remove 1hu's harm (yes; not a candidate) | step 3 |
 
 ### Registered and not run
 
