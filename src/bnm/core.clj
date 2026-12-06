@@ -57,8 +57,28 @@
       (assoc :pending (:pending m) :track (:track m))
       series/with-routes))
 
+(defn- scale-records [recs k]
+  (mapv (fn [r] (assoc r 6 (* k (double (nth r 6))))) recs))
+
+(defn- covered
+  "A bin's input `by-source` read through the days each source covered,
+  `coverage` {source #{day}}: a source covering every day as it is, one
+  covering fewer than `min-days` absent, and one between with its counts
+  scaled up by the days it missed. A source with no coverage given is
+  taken to cover every day."
+  [by-source coverage bin-days min-days]
+  (reduce-kv (fn [acc source days]
+               (let [n (count days)]
+                 (cond (>= n bin-days) acc
+                       (< n min-days) (dissoc acc source)
+                       (contains? acc source) (update acc source scale-records (/ (double bin-days) n))
+                       :else acc)))
+             by-source (or coverage {})))
+
 (defn- learn-bin [m b]
-  (let [by-source (get-in m [:pending b] {})
+  (let [raw (get-in m [:pending b] {})
+        by-source (covered (dissoc raw :coverage) (:coverage raw) (bin-days m)
+                           (get-in m [:config :min-coverage-days] 3))
         [m obs] (series/observe-bin! m b by-source)
         m (-> m (update :pending dissoc b) (track/observe b obs))
         every (get-in m [:config :restructure-every] 4)]
@@ -101,11 +121,42 @@
                           c (ev/channel e)]
                       (if (or (nil? c) (nil? a1) (and last-bin (<= b last-bin)))
                         m
-                        (update-in m [:pending b source] (fnil conj [])
+                        (update-in (cond-> m
+                                     ;; an event of a day the week's coverage leaves out:
+                                     ;; the week is read as it was before coverage
+                                     (when-let [cov (get-in m [:pending b :coverage source])]
+                                       (not (contains? cov date)))
+                                     (update-in [:pending b :coverage] dissoc source))
+                                   [:pending b source] (fnil conj [])
                                    [a1 (sector s1) a2 (sector s2)
                                     (when (and adm (geo/province? adm)) adm)
                                     c (double (or n 1))]))))
                   m events)
+        newest (some->> (keys (:pending m)) seq (apply max))]
+    (if newest (advance m newest) m)))
+
+(defn add-coverage
+  "Records that `source` covered `days` (yyyymmdd): a live source that reads
+  only some days of a week has its week's counts read per covered day, and
+  is absent from a week it covered on fewer than :min-coverage-days (3 by
+  default). A covered day moves time on as an event does, so event-free
+  covered weeks close the ones before. Give a day's coverage before its
+  events: a week already holding the source's events with no coverage
+  (read before coverage was kept) keeps the legacy reading, and so does a
+  covered week that is given an event of a day it doesn't cover. Days in
+  a bin already learned are ignored, like late events, and recording a
+  day twice is recording it once. Returns the model."
+  [m source days]
+  (let [bd (bin-days m)
+        last-bin (:bin m)
+        m (reduce (fn [m d]
+                    (let [b (t/bin-of (t/day d) bd)
+                          legacy? (and (seq (get-in m [:pending b source]))
+                                       (nil? (get-in m [:pending b :coverage source])))]
+                      (if (or (and last-bin (<= b last-bin)) legacy?)
+                        m
+                        (update-in m [:pending b :coverage source] (fnil conj (sorted-set)) d))))
+                  m days)
         newest (some->> (keys (:pending m)) seq (apply max))]
     (if newest (advance m newest) m)))
 
