@@ -6815,3 +6815,93 @@ Both apply to fiscal consolidations' year country rows at the December origin, w
   - The expenditure lag at December 2025 is 12 months for 169 countries (one at 84, one at 180).
   - S2 has 6334 learning rows over 42 origins (1980-2021). The causal fit uses them; nothing is scored on them.
 - *Next:* issue December 2026 after the January refresh, with food and growth; record each manifest's sha256 here.
+
+## Banking crises' commodity exposure as a forward-only shadow (step 4, item 3; registered 6 December 2026, before any code or number)
+
+The user approved the draft for registration with three amendments ("With these amendments, the banking draft is approved for registration"):
+- Q1: exposure is commodity volatility times the primary share of *production*, by the existing point-in-time definition, with no export-share variant;
+- Q2: false alarms are judged on calm origins only, and the overall alert-cost check stays;
+- Q3: five origins, December 2026 to December 2030, with the AUC majority rule at three of five.
+
+The draft was docs/drafts/banking-shadow.md at 651411f.
+
+**Disclosed, a mistake in the draft (mine).** The draft said E&P's interaction uses a primary-*export* share. It does not. Their heterogeneity result is for countries with a high share of primary goods in production (and with fixed exchange rates). bnm.named already reads it that way: agriculture plus resource rents, `tools/bnm/named.clj` terms-of-trade and fx. The ToT index's net-export weighting stays useful, but volatility drops its sign and does not stand in for the production condition.
+
+### Target, stated first
+
+- **The base's banking target, unchanged:** banking_crisis as t192-rerank issues and scores it, meaning Laeven-Valencia systemic onsets in the run's catalogue (known-lag 18, 130 units), at risk as published, on the year window (t, t + 24].
+- **No spans.** The shadow does not assume bnm-suj (`--banking-spans`): rows, labels and learning rows are the base's. If suj is adopted later, this shadow is still judged on the target it was issued against, recorded in each manifest's base command.
+
+### Why
+
+- **bnm-g5t.29.** Banking crises change type with the global driver: credit booms around 2008, commodity busts in 2014-16. The 2015-22 onsets are mostly commodity exporters outside the credit-data panel, which combinations weighted on 2003-14 miss.
+- **The step 2 audit of t192-rerank:** rate 0.0315 (82 onsets over 2600 rows); within-origin AUC 0.736 overall, 0.578 at the post-wave origins (2008, 2014); p/rate 1.34; no alert at p ≥ 0.2 (hit 0, false alarms 0).
+- **The mechanism (Eberhardt & Presbitero 2021).** Where the primary sector is large, commodity price volatility, not credit growth, predicts banking crises.
+
+Kept out: bank-health encodings (NPLs, capital, liquidity; t126), the aftermath reading (t129), the boom/bust split of the ToT level (t128), credit, spans, and any export-share variant.
+
+### What stays fixed
+
+As in the food and fiscal registrations: base t192-rerank only; the shadow never feeds an issue; no historical score or specification choice on any origin before December 2026, pre-2003 included; history only for implementation, coverage, lags, identity checks and causal fitting.
+
+### Variants: one shadow, two theory-led variants (both ranking, the origin's mean held)
+
+Both re-rank banking's year country rows at the December origin with bnm.market-rerank/rerank, unchanged: the issued t192-rerank p as offset, features centred within the origin, prior 1.0, one shift holding the origin's mean p. Learning rows are country rows, weight 1.
+
+**Country inputs at origin t:**
+- *vol24:* the population sd of the monthly changes in log commodity terms of trade (`trade/commodity_tot`, stored in logs) over the 24 months to the latest month available at t, stale 9. At least 18 of the 24 changes must be present, else missing.
+- *primary:* bnm.named's existing point-in-time definition, unchanged: (agriculture share of output + resource rents / GDP) / 100, each read `:value`, stale 30, lag 24, summed with a missing component reading 0 (`:sum-or-zero`); missing only when both are.
+- *exposure* = vol24 × primary. Missing when either is missing. Standardized across the banking catalogue's countries observed at t; a missing value reads 0. Expected sign +, not imposed.
+
+**World gauge at origin t (B2 only):** *bust24*, minus the 24-month change in the log IMF all-commodities index (`commodities/all_index`, FRED PALLFNFINDEXM, stale 3), so a fall reads positive. Standardized over the December origins from 1980 to t at which it is observed (rolling); missing reads 0.
+
+**The variants:**
+- **B1, exposure:** [exposure].
+- **B2, conditioned on the global driver:** [exposure, exposure × bust24], the product of the standardized values. A world bust is common to an origin, so its own effect is removed by the centring and the mean hold.
+
+**Disclosed, earlier uses of related signals:**
+- `:tot-vol-x-primary` (12-month volatility, stale 6, times the same primary share) is in bnm.named's terms-of-trade group, scored in the October 2026 entry trials (TRIALS #10, "tot"). `:tot-vol-x-peg-x-primary` is in the fx group (TRIALS #9).
+- `:tot-vol12` and `:tot12-x-exporter` sat in t92's nine-signal coverage group, neutral with late entry (t93-entry-cov, within 0.00002).
+- These are historical scores of related signals in other uses: groups inside the averaging, a 12-month window, mixed with other signals. The 24-month window matches the year node's window and is not chosen on any score. B2's form follows growth's G2. Both variants are judged only forward.
+
+**Learning rows.** Banking's year country rows under lb/onset-target, from the first December origin at which the base issued them, with label-known-at ≤ t.
+
+### Issue calendar and integrity
+
+- Issued at each December origin from December 2026 through December 2030 (five origins), after that January's refresh, on the issued base run.
+- Files go to `shadow/banking-commodity/<YYYY>-12/` (shadow.tsv with base, B1 and B2; manifest.edn), hashed and recorded here before outcomes exist. The writer refuses an existing origin.
+- **Resolution** under lb/label-known-at with banking's catalogue (known-lag 18): December 2026 resolves June 2030, and so on to December 2030 in June 2034. A determination also needs the catalogue to hold an edition covering the window's years; if none does, the gate waits.
+- Every interim result is descriptive only.
+- **Stopping rule:** no extension past five origins, and no rescue variants after a failure.
+
+### Evaluation and gate
+
+**Measures**, as for food and fiscal: log score and Brier; within-origin and pooled AUC; origin mean p against the rate; the 4:1 alert table; all split into wave, post-wave and calm. A wave origin's rate is at least 1.5 × 0.0315 = 0.0473. Empty cells are "not applicable"; the pooled gate still applies.
+
+**Inference:** country-block bootstrap, 2000 draws, seed 1, the same draw across all five origins; 90% intervals conditional on the five origins.
+
+**B1 passes only if all hold:**
+- (a) the pooled within-origin AUC change has its lower end above 0;
+- (a′) the AUC change is above 0 in at least three of the five origins;
+- (b) the log-score change is not wholly below 0;
+- (c) the alert-cost change, over all rows, is not wholly below 0;
+- (d) the false-alarm rate on calm origins does not rise (point estimate ≥ 0); "not applicable" if no origin is calm.
+
+**B2 passes only if all hold:** B1 passes; B2 meets (a)-(d) against the base; B2 − B1's pooled within-origin AUC change has its lower end above 0.
+
+Calm-only (d) is banking's own rule, because its base never alerts: an overall (d) would fail any shadow that starts warning, including in crisis years. Growth's registered gate is unchanged.
+
+**If B1 fails:** "no prospective evidence established". **If a variant passes,** it becomes a candidate; adoption is the user's call.
+
+**Power, stated now.** At the audit's rate, five origins of about 130 countries give roughly 20 onsets. An interval excluding 0 on within-origin AUC still needs a large effect, and a failure shows little.
+
+### Build, after registration (test first)
+
+1. `bnm.banking-shadow` on bnm.forward-shadow, tests in both runner lists:
+   - vol24's window, its 18-of-24 rule; primary as bnm.named reads it; exposure missing when either part is, and its standardization;
+   - bust24's sign and rolling standardization;
+   - B2 equals B1 when the gauge reads nothing;
+   - both hold the origin's mean; only banking's December year country rows change; the rows are the base's, no span applied;
+   - the gate: (a′) at three of five, (d) on calm origins.
+2. The issue tool and `docs/studies/banking_shadow_gate.clj` (manifest hashing, overwrite refusal and the label refusal tested), committed before any output.
+3. A coverage script, counts only: vol24, primary and exposure coverage across the 130 units by December; bust24's availability; the series' lags at the last origin; the learning rows.
