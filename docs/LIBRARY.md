@@ -66,17 +66,26 @@ One snapshot per step, holding all 13 kinds, so they can't drift apart:
  :inputs {"data/slow/series.tsv" "<sha256>" ...}   ; all 69, the known run among them
  :t 24312                   ; every kind's next month
  :kinds {"market_crash" {:st {...} :forecasts [...] :weights {...}} ...}
- :post {:rerank [{:place :origin :p}] :recalibrate [{:place :origin :p :y}]}}
+ :post {:market_crash {origin rows} :inflation_crisis {origin rows}}}   ; cache only: derived from :forecasts
 ```
 
 - **Encoding.** EDN through a small reader and writer in `bnm.snapshot`.
   - Sorted maps and sets are written with tags, `#bnm/sorted-map` and `#bnm/sorted-set`, because plain EDN reads them back as hash maps, and `subseq` and `sheaf/latest-before` rely on order.
   - Doubles are written shortest round-trip. `##NaN`, `##Inf` and `-0.0` have to survive, and a test checks every double in a real state.
   - Hash-map iteration order after a read can differ from the original's, which would reorder float sums. The split-run test below is what catches that. Any sum over a map that it exposes is changed to a sorted reduction, under the arithmetic-order rule.
+- **Refusal.** A load refuses, by default, a snapshot whose `:format`, `:code`, `:toolchain` or `:inputs` differ from the running build's. Moving across any of them is an explicit migration (`world/migrate`), which records what changed and from which month. It never happens silently on load.
 - **Storage.**
   - Write to `snap-<t>.edn.tmp`, fsync, rename to `snap-<t>.edn`, then write `snap-<t>.sha256`. A load checks the checksum.
   - Keep the last N snapshots; the host chooses N, default 3. Recovering from a bad step means loading the one before.
-  - The newsroom host keeps them in its database, as it does the event model (`bnm.store/ModelStore`). The file form is for tools and tests.
+  - Hosts implement a small `bnm.world/SnapshotStore` protocol. It isn't the event model's node-oriented `bnm.store/ModelStore`: a world snapshot is one value per step, not a set of nodes.
+    ```clojure
+    (defprotocol SnapshotStore
+      (put! [store t bytes sha256])   ; atomic: the snapshot is whole and checked, or absent
+      (latest [store])                ; [t bytes sha256] of the newest, or nil
+      (at [store t])                  ; the snapshot of step t, or nil
+      (prune! [store keep]))          ; keep the newest `keep`
+    ```
+    `bnm.world/file-store` (tmp, fsync, rename, checksum) is the reference implementation. newsroom's is a table, written in one transaction.
 - **Size.** `:book`, frailty `:filtered`, `:pending :ist` and `:forecasts` grow without bound. Round 2 measures them on t192-rerank's final state first. Only what `step`, `sh/reader`, `:downscale` and the post-steps read may be pruned, and pruning comes after parity holds, never in the same change.
 
 ## Inputs
