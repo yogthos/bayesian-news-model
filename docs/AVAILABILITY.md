@@ -92,8 +92,8 @@ says which sources are reconstructed.
 |---|---|---|
 | A0 | Golden snapshot of t168's inputs | Dropped (the user's decision, 29 November: no legacy reading to hold) |
 | A1 | The availability layer; readers ported | Done: one reading, no switches |
-| A2 | Metadata at real grain (release coverage, ragged edges, onset known months, catalogue vintages); the bugs below fixed | Done: tests per source |
-| A3 | Old vintages (user's choice B): past PWT versions, Maddison editions, Laeven-Valencia 2008/2013/2018, V-Dem versions, WDI archives | Done, each download in its own directory with SOURCE.txt; WDI archives read for six codes only (Backcasts table) |
+| A2 | Metadata at real grain (release coverage, ragged edges, onset known months, catalogue vintages); the bugs below fixed | Done: tests per source, except per-release country lists (releases.tsv `units` is empty; residual in bnm-7yg.8.3.6.3, 6 December 2026) |
+| A3 | Old vintages (user's choice B): past PWT versions, Maddison editions, Laeven-Valencia 2008/2013/2018, V-Dem versions, WDI archives | Done, each download in its own directory with SOURCE.txt; WDI archives read for six codes only (Backcasts table). Residual (bnm-7yg.8.3.6.4, 6 December 2026): WDI archive values read for timing only, UCDP editions not matched to the catalogue, UCDP 4-2015 month unknown, ALFRED not read; no further downloads |
 | A4 | One registered run on the new layer | Done: t177-avail and t178-avail-x (CALIBRATION.md, A4); t182-rel adopted 30 November 2026 |
 
 ## Issues found (29 November audit)
