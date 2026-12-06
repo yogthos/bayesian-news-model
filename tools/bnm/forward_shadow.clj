@@ -9,7 +9,9 @@
             [bnm.lattice-banking :as lb]
             [bnm.ledger :as lg]
             [bnm.usability :as us]
+            [bnm.world-run :as wr]
             [clojure.java.io :as io]
+            [clojure.java.shell :as sh]
             [clojure.pprint :as pp]
             [clojure.string :as str]))
 
@@ -114,6 +116,38 @@
     (spit mpath (with-out-str (pp/pprint (assoc manifest :outputs (lg/hashes [out]) :rows (count rows)))))
     (lg/sha256-big mpath)))
 
+(defn read-forecasts
+  "A run's forecasts.tsv as {:scale :place :origin :p} rows."
+  [path]
+  (with-open [r (io/reader path)]
+    (vec (for [line (line-seq r) :let [[s place o p] (str/split line #"\t")]]
+           {:scale (keyword s) :place place :origin (parse-long o) :p (parse-double p)}))))
+
+(defn issue!
+  "Issues a shadow at December `year` on base run `run` (its command at
+  month `end`): (rows-fn run-options forecasts t) gives the rows, every file
+  it reads recorded; writes shadow/`dir`/<YYYY>-12/ with columns `cols` and
+  a manifest (`shadow`, origin, time, code commit and whether src, tools or
+  deps.edn are dirty, `specification`, base run and command, every input
+  read and every output with its sha256). Refuses an existing origin;
+  prints the manifest's sha256 and returns it."
+  [{:keys [run year end kind dir cols shadow specification rows-fn]}]
+  (let [t (+ (* 12 (parse-long year)) 11)
+        dir (format "shadow/%s/%s-12" dir year)
+        _ (when (.exists (io/file dir)) (throw (ex-info (str dir " exists: an issued origin is never rewritten") {:dir dir})))
+        cmd (lg/command run (parse-long end))
+        [rows read] (lg/recording #(rows-fn (wr/options cmd) (read-forecasts (str "data/runs/" run "/" kind "/forecasts.tsv")) t))
+        sha (write-origin! dir cols rows
+                           {:shadow shadow :origin t :origin-month (str year "-12")
+                            :created (str (java.time.Instant/now))
+                            :code-commit (str/trim (:out (sh/sh "git" "rev-parse" "HEAD")))
+                            :code-dirty (not (str/blank? (:out (sh/sh "git" "status" "--porcelain" "--" "src" "tools" "deps.edn"))))
+                            :specification specification
+                            :base-run run :offset (str "the base run's " kind " year country p") :base-command cmd
+                            :inputs (lg/hashes (sort (distinct read)))})]
+    (println (format "%s: %d rows; manifest %s/manifest.edn sha256 %s" dir (count rows) dir sha))
+    sha))
+
 ;; --- the gate's parts (run only when the labels are known) ---
 
 (defn require-known!
@@ -141,8 +175,8 @@
 
 (defn- ll [p y] (let [p (clip p)] (- (Math/log (if y p (- 1.0 p))))))
 (defn- br [p y] (let [d (- (double p) (if y 1.0 0.0))] (* d d)))
-(defn- auc-of [rows k] (us/pooled-auc (us/origin-pairs (map #(assoc % :year (:origin %)) rows) k) (distinct (map :origin rows))))
-(defn- cost [rows k] (/ (+ (* 4.0 (count (filter #(and (:y %) (< (k %) 0.2)) rows)))
+(defn auc-of [rows k] (us/pooled-auc (us/origin-pairs (map #(assoc % :year (:origin %)) rows) k) (distinct (map :origin rows))))
+(defn cost [rows k] (/ (+ (* 4.0 (count (filter #(and (:y %) (< (k %) 0.2)) rows)))
                            (count (filter #(and (not (:y %)) (>= (k %) 0.2)) rows)))
                         (count rows)))
 (defn rate [rows k pos?] (let [g (filter #(= pos? (boolean (:y %))) rows)]
@@ -157,7 +191,7 @@
    :cost (fn [rs c b] (- (cost rs b) (cost rs c)))
    :fa (fn [rs c b] (let [x (rate rs b false) y (rate rs c false)] (when (and x y) (- x y))))})
 
-(defn- quantile [xs f] (let [v (vec (sort xs))] (when (seq v) (v (int (* f (dec (count v))))))))
+(defn quantile [xs f] (let [v (vec (sort xs))] (when (seq v) (v (int (* f (dec (count v))))))))
 
 (defn country-draws
   "`n` country-block resamples of `rows`: each draw takes countries with
@@ -167,12 +201,13 @@
     (vec (repeatedly n (fn [] (vec (mapcat (fn [_] (by (ps (long (* k (m/next-double! g)))))) (range k))))))))
 
 (defn compare-on
-  "{stat {:diff :lo :hi}} of candidate `c` against `b`, 90% intervals over
-  `draws`."
-  [rows draws c b]
-  (into {} (for [[nm f] stats]
-             (let [ds (keep #(f % c b) draws)]
-               [nm {:diff (f rows c b) :lo (quantile ds 0.05) :hi (quantile ds 0.95)}]))))
+  "{stat {:diff :lo :hi}} of candidate `c` against `b` for each of `stats`
+  (`stats` by default), 90% intervals over `draws`."
+  ([rows draws c b] (compare-on stats rows draws c b))
+  ([stats rows draws c b]
+   (into {} (for [[nm f] stats]
+              (let [ds (keep #(f % c b) draws)]
+                [nm {:diff (f rows c b) :lo (quantile ds 0.05) :hi (quantile ds 0.95)}])))))
 
 (defn report
   "`compare-on` plus each origin's log and AUC change, the regime cells

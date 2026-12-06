@@ -47,7 +47,8 @@
                  "AAA\tfiscal/expenditure_gdp\ta\t2024-12-31\t2025-09-30\t43.0\n"
                  "AAA\tfiscal/balance_gdp\ta\t2024-12-31\t2025-09-30\t-3.0\n"
                  "AAA\tfiscal/revenue_gdp\ta\t2024-12-31\t2025-09-30\t40.0\n"))
-    (let [db (fi/load-fiscal (.getPath f) {})]
+    ;; the fiscal series are not in data/slow/variables.tsv, and data/ is not in git
+    (let [db (fi/load-fiscal (.getPath f) [] {})]
       (is (= #{["AAA" "fiscal/expenditure_gdp"] ["AAA" "fiscal/balance_gdp"]} (set (keys db))) "only the two registered series")
       (is (< (Math/abs (- 3.0 ((:exp (fs/readers db)) "AAA" (dec-of 2025)))) 1e-9)))
     (.delete f)))

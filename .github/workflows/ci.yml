@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  JOLT_VERSION: v0.8.27
+  JOLT_VERSION: v0.8.33
   JOLT_METRICS_VERSION: v0.6.0
 
 jobs:

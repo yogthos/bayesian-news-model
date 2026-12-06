@@ -41,13 +41,21 @@
                  :when a]
              [yr [(* a pos neg) (* pos neg)]])))
 
-(defn pooled-auc
-  "The AUC of origin years `years` (a draw may repeat one) pooled by pairs."
+(defn- pooled
+  "Origin years `years`' summed values over their summed counts ({year
+  [sum n]}); a draw may repeat a year."
   [per years]
   (let [ps (keep per years) n (reduce + (map second ps))]
     (when (pos? n) (/ (reduce + (map first ps)) (double n)))))
 
-(defn- ll [p y] (let [p (min (max (double p) 1e-9) (- 1.0 1e-9))] (- (Math/log (if y p (- 1.0 p))))))
+(defn pooled-auc
+  "The AUC of origin years `years` (a draw may repeat one) pooled by pairs."
+  [per years]
+  (pooled per years))
+
+(defn ll
+  "The log loss of `p` for outcome `y`, p clipped to [1e-9, 1 - 1e-9]."
+  [p y] (let [p (min (max (double p) 1e-9) (- 1.0 1e-9))] (- (Math/log (if y p (- 1.0 p))))))
 
 (defn origin-loss
   "{year [summed log-loss gain of :p over :rate, rows]}."
@@ -58,8 +66,7 @@
 (defn log-skill
   "The mean per-row log-loss gain over climatology of origin years `years`."
   [per years]
-  (let [ps (keep per years) n (reduce + (map second ps))]
-    (when (pos? n) (/ (reduce + (map first ps)) (double n)))))
+  (pooled per years))
 
 (defn lift
   "The onset rate of the top tenth of `rows` by :p over their rate."

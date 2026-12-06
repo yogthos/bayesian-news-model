@@ -2,7 +2,7 @@
 ;; as registered (docs/CALIBRATION.md, 5 December 2026). Counts and dates
 ;; only: no score, no fit printed, nothing compared with an outcome.
 ;; jolt -A:tools -M docs/studies/fiscal_shadow_coverage.clj [base-run] [end]
-(require '[bnm.fiscal-shadow :as fs] '[bnm.fiscal-shadow-issue :as fi] '[bnm.growth-shadow-issue :as gi]
+(require '[bnm.fiscal-shadow :as fs] '[bnm.fiscal-shadow-issue :as fi] '[bnm.forward-shadow :as fw]
          '[bnm.ledger :as lg] '[bnm.world-run :as wr] '[clojure.string :as str])
 
 (let [[run end] *command-line-args*
@@ -34,7 +34,7 @@
                (- end (aget ^longs ps i)))]
     (println (format "   expenditure: newest year readable at %s, lag in months across %d countries: %s"
                      (ym end) (count lags) (str/join " " (for [[l n] (sort (frequencies lags))] (str l ":" n))))))
-  (let [fc (gi/read-forecasts (str "data/runs/" run "/fiscal_consolidation/forecasts.tsv"))
+  (let [fc (fw/read-forecasts (str "data/runs/" run "/fiscal_consolidation/forecasts.tsv"))
         rows (fs/level-rows fc o (min end fs/first-origin))
         by (frequencies (map :origin rows))]
     (println (format "   S2 learning rows known by %s: %d rows over %d origins (%s to %s)"

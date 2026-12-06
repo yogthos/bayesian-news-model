@@ -2,7 +2,7 @@
 ;; registered (docs/CALIBRATION.md, 5 December 2026). Counts and dates only:
 ;; no score, no fit printed, nothing compared with an outcome.
 ;; jolt -A:tools -M docs/studies/food_shadow_coverage.clj [base-run] [end]
-(require '[bnm.food-shadow :as fs] '[bnm.growth-shadow-issue :as gi] '[bnm.ledger :as lg]
+(require '[bnm.food-shadow :as fs] '[bnm.forward-shadow :as fw] '[bnm.ledger :as lg]
          '[bnm.named :as nm] '[bnm.slow-train :as st] '[bnm.stocks :as sk] '[bnm.world-run :as wr]
          '[clojure.string :as str])
 
@@ -38,7 +38,7 @@
                        (ym t) (count (filter #((:imports rd) % t) units)) (count units)
                        (count (filter #((:fuel rd) % t) units)) (count units)))))
   ;; learning rows F1 would use at the first shadow origin, as of the last origin's data
-  (let [fc (gi/read-forecasts (str "data/runs/" run "/food_price_shock/forecasts.tsv"))
+  (let [fc (fw/read-forecasts (str "data/runs/" run "/food_price_shock/forecasts.tsv"))
         rows (fs/level-rows fc o (min end fs/first-origin))
         by (frequencies (map :origin rows))]
     (println (format "   F1 learning rows known by %s: %d rows over %d origins (%s to %s)"

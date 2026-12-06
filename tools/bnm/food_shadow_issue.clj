@@ -9,14 +9,9 @@
   jolt -A:tools -M -m bnm.food-shadow-issue <base-run> <year> <end>"
   (:require [bnm.food-shadow :as fs]
             [bnm.forward-shadow :as fw]
-            [bnm.growth-shadow-issue :as gi]
-            [bnm.ledger :as lg]
             [bnm.named :as nm]
             [bnm.slow-train :as st]
-            [bnm.world-run :as wr]
-            [clojure.java.io :as io]
-            [clojure.java.shell :as sh]
-            [clojure.string :as str]))
+            [bnm.world-run :as wr]))
 
 (def kind "food_price_shock")
 
@@ -27,30 +22,15 @@
   (fw/write-origin! dir [:base :F1 :F2] rows manifest))
 
 (defn -main [run year end]
-  (let [t (+ (* 12 (parse-long year)) 11)
-        dir (format "shadow/food-level/%s-12" year)
-        _ (when (.exists (io/file dir)) (throw (ex-info (str dir " exists: an issued origin is never rewritten") {})))
-        cmd (lg/command run (parse-long end))
-        [rows read] (lg/recording
-                     (fn []
-                       (let [opts (wr/options cmd)
-                             cat ((wr/run-catalogues opts) kind)
-                             db (merge (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (wr/series-opts opts))
-                                       (nm/load-food2))]
-                         (fs/shadow-rows (gi/read-forecasts (str "data/runs/" run "/" kind "/forecasts.tsv"))
-                                         (fs/options cat db) t))))
-        sha (write-origin! dir rows
-                           {:shadow "food waves, forward-only (docs/CALIBRATION.md, registered 5 December 2026; bnm-z62)"
-                            :origin t :origin-month (str year "-12")
-                            :created (str (java.time.Instant/now))
-                            :code-commit (str/trim (:out (sh/sh "git" "rev-parse" "HEAD")))
-                            :code-dirty (not (str/blank? (:out (sh/sh "git" "status" "--porcelain" "--" "src" "tools" "deps.edn"))))
-                            :specification {:variants {:F1 '[oil12 fert12] :F2 '[imports-x-fert12 fuel-x-oil12 :then F1]}
-                                            :priors fs/priors :intercept false :origin-weight "1/n per origin"
-                                            :functions '[bnm.food-shadow/readers bnm.food-shadow/level-rows bnm.food-shadow/level-fit
-                                                         bnm.food-shadow/exposure-fn bnm.food-shadow/f1 bnm.food-shadow/f2
-                                                         bnm.market-rerank/rerank bnm.forward-shadow/level-fit augur.logit/fit]
-                                            :first-origin fs/first-origin :train-from fs/train-from :rerank-prior 1.0}
-                            :base-run run :offset "the base run's food_price_shock year country p" :base-command cmd
-                            :inputs (lg/hashes (sort (distinct read)))})]
-    (println (format "%s: %d rows; manifest %s/manifest.edn sha256 %s" dir (count rows) dir sha))))
+  (fw/issue! {:run run :year year :end end :kind kind :dir "food-level" :cols [:base :F1 :F2]
+              :shadow "food waves, forward-only (docs/CALIBRATION.md, registered 5 December 2026; bnm-z62)"
+              :specification {:variants {:F1 '[oil12 fert12] :F2 '[imports-x-fert12 fuel-x-oil12 :then F1]}
+                              :priors fs/priors :intercept false :origin-weight "1/n per origin"
+                              :functions '[bnm.food-shadow/readers bnm.food-shadow/level-rows bnm.food-shadow/level-fit
+                                           bnm.food-shadow/exposure-fn bnm.food-shadow/f1 bnm.food-shadow/f2
+                                           bnm.market-rerank/rerank bnm.forward-shadow/level-fit augur.logit/fit]
+                              :first-origin fs/first-origin :train-from fs/train-from :rerank-prior 1.0}
+              :rows-fn (fn [opts forecasts t]
+                         (let [db (merge (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (wr/series-opts opts))
+                                         (nm/load-food2))]
+                           (fs/shadow-rows forecasts (fs/options ((wr/run-catalogues opts) kind) db) t)))}))

@@ -81,7 +81,14 @@
                  "AAA\tenergy/resource_rents_gdp\ta\t2022-12-31\t2023-06-30\t5.0\n"
                  "AAA\ttrade/commodity_tot\tm\t2025-11-30\t2025-12-15\t101.0\n"
                  "AAA\teconomy/gdp_per_capita\ta\t2022-12-31\t2023-06-30\t900.0\n"))
-    (let [db (bi/load-banking (.getPath f) {})
+    (let [db (bi/load-banking (.getPath f)
+                             ;; data/slow/variables.tsv's rows for the four series (data/ is not in git)
+                             [{:name "commodities/all_index" :domain "commodities" :transform "log" :freq "m" :source "FRED PALLFNFINDEXM"}
+                              {:name "economy/agriculture_share" :domain "economy" :transform "id" :freq "a" :source "World Bank WDI NV.AGR.TOTL.ZS"}
+                              {:name "energy/resource_rents_gdp" :domain "energy" :transform "id" :freq "a" :source "World Bank WDI NY.GDP.TOTL.RT.ZS"}
+                              {:name "trade/commodity_tot" :domain "trade" :transform "log" :freq "m" :source "IMF PCTOT xm_gdp R_FW_IX (DBnomics)"}
+                              {:name "economy/gdp_per_capita" :domain "economy" :transform "log" :freq "a" :source "World Bank WDI NY.GDP.PCAP.KD"}]
+                             {})
           rd (bs/readers db)]
       (is (= #{["world" "commodities/all_index"] ["AAA" "economy/agriculture_share"] ["AAA" "energy/resource_rents_gdp"] ["AAA" "trade/commodity_tot"]}
              (set (keys db))) "only the four registered series")

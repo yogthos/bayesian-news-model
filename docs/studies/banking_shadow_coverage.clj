@@ -2,7 +2,7 @@
 ;; lag checks, as registered (docs/CALIBRATION.md, 6 December 2026). Counts
 ;; and dates only: no score, no fit printed, nothing compared with an outcome.
 ;; jolt -A:tools -M docs/studies/banking_shadow_coverage.clj [base-run] [end]
-(require '[bnm.banking-shadow :as bs] '[bnm.banking-shadow-issue :as bi] '[bnm.growth-shadow-issue :as gi]
+(require '[bnm.banking-shadow :as bs] '[bnm.banking-shadow-issue :as bi] '[bnm.forward-shadow :as fw]
          '[bnm.ledger :as lg] '[bnm.world-run :as wr] '[clojure.string :as str])
 
 (let [[run end] *command-line-args*
@@ -34,7 +34,7 @@
   (println (str "   agriculture_share lag: " (show-lags (lags "economy/agriculture_share"))))
   (println (str "   resource_rents_gdp lag: " (show-lags (lags "energy/resource_rents_gdp"))))
   (println (str "   all_index lag: " (some-> (db ["world" "commodities/all_index"]) lag)))
-  (let [fc (gi/read-forecasts (str "data/runs/" run "/banking_crisis/forecasts.tsv"))
+  (let [fc (fw/read-forecasts (str "data/runs/" run "/banking_crisis/forecasts.tsv"))
         t (min end bs/first-origin)
         rows (for [{:keys [place origin] :as r} fc
                    :when (and (= :year (:scale r)) (= 3 (count place)) (= 11 (mod origin 12)) (>= origin bs/train-from) (< origin t))
