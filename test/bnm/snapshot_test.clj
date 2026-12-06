@@ -59,3 +59,24 @@
     (is (= v back))
     (is (< (count s) (* 2 (count (snap/write-str models)) )) "the models are written once, not 100 times")
     (is (identical? (:ist (first (:pending back))) (:ist (last (:pending back)))) "and read back as one value")))
+
+(deftest nested-shared-collections-keep-their-numbering
+  ;; a shared value inside a shared value, each referenced again only after
+  ;; its parent is complete: the reader numbers defs in the order the
+  ;; writer did (as each is completed), so every ref finds its own object
+  (let [inner (vec (range 10))
+        mid (into {} (for [i (range 9)] [i inner]))
+        outer (vec (repeat 8 mid))
+        v {:a outer :b mid :c inner :d [outer mid inner]}
+        back (snap/read-str (snap/write-str v))]
+    (is (= v back))
+    (is (identical? (:b back) (first (:a back))))
+    (is (identical? (:c back) (get (:b back) 0)))
+    (is (identical? (:a back) (first (:d back))))
+    (is (identical? (:c back) (nth (:d back) 2)))))
+
+(deftest equal-but-distinct-collections-stay-distinct
+  (let [a (vec (range 10)) b (vec (range 10))
+        back (snap/read-str (snap/write-str [a b]))]
+    (is (= [a b] back))
+    (is (not (identical? (first back) (second back))) "only the same object is written once")))
