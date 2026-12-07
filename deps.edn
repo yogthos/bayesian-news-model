@@ -18,4 +18,7 @@
  {:test {:extra-paths ["test" "tools"]
          :main-opts ["-m" "bnm.test-runner"]}
   ;; ingestion, training and backtesting over data/ (see README)
-  :tools {:extra-paths ["tools"]}}}
+  :tools {:extra-paths ["tools"]}
+  ;; a binary that carries its build's identity: bnm.build-binary writes
+  ;; target/build-info/ first (docs/LIBRARY.md)
+  :release {:jolt/build {:embed ["target/build-info"]}}}}

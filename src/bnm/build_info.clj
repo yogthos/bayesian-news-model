@@ -75,3 +75,9 @@
     (throw (ex-info (str "bnm.build-info: no commit names this code (" (pr-str (:code id)) ")") {:code (:code id)})))
   (when (and (:dirty id) (not allow-dirty?))
     (throw (ex-info "bnm.build-info: the code differs from its commit; commit first" {:code (:code id)}))))
+
+(defn -main
+  "Prints this program's identity: `jolt -M -m bnm.build-info`, or a binary
+  built from this namespace."
+  []
+  (prn (build-identity)))
