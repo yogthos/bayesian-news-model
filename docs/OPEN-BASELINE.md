@@ -205,3 +205,28 @@ docs/open/cpi_fx_check.clj compares open candidates with the WDI values on four 
 - The food CPI used for food_price_shock needs the same check.
 
 Not yet decided: whether inflation_crisis keeps a reduced label history (BIS economies throughout, the rest from 2001), or is held. That is part of the reduced-scope report, after the fiscal record.
+
+## Fiscal record, 8 December 2026
+
+This is recorded without the IMF (user, 8 December: the request is optional upside).
+
+**Dropped gauges, no open replacement:**
+- the GMD fiscal series (fiscal.csv, fiscal-series.tsv);
+- WDI GC.DOD.TOTL.GD.ZS and GC.TAX.TOTL.GD.ZS (IMF GFS upstream).
+
+AMECO (CC BY 4.0, about 42 countries from 1995) is too narrow to stand in for a global gauge. It stays a candidate for a later registered study. External debt (WDI DT.DOD.DECT.GN.ZS, World Bank IDS) is unaffected.
+
+**fiscal_consolidation is held.** Its target rule reads GMD's general-government balance and expenditure. No open source has them outside AMECO's countries. The kind returns only by a registered change: either an AMECO-scope variant or a later open source.
+
+**sovereign_default becomes a redefined kind on BoC-BoE, or is held.** Every current label source is no or unclear:
+- LV2018 is an IMF working paper;
+- Reinhart-Rogoff is unclear;
+- GMD's crisis years are no.
+
+The BoC-BoE Sovereign Default Database is yes-attr. docs/open/sovereign_check.clj compares its onsets with the current catalogue, counting a match as the same country within a year:
+- The current catalogue has 381 onsets (1802-2023). 144 fall before 1960, BoC-BoE's first year, and would be lost.
+- From 1960 there are 237 current onsets. BoC-BoE matches 106 of them, misses 131 and adds 109 of its own.
+- The difference is semantic. BoC-BoE dates the start of any run of positive default stock, including arrears to official creditors (Paris Club, IMF, other governments) and domestic debt. LV/RR date defaults and restructurings of mostly private external debt. The current catalogue also takes GMD's crisis years, which account for many of the 2018-2023 current-only rows.
+- **Bug found:** docs/studies/sovereign_catalogues.py emits a run already under way in BoC-BoE's first year (1960) as an onset. Examples: BGR, CHN, CUB, GRC, HUN, POL, ROU, RUS 1960. These are left-censored, not onsets. The open builder must drop a run whose first year is the coverage start.
+
+So BoC-BoE is not a drop-in for the old labels. Using it makes sovereign_default a different target: the onset of arrears on any sovereign debt, from 1961. Its skill cannot be compared with the old kind's, so it needs its own registered refit and evaluation. The reduced-scope report states this as a choice.
