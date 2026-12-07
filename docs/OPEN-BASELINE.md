@@ -404,3 +404,29 @@ The carry-through rule leaves none of lattice-annual open. Sources were read 9 D
 - MV, WID, Romer (no licence) and GDD (IMF) were already dropped.
 
 So data/derived/open/lattice-annual.csv is a header only, and the banking gauges and the WID inequality columns of the year row read nothing. Banking is held anyway.
+
+## The open base's command: diff against t192-rerank, 9 December 2026 (draft for review)
+
+**Scope.** The open base runs eight kinds: conflict_onset, war_onset, coup, protest_surge, violence_surge, currency_crisis, inflation_crisis and growth_collapse. Deferred labels are on, through `--set ... :deferred-labels true`. It is selected explicitly, with its own command, inputs (the overlay's OVERLAY.tsv), fingerprint and store root. Kimi agreed this on 7 December.
+
+| t192 option | open base | why |
+|---|---|---|
+| --known r10-avail-clip | --known r10-open | r10's command refitted on the overlay; manifest and hash pinned (review: option (i)) |
+| (none) | --kinds the eight | new: catalogues and steps of these kinds only; no held kind's file is read |
+| --without-relations, --end, --gauge-std stable, --at-risk catalogue, --at-risk-published true | kept | read no held file |
+| --set {...} | kept, plus :deferred-labels true | |
+| --kind-set | banking's entry dropped | the other kinds' entries kept |
+| --at-risk-train-published inflation_crisis,fiscal_consolidation | inflation_crisis | fiscal is held |
+| --aftermath-gauges growth_collapse | kept | its kernels read the run's kinds' known onsets, now the eight open kinds; banking, sovereign and market onsets are no longer among them |
+| --recalibrate-intercept inflation_crisis | kept | reads the kind's own forecasts and outcomes |
+| --leading, --leading-priors, --lead-std history, --frailty-gauges | dropped | growth's leading gauges are BAA, the VIX (FRED third party) and the US curve (Treasury yields, an agency fetch not made); no other open kind has a leading set |
+| --dated-credit, --theory-offset, --theory-world, --theory-outside-panel, --recession-hold rows | dropped | banking's alone (bnm.lattice-banking) |
+| --kind-theory, --shapes, --impute, --theory-decay | dropped (see below) | every open kind's declared theory reads a series that is not open |
+| --global-theory, --global-driver-precision, --direction-gauges, --direction-at, --market-rerank | dropped | market crashes' |
+| --theory-half-life, --theory-half-life-level, --sovereign-catalogue | dropped | sovereign defaults' |
+
+**The kind theories.** bnm.kind-theory/check-loaded refuses a theory whose series are not loaded, so the overlay fails closed here. What each open kind's theory reads that is not open:
+- currency_crisis: debt/current_account_gdp and debt/reserves_months (IMF), finance/fx_peg (Ilzetzki-Reinhart-Rogoff);
+- inflation_crisis@monthly: debt/reserves_months (IMF), economy/cpi_general (FAOSTAT CP, pending);
+- coup: economy/cpi_general (pending), people/infant_mortality (UN IGME, pending).
+Proposal: drop the four theory options in the open base rather than edit theories after seeing which inputs survive. A reduced theory would be a new theory, registered on its own before any score. If FAOSTAT CP and UN IGME are cleared later, coup's and inflation's theories return as a registered change.
