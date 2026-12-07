@@ -116,3 +116,15 @@
     (is (= (snap/write-str mixed-a) (snap/write-str mixed-b)) "keys of different types too")
     (is (= #{1 2 3 :x "y"} (snap/read-str (snap/write-str #{1 2 3 :x "y"}))))
     (is (= (snap/write-str (into #{} (range 20))) (snap/write-str (into #{} (reverse (range 20))))) "and sets")))
+
+(deftest shared-structure-inside-a-large-map-reads-back
+  ;; a large map reads back a hash map and its refs are resolved in that
+  ;; order, so it must be written in it: written sorted, a ref came before
+  ;; its def and the world's step failed to read its state ("a ref to no def")
+  (let [shared [1.0 2.0 3.0]
+        m (reduce (fn [m i] (assoc m [:year (str "p" i)] (if (even? i) shared [i]))) {} (range 40))
+        back (snap/read-str (snap/write-str m))]
+    (is (= m back))
+    (is (identical? (back [:year "p0"]) (back [:year "p2"])) "still shared")
+    (testing "written alike however it was built"
+      (is (= (snap/write-str m) (snap/write-str (into {} (reverse (seq m)))))))))

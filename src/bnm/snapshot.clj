@@ -28,26 +28,25 @@
         (write! ctx (first xs))
         (recur (next xs) false)))))
 
-(defn- key-order
-  "A total order on map keys, so that equal maps write alike whatever
-  their kind (Jolt keeps a map assoc'd past eight keys an array map, in
-  insertion order): by type, then naturally, else by printed form.
-  Applied only past eight keys: such a map reads back a hash map, in hash
-  order whatever order it was written in, so sorting it changes no
-  computation; a smaller one reads back in written order, which some
-  arithmetic over its values depends on, so it keeps its own."
-  [a b]
-  (let [ta (.getName (class a)) tb (.getName (class b))]
-    (if (= ta tb)
-      (try (compare a b) (catch Exception _ (compare (pr-str a) (pr-str b))))
-      (compare ta tb))))
+(defn- in-read-order
+  "Map `x`'s entries in the order its read-back iterates them. Past eight
+  keys a map reads back a hash map, iterated in hash order, and its refs
+  are resolved in that order, so it is written in it, which also writes
+  equal maps alike whatever their kind (Jolt keeps a map assoc'd past
+  eight keys an array map, in insertion order). A smaller map reads back
+  in written order, which some arithmetic over its values depends on, so
+  it keeps its own."
+  [x]
+  (if (and (> (count x) 8) (not (instance? clojure.lang.PersistentHashMap x)))
+    (seq (into {} x))
+    (seq x)))
 
 (defn- write-coll! [ctx x]
   (let [^java.io.Writer w (:w ctx)]
     (cond
       (and (map? x) (sorted? x))
       (do (.write w "#bnm/sorted-map [") (write-all! ctx (mapcat identity x)) (.write w "]"))
-      (map? x) (do (.write w "{") (write-all! ctx (mapcat identity (if (> (count x) 8) (sort-by key key-order x) x))) (.write w "}"))
+      (map? x) (do (.write w "{") (write-all! ctx (mapcat identity (in-read-order x))) (.write w "}"))
       (and (set? x) (sorted? x))
       (do (.write w "#bnm/sorted-set [") (write-all! ctx x) (.write w "]"))
       (set? x) (do (.write w "#{") (write-all! ctx x) (.write w "}"))
