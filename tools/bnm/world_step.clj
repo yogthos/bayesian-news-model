@@ -5,6 +5,7 @@
     world-step step ROOT T KIND             KIND's state before month T, from the current world
     world-step commit ROOT T                the world before T, once every kind has stepped
     world-step forecast ROOT OUT            each kind's latest forecasts, to OUT/<kind>/latest.tsv
+    world-step forecast-from-state ROOT OUT the same rows derived again from each state, to OUT/<kind>/latest.tsv
     world-step migrate ROOT KIND            KIND replayed from 1870 to the current month, this build
     world-step commit-migration ROOT REASON the replayed world, current
     world-step finish ROOT OUT              the current world's full outputs, as bnm.world-run writes them
@@ -19,11 +20,12 @@
 
 (defn forecast!
   "Each kind's latest forecasts under OUT/<kind>/latest.tsv, in forecasts.tsv's
-  format, and how long each took."
-  [root out]
+  format, and how long each took: `read` w/forecast (the committed rows) or
+  w/forecast-from-state."
+  [root out read]
   (doseq [k (w/all-kinds)]
     (let [t0 (System/nanoTime)
-          rows (w/forecast root k)
+          rows (read root k)
           f (io/file out k "latest.tsv")]
       (io/make-parents f)
       (with-open [wr (io/writer f)] (doseq [r rows] (.write wr (w/forecast-line r))))
@@ -52,7 +54,8 @@
   (case cmd
     "step" (let [[root t kind] args] (w/step-kind! root (parse-long t) kind))
     "commit" (let [[root t] args] (w/commit! root (parse-long t)))
-    "forecast" (let [[root out] args] (forecast! root out))
+    "forecast" (let [[root out] args] (forecast! root out w/forecast))
+    "forecast-from-state" (let [[root out] args] (forecast! root out w/forecast-from-state))
     "migrate" (let [[root kind] args] (w/migrate-kind! root kind))
     "commit-migration" (let [[root reason] args] (w/commit-migration! root reason))
     "finish" (let [[root out] args] (finish! root out)))
