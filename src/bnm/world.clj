@@ -1,0 +1,237 @@
+(ns bnm.world
+  "The world model as a library (docs/LIBRARY.md): the base's 13 kinds,
+  kept on disk by bnm.world-store, stepped one kind at a time and made
+  current only when every kind has reached the month, from the same world,
+  built alike.
+
+    (fingerprint)                  what a step is built from: code, toolchain, inputs, command
+    (step-kind! root t kind)       KIND's state before month T, from the current world
+    (commit! root t)               the world before T, once every kind has stepped
+    (forecast root kind)           KIND's latest forecasts, from the committed state alone
+    (migrate-kind! root kind)      KIND replayed from 1870 to the current month, under this build
+    (commit-migration! root reason)  the replayed world, current, recording what it replaced
+
+  A step refuses a current world built from another fingerprint: moving a
+  world to new code, inputs or toolchain is a migration. Migration here is
+  a replay from 1870, the baseline rebuild; carrying a live state forward
+  onto new vintages is a different operation, not this one."
+  (:require [bnm.base :as base]
+            [bnm.build-info :as bi]
+            [bnm.kinds :as kinds]
+            [bnm.lattice :as lt]
+            [bnm.market-rerank :as mr]
+            [bnm.named :as nm]
+            [bnm.recalibrate-intercept :as ri]
+            [bnm.slow-train :as st]
+            [bnm.snapshot :as snap]
+            [bnm.world-run :as wr]
+            [bnm.world-store :as ws]
+            [clojure.java.io :as io]
+            [clojure.string :as str]))
+
+(defn all-kinds [] (sort (keys kinds/tiers)))
+
+(defn base-opts
+  "The base's bnm.world-run options (t192-rerank's)."
+  []
+  (wr/options (base/command "world" 24311)))
+
+(def ^:private kind-scoped
+  "Options that name the kinds they apply to, and refuse a kind not run."
+  [:aftermath-gauges :direction-gauges :recalibrate-intercept])
+
+(defn kind-opts
+  "`opts` for building kind `k` alone: each option that names kinds keeps
+  only `k`, and is dropped when it doesn't name it."
+  [opts k]
+  (reduce (fn [o key]
+            (if-let [v (get o key)]
+              (let [named (filter #{k} (str/split v #","))]
+                (if (seq named) (assoc o key (str/join "," named)) (dissoc o key)))
+              o))
+          opts kind-scoped))
+
+(defn kind-spec
+  "Kind `k`'s spec through month `end`, built alone."
+  [opts k end cats]
+  ((wr/pipeline-specs (kind-opts opts k) [k] end cats) k))
+
+(defn input-hashes
+  "{path SHA-256} of the base's inputs."
+  []
+  (into (sorted-map) (for [f base/inputs] [f (ws/sha256 f)])))
+
+(defn fingerprint
+  "What a kind's step is built from: this program's code and toolchain
+  (bnm.build-info), every input's SHA-256 and the command. Every kind of a
+  world must have the same."
+  []
+  (assoc (dissoc (bi/build-identity) :source)
+         :inputs (input-hashes)
+         :command (base/command "world" 24311)))
+
+(defn allow-dirty? [] (= "true" (System/getenv "BNM_WORLD_ALLOW_DIRTY")))
+
+(defn check-base!
+  "Refuses a step from world `m` (a manifest, or nil for the first) built
+  from another fingerprint than `fp`: moving a world to new code, inputs
+  or toolchain is a migration, never a step."
+  [m fp]
+  (when (and m (not= (:fingerprint m) fp))
+    (throw (ex-info "bnm.world: the current world was built from other code, inputs, toolchain or command; migrate it, don't step it"
+                    {:world (:t m) :differs (sort (filter #(not= (get (:fingerprint m) %) (get fp %)) (keys fp)))}))))
+
+(defn- staging [root dir] (io/file root "staging" (str dir)))
+
+(defn write-note!
+  "Leaves the note of a kind's step under ROOT/staging/DIR/KIND.edn (DIR
+  the month, or migrate-<month>)."
+  ([root note] (write-note! root (:t note) note))
+  ([root dir {:keys [kind] :as note}]
+   (.mkdirs (staging root dir))
+   (spit (io/file (staging root dir) (str kind ".edn")) (pr-str note))))
+
+(defn- secs [t0] (/ (- (System/nanoTime) t0) 1e9))
+
+(defn- run-kind!
+  "Kind's state stepped from `s0` (or a fresh start when nil) to before `t`
+  on its spec, saved; the note to leave, after checking the fingerprint
+  held while it ran."
+  [root t kind fp from-data note]
+  (let [t0 (System/nanoTime)
+        opts (base-opts)
+        cats (wr/run-catalogues opts)
+        spec (kind-spec opts kind (dec t) cats)
+        t-built (secs t0)
+        s0 (if from-data (snap/data->state spec from-data) (lt/start spec))
+        t-read (secs t0)
+        _ (when (> (:t s0) t) (throw (ex-info (str "bnm.world: " kind " is past " t " already") {:t (:t s0)})))
+        s (loop [s s0] (if (>= (:t s) t) s (recur (lt/step spec s))))
+        t-stepped (secs t0)
+        e (ws/put-kind! root kind (snap/state->data s))]
+    (when-not (= fp (fingerprint))
+      (throw (ex-info (str "bnm.world: the code or inputs changed while " kind " stepped; no note left") {:kind kind})))
+    (println (format "%s: built %.0f s, read %.0f s, stepped %d months %.0f s, saved %.0f s, %d bytes"
+                     kind t-built (- t-read t-built) (- t (:t s0)) (- t-stepped t-read) (- (secs t0) t-stepped) (:bytes e)))
+    (assoc note :t t :kind kind :entry e :fingerprint fp)))
+
+(defn step-kind!
+  "Steps kind `kind` of the current world (a fresh start when none) to
+  before month `t`, saves it, and leaves its note for commit!. Refuses a
+  checkout or build that differs from its commit (unless
+  BNM_WORLD_ALLOW_DIRTY=true) and a current world built otherwise."
+  [root t kind]
+  (let [t (long t)
+        fp (fingerprint)
+        _ (bi/check! fp (allow-dirty?))
+        base (ws/current-path root)
+        m (when base (ws/current root))
+        _ (check-base! m fp)
+        note (run-kind! root t kind fp (when m (ws/read-kind root m kind)) {:base base})]
+    (write-note! root note)))
+
+(defn- read-notes
+  "Each of `kinds`' note under staging/DIR, checked to be the kind its file
+  names; refuses when one is missing."
+  [root dir kinds]
+  (for [k kinds
+        :let [f (io/file (staging root dir) (str k ".edn"))]]
+    (if (.exists f)
+      (let [n (read-string (slurp f))]
+        (when-not (= k (:kind n))
+          (throw (ex-info (str "bnm.world: " f " is the note of " (:kind n) "; not committed") {:file (str f)})))
+        n)
+      (throw (ex-info (str "bnm.world: " k " has no note in " dir "; not committed") {:kind k})))))
+
+(defn- one-fingerprint [notes]
+  (let [fps (set (map :fingerprint notes))]
+    (when-not (and (= 1 (count fps)) (some? (first fps)))
+      (throw (ex-info "bnm.world: the kinds were built from different code, toolchains, inputs or commands; not committed"
+                      {:fingerprints (count fps)})))
+    (first fps)))
+
+(defn- commit-notes! [root dir meta notes]
+  (let [m (ws/commit! root meta (into {} (for [n notes] [(:kind n) (:entry n)])))]
+    (doseq [f (reverse (file-seq (staging root dir)))] (.delete f))
+    (println "committed the world before" (:t m) ":" (count (:kinds m)) "kinds,"
+             (reduce + (map :bytes (vals (:kinds m)))) "bytes")
+    m))
+
+(defn commit!
+  "Makes the world before month `t` current once each of `kinds` has left
+  its note: every note of the kind its file names, at `t`, stepped from the
+  current world, and every fingerprint the same, which the manifest keeps.
+  Otherwise refuses, and the current world stays as it was."
+  ([root t] (commit! root t (all-kinds)))
+  ([root t kinds]
+   (let [t (long t)
+         notes (read-notes root t kinds)
+         base (ws/current-path root)]
+     (doseq [n notes]
+       (when-not (and (= t (:t n)) (= base (:base n)))
+         (throw (ex-info (str "bnm.world: " (:kind n) " stepped from another world; not committed")
+                         {:kind (:kind n) :current base}))))
+     (commit-notes! root t {:t t :fingerprint (one-fingerprint notes)} notes))))
+
+(defn- migration-dir [m] (str "migrate-" (:t m)))
+
+(defn migrate-kind!
+  "Replays kind `kind` from 1870 to the current world's month under this
+  build's fingerprint, and leaves its note for commit-migration!. The
+  current world stays current meanwhile."
+  [root kind]
+  (let [fp (fingerprint)
+        _ (bi/check! fp (allow-dirty?))
+        base (or (ws/current-path root) (throw (ex-info "bnm.world: no current world to migrate" {})))
+        m (ws/current root)]
+    (write-note! root (migration-dir m) (run-kind! root (:t m) kind fp nil {:migrates base}))))
+
+(defn commit-migration!
+  "Makes the replayed world current once each of `kinds` has been replayed
+  to the current world's month from it, under one fingerprint; its manifest
+  records the world it replaced and `reason`. Otherwise refuses."
+  ([root reason] (commit-migration! root reason (all-kinds)))
+  ([root reason kinds]
+   (when (str/blank? reason) (throw (ex-info "bnm.world: a migration states its reason" {})))
+   (let [base (ws/current-path root)
+         m (ws/current root)
+         dir (migration-dir m)
+         notes (read-notes root dir kinds)]
+     (doseq [n notes]
+       (when-not (and (= (:t m) (:t n)) (= base (:migrates n)))
+         (throw (ex-info (str "bnm.world: " (:kind n) " was replayed for another world; not committed") {:kind (:kind n)}))))
+     (commit-notes! root dir {:t (:t m) :fingerprint (one-fingerprint notes)
+                              :migrated-from base :reason reason}
+                    notes))))
+
+(defn- post-steps
+  "Kind `k`'s raw forecasts with the base's post-steps applied (the
+  inflation rolling intercept, the market rerank), as bnm.world-run does
+  after a run."
+  [opts k forecasts]
+  (let [recal (or (wr/recalibrate-intercept-choice opts) #{})]
+    (cond-> forecasts
+      (recal k) (ri/recalibrate 2003)
+      (and (= k "market_crash") (wr/market-rerank-choice opts [k]))
+      (mr/rerank (mr/options ((wr/run-catalogues opts) "market_crash")
+                             (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
+                                             (wr/series-opts opts)))))))
+
+(defn latest
+  "The rows of `forecasts` at each scale's own latest origin, in their order."
+  [forecasts]
+  (let [last-origin (reduce (fn [acc {:keys [scale origin]}] (update acc scale (fnil max origin) origin)) {} forecasts)]
+    (filterv #(= (:origin %) (last-origin (:scale %))) forecasts)))
+
+(defn forecast
+  "Kind `k`'s latest forecasts in the current world ({:scale :place :origin
+  :p :y}, each scale at its own latest origin), read from the committed
+  state with its post-steps: no spec is built and nothing is stepped."
+  [root k]
+  (let [m (or (ws/current root) (throw (ex-info "bnm.world: no current world" {})))]
+    (latest (post-steps (base-opts) k (:forecasts (ws/read-kind root m k))))))
+
+(defn forecast-line
+  "A forecast row as bnm.world-run writes it to forecasts.tsv."
+  [{:keys [scale place origin p y]}]
+  (str (name scale) "\t" place "\t" origin "\t" p "\t" (if (nil? y) "" y) "\n"))
