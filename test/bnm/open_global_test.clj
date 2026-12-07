@@ -19,3 +19,7 @@
   (when (.exists (io/file "data/derived/global-monthly.tsv"))
     (let [held (filterv #(str/includes? % "\tglobal/usd_eer\t") (str/split-lines (slurp "data/derived/global-monthly.tsv")))]
       (is (= held (mapv #(str/join "\t" %) (og/rows)))))))
+
+(deftest numbers-as-python-writes-them
+  (is (= ["-0.0002000200026670447" "0.0001" "1e-05" "1.5e-07" "12345678.0" "1e+16" "0.5" "60.0"]
+         (mapv og/num-str [-2.000200026670447E-4 1e-4 1e-5 1.5e-7 1.2345678E7 1e16 0.5 60]))))

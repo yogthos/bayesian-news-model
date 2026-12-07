@@ -31,11 +31,24 @@
 (defn- month-end [y m]
   (let [ym (java.time.YearMonth/of (int y) (int m))] (str ym "-" (format "%02d" (.lengthOfMonth ym)))))
 
+(defn num-str
+  "x as Python's repr writes a float, so a port's files match the Python
+  builders' byte for byte: plain decimals for exponents -5 < e < 16, else
+  scientific."
+  [x]
+  (let [s (str (double x))]
+    (if-let [[_ m e] (re-matches #"(-?[0-9.]+)E(-?\d+)" s)]
+      (let [e (parse-long e)]
+        (if (< -5 e 16)
+          (let [p (.toPlainString (.stripTrailingZeros (java.math.BigDecimal. s)))] (if (str/includes? p ".") p (str p ".0")))
+          (str (str/replace m #"\.0$" "") "e" (if (neg? e) "-" "+") (format "%02d" (Math/abs e)))))
+      s)))
+
 (defn line
   "A series.tsv row of `var` for month y-m, known at the next month's end."
   [var y m value]
   (let [[ay am] (if (= m 12) [(inc y) 1] [y (inc m)])]
-    ["world" var "m" (month-end y m) (month-end ay am) (str (double value))]))
+    ["world" var "m" (month-end y m) (month-end ay am) (num-str value)]))
 
 (defn rows []
   (for [[[y m] v] (sort (us-eer (oe/read-zip-csv "data/raw/slow/bis/WS_EER.zip")))]
