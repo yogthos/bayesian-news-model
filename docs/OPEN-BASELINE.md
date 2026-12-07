@@ -113,3 +113,10 @@ What follows from this (to be measured, not assumed): conflict_onset keeps a lon
 **Decision, on licence, coverage and agreement alone, with no refit run:** conflict_onset's long catalogue is dropped too, so it starts in 1946 like war_onset and coup. Clio agrees with UCDP on under a quarter of UCDP's onsets, so a Clio-UCDP splice would change what the label means in 1946. One operational target (UCDP from 1946) is kept for the whole history instead. Clio stays a candidate for a separately registered study, not this one.
 
 **Bug found while checking coverage.** data/derived/political-states.csv (scripts/political-long.py, from Gleditsch-Ward names through `iso3_of_name`) is missing CIV, STP, SYC, VUT and YEM; their names didn't match. Their political units default to the modern start year. The file is a Gleditsch-Ward derivative (unclear) and is rebuilt from open inputs in this study, with an explicit code table and a test that every UCDP and Cline unit is in it. t192-rerank's reference keeps the file as it was, and that is recorded with the comparison.
+
+**8 December 2026: Cline's held file.** data/raw/slow/coups/Coup-data-2.2.2.csv (sha256 a97286fc7a821e4d39f635ba79212204b9e141000e9638b83e759bed795c370d, 153,830 bytes, 1,161 events, downloaded by hand 17 October 2026) is checked against the published release:
+
+- DataCite 10.13012/B2IDB-9651987_V10 (version 10, created 17 February 2026) is "Coup Data 2.2.2". Its landing page is databank.illinois.edu/datasets/IDB-7095878, the record fetch-slow.sh cites, so the citation was right. Its licence is CC BY 4.0, and v9 (2.2.1) is CC BY 4.0 too.
+- The one change 2.2.2 documents against 2.2.1 is that the "conspiracy" designation was removed from coup_id 40411262025. In the held file that row (Guinea-Bissau, 26 November 2025) has conspiracy = 0.
+
+The databank refuses scripted downloads, so the bytes can't be compared with the publisher's automatically. The hash above pins the held edition. Cline 2.2.2 moves from unclear to yes-attr (CC BY 4.0, cite the Cline Center Coup d'État Project, v2.2.2, doi:10.13012/B2IDB-9651987_V10).
