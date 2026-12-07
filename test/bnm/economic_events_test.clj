@@ -156,3 +156,12 @@
       (is (nil? (get-in (get (ee/read-catalogues ev cov) "currency_crisis") [:gaps "AAA"]))))
     (is (= [["currency_crisis" "AAA" 24120 24143] ["currency_crisis" "AAA" 24168 24179]]
            (ee/gap-rows "currency_crisis" "AAA" #{2010 2011 2014})))))
+
+(deftest growth-years-the-rule-cannot-read
+  ;; the held builder writes these as econ-gaps rows too: a year whose level
+  ;; or the year before's is missing, or with fewer than fifteen growth
+  ;; years in the twenty before, is unknown, never calm
+  (let [levels (set (remove #{1978} (range 1950 1980)))]
+    (is (= #{1978 1979} (ee/growth-unknown levels 1966)))
+    (is (= (set (range 1929 1966)) (ee/growth-unknown (set (concat [1913] (range 1950 1970))) 1929))
+        "Maddison's benchmark years: unknown until fifteen growth years have built up, 1966")))

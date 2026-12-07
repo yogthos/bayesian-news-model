@@ -100,23 +100,12 @@
                                               [y (* 100.0 (- (/ a b) 1.0))]))]))]
     (merge-with merge from-index annual)))
 
-(defn growth-unknown
-  "The years from `from` to the last of `ys` (years with a level) that
-  bnm.economic-events/growth-collapses cannot read: the year's level or the
-  one before missing, or fewer than fifteen growth years in the twenty
-  before."
-  [ys from]
-  (let [g (set (filter #(contains? ys (dec %)) ys))]
-    (set (for [y (range from (inc (apply max ys)))
-               :when (or (not (contains? g y)) (< (count (filter g (range (- y 20) y))) 15))]
-           y))))
-
 (def ^:private rules
   "kind -> [onsets of {year value}, years after the first before the rule
   reads, unknown years of (year set, coverage start)]."
   {"currency_crisis" [currency-onsets 2 (fn [ys _] (ee/unknown-years ys 2))]
    "inflation_crisis" [ee/inflation-crises 1 (fn [ys _] (ee/unknown-years ys 1))]
-   "growth_collapse" [ee/growth-collapses 16 growth-unknown]})
+   "growth_collapse" [ee/growth-collapses 16 ee/growth-unknown]})
 
 (defn catalogue-rows
   "{:events :coverage :gaps} rows from {kind {iso {year value}}}."

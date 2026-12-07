@@ -67,6 +67,16 @@
   [levels]
   (into {} (for [[y x] levels :let [b (get levels (dec y))] :when (and b (pos? b) (pos? x))] [y (Math/log (/ x b))])))
 
+(defn growth-unknown
+  "The years from `from` to the last of `ys` (years with a level) that
+  `growth-collapses` cannot read: the year's level or the one before
+  missing, or fewer than fifteen growth years in the twenty before."
+  [ys from]
+  (let [g (set (filter #(contains? ys (dec %)) ys))]
+    (set (for [y (range from (inc (apply max ys)))
+               :when (or (not (contains? g y)) (< (count (filter g (range (- y 20) y))) 15))]
+           y))))
+
 (defn growth-collapses
   "Years whose growth of output per head ({year level}) is negative and more
   than two standard deviations below the mean of the previous twenty
@@ -279,6 +289,8 @@
         (swap! gaps into (gap-rows "currency_crisis" u (unknown-years (set (keys fx)) 2)))
         (swap! gaps into (gap-rows "inflation_crisis" u (unknown-years (set (keys infl)) 1)))
         (add! "growth_collapse" u (growth-collapses levels) (span (keys levels) 16))
+        (when (seq levels)
+          (swap! gaps into (gap-rows "growth_collapse" u (growth-unknown (set (keys levels)) (+ 16 (apply min (keys levels)))))))
         ;; Laeven & Valencia cover every IMF member 1970-2017, the Global Macro
         ;; Database to 2023; Reinhart & Rogoff reach further back for their seventy
         (let [known (get rr-known u #{})]

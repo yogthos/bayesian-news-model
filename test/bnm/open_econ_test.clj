@@ -1,5 +1,6 @@
 (ns bnm.open-econ-test
-  (:require [bnm.open-econ :as oe]
+  (:require [bnm.economic-events :as ee]
+            [bnm.open-econ :as oe]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]))
 
@@ -63,7 +64,7 @@
     (is (= [["growth_collapse" "AAA" (* 12 1975) 12]] events))
     (is (= [["growth_collapse" "AAA" (* 12 1966) (+ 11 (* 12 1979))]] coverage))
     (is (= [["growth_collapse" "AAA" (* 12 1978) (+ 11 (* 12 1979))]] gaps))
-    (is (= #{1978 1979} (oe/growth-unknown (set (keys levels)) 1966)))))
+    (is (= #{1978 1979} (ee/growth-unknown (set (keys levels)) 1966)))))
 
 (deftest bis-availability-is-the-unit's-own
   ;; an annual value from monthly BIS data is out at its December plus the
