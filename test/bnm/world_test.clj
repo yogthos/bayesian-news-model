@@ -108,8 +108,60 @@
               {:scale :half-decade :place "DEU" :origin 59 :p 0.5}]]
     (is (= [(rows 1) (rows 2) (rows 3) (rows 4)] (w/latest rows)))))
 
-(deftest a-forecast-is-read-from-the-committed-state
+(deftest forecasts-derive-from-the-committed-state-alone
   (let [root (fresh-root)]
     (world! root 5)
-    (is (= [{:scale :year :place "FRA" :origin 4 :p 0.1 :y nil}] (w/forecast root "coup")))
-    (is (= "year\tFRA\t4\t0.1\t\n" (w/forecast-line (first (w/forecast root "coup")))))))
+    (is (= [{:scale :year :place "FRA" :origin 4 :p 0.1 :y nil}] (w/forecast-from-state root "coup")))
+    (is (= "year\tFRA\t4\t0.1\t\n" (w/forecast-line (first (w/forecast-from-state root "coup")))))))
+
+(defn- stage-with-sidecar! [root t kind rows]
+  (let [e (assoc (ws/put-kind! root kind (assoc (state kind t) :forecasts rows))
+                 :forecast (ws/put-forecast! root kind rows))]
+    (w/write-note! root {:t t :kind kind :base (ws/current-path root) :entry e :fingerprint fp})))
+
+(def ^:private rows-at #(vector {:scale :year :place "FRA" :origin (dec %) :p 0.1 :y nil}
+                                {:scale :year :place "DEU" :origin (dec %) :p 0.2 :y nil}))
+
+(deftest forecasts-come-from-the-sidecar-committed-with-the-state
+  (let [root (fresh-root)]
+    (doseq [k kinds] (stage-with-sidecar! root 5 k (rows-at 5)))
+    (w/commit! root 5 kinds)
+    (is (= (rows-at 5) (w/forecast root "coup")))
+    (is (= (w/forecast root "coup") (w/forecast-from-state root "coup"))
+        "the sidecar holds what the state's own rows give")))
+
+(deftest a-world-without-its-sidecar-gives-no-forecast
+  (let [root (fresh-root)]
+    (world! root 5)
+    (is (thrown? Exception (w/forecast root "coup")) "never recomputed in its place")))
+
+(deftest a-corrupt-sidecar-is-refused
+  (let [root (fresh-root)]
+    (doseq [k kinds] (stage-with-sidecar! root 5 k (rows-at 5)))
+    (w/commit! root 5 kinds)
+    (let [f (io/file root (get-in (ws/current root) [:kinds "coup" :forecast :file]))]
+      (spit f (str (slurp f) " "))
+      (is (thrown? Exception (w/forecast root "coup"))))))
+
+(deftest forecasts-change-only-at-the-barrier
+  (let [root (fresh-root)]
+    (doseq [k kinds] (stage-with-sidecar! root 5 k (rows-at 5)))
+    (w/commit! root 5 kinds)
+    (stage-with-sidecar! root 6 "coup" (rows-at 6))   ; the next step, one kind in, not committed
+    (is (= (rows-at 5) (w/forecast root "coup")) "until every kind steps and the world commits")
+    (stage-with-sidecar! root 6 "war_onset" (rows-at 6))
+    (w/commit! root 6 kinds)
+    (is (= (rows-at 6) (w/forecast root "coup")))))
+
+(deftest a-migration-commits-its-sidecars
+  (let [root (fresh-root)]
+    (doseq [k kinds] (stage-with-sidecar! root 5 k (rows-at 5)))
+    (w/commit! root 5 kinds)
+    (let [old (ws/current-path root)
+          replayed [{:scale :year :place "FRA" :origin 4 :p 0.3 :y nil}]]
+      (doseq [k kinds]
+        (let [e (assoc (ws/put-kind! root k (assoc (state k 5) :forecasts replayed))
+                       :forecast (ws/put-forecast! root k replayed))]
+          (w/write-note! root "migrate-5" {:t 5 :kind k :migrates old :entry e :fingerprint (assoc fp :code "def")})))
+      (w/commit-migration! root "replayed" kinds)
+      (is (= replayed (w/forecast root "coup"))))))

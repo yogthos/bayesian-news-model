@@ -2,6 +2,7 @@
   "Worlds kept on disk, committed whole or not at all (docs/LIBRARY.md).
 
     root/kinds/<sha256>.edn          a kind's state, written once, never changed
+    root/forecasts/<sha256>.edn      a kind's latest forecasts beside it, likewise
     root/manifests/<t>-<sha256>.edn  a world: its origin, code, toolchain,
                                      inputs, and each kind's file and hash
     root/CURRENT                     the current manifest's path
@@ -69,12 +70,23 @@
   [root _kind data]
   (write-addressed! root "kinds" "" (fn [f x] (snap/write-file! f x)) data))
 
-(defn- check-entry! [root kind {:keys [file sha256] :as e}]
+(defn put-forecast!
+  "Writes a kind's latest forecast rows to their own file, named by content,
+  for its world's entry: {:file :sha256 :bytes}. Visible only once a
+  committed manifest names it beside the kind's state."
+  [root _kind rows]
+  (write-addressed! root "forecasts" "" (fn [f x] (spit f (pr-str x))) (vec rows)))
+
+(defn- check-file! [root kind what {:keys [file sha256] :as e}]
   (let [f (io/file root (str file))]
     (when-not (.exists f)
-      (throw (ex-info (str "bnm.world-store: " kind "'s state " file " is missing") {:kind kind :entry e})))
+      (throw (ex-info (str "bnm.world-store: " kind "'s " what " " file " is missing") {:kind kind :entry e})))
     (when-not (= sha256 (bnm.world-store/sha256 f))
-      (throw (ex-info (str "bnm.world-store: " kind "'s state " file " does not match its hash") {:kind kind :entry e})))))
+      (throw (ex-info (str "bnm.world-store: " kind "'s " what " " file " does not match its hash") {:kind kind :entry e})))))
+
+(defn- check-entry! [root kind e]
+  (check-file! root kind "state" e)
+  (when-let [fe (:forecast e)] (check-file! root kind "forecast" fe)))
 
 (defn commit!
   "Makes the world of `meta` ({:t ...} and what the world was built on) and
@@ -126,6 +138,15 @@
         (throw (ex-info (str "bnm.world-store: " kind " is at " (:t data) ", its world at " (:t m)) {:kind kind})))
       data)))
 
+(defn read-forecast
+  "Kind `kind`'s latest forecast rows in world `m`, checked against their
+  hash; refuses a world that holds none for it."
+  [root m kind]
+  (let [e (or (get-in m [:kinds kind :forecast])
+              (throw (ex-info (str "bnm.world-store: this world holds no forecasts for " kind) {:kind kind})))]
+    (check-file! root kind "forecast" e)
+    (read-string (slurp (io/file root (:file e))))))
+
 (defn manifests
   "The manifests' paths under `root`, newest origin first."
   [root]
@@ -141,11 +162,13 @@
   [root keep]
   (let [cur (current-path root)
         kept (distinct (cons cur (take keep (manifests root))))
-        named (set (for [p kept [_ e] (:kinds (read-string (slurp (io/file root p))))] (:file e)))]
+        named (set (for [p kept [_ e] (:kinds (read-string (slurp (io/file root p))))
+                         f [(:file e) (:file (:forecast e))] :when f] f))]
     (doseq [p (manifests root) :when (not (some #{p} kept))] (.delete (io/file root p)))
-    (doseq [f (.listFiles (io/file root "kinds"))
-            :let [p (str "kinds/" (.getName f))]
+    (doseq [dir ["kinds" "forecasts"]
+            f (.listFiles (io/file root dir))
+            :let [p (str dir "/" (.getName f))]
             :when (not (contains? named p))]
       (.delete f))
-    (sync! (io/file root "kinds"))
+    (doseq [dir ["kinds" "forecasts"] :when (.exists (io/file root dir))] (sync! (io/file root dir)))
     nil))

@@ -91,6 +91,8 @@
    (.mkdirs (staging root dir))
    (spit (io/file (staging root dir) (str kind ".edn")) (pr-str note))))
 
+(declare post-steps latest)
+
 (defn- secs [t0] (/ (- (System/nanoTime) t0) 1e9))
 
 (defn- run-kind!
@@ -108,7 +110,8 @@
         _ (when (> (:t s0) t) (throw (ex-info (str "bnm.world: " kind " is past " t " already") {:t (:t s0)})))
         s (loop [s s0] (if (>= (:t s) t) s (recur (lt/step spec s))))
         t-stepped (secs t0)
-        e (ws/put-kind! root kind (snap/state->data s))]
+        e (assoc (ws/put-kind! root kind (snap/state->data s))
+                 :forecast (ws/put-forecast! root kind (latest (post-steps opts kind (:forecasts s)))))]
     (when-not (= fp (fingerprint))
       (throw (ex-info (str "bnm.world: the code or inputs changed while " kind " stepped; no note left") {:kind kind})))
     (println (format "%s: built %.0f s, read %.0f s, stepped %d months %.0f s, saved %.0f s, %d bytes"
@@ -223,13 +226,22 @@
   (let [last-origin (reduce (fn [acc {:keys [scale origin]}] (update acc scale (fnil max origin) origin)) {} forecasts)]
     (filterv #(= (:origin %) (last-origin (:scale %))) forecasts)))
 
+(defn- current! [root] (or (ws/current root) (throw (ex-info "bnm.world: no current world" {}))))
+
 (defn forecast
   "Kind `k`'s latest forecasts in the current world ({:scale :place :origin
-  :p :y}, each scale at its own latest origin), read from the committed
-  state with its post-steps: no spec is built and nothing is stepped."
+  :p :y}, each scale at its own latest origin): the rows its step wrote
+  beside its state, committed with it. A world without them refuses; they
+  are never recomputed in their place."
   [root k]
-  (let [m (or (ws/current root) (throw (ex-info "bnm.world: no current world" {})))]
-    (latest (post-steps (base-opts) k (:forecasts (ws/read-kind root m k))))))
+  (ws/read-forecast root (current! root) k))
+
+(defn forecast-from-state
+  "The same rows derived again from kind `k`'s committed state and its
+  post-steps (no spec built, nothing stepped): what the forecast file must
+  equal."
+  [root k]
+  (latest (post-steps (base-opts) k (:forecasts (ws/read-kind root (current! root) k)))))
 
 (defn forecast-line
   "A forecast row as bnm.world-run writes it to forecasts.tsv."

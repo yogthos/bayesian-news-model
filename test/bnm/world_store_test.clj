@@ -86,3 +86,14 @@
       (is (loads-as root 102))
       (is (= 101 (:t (ws/manifest root (second (ws/manifests root))))) "the world before is kept")
       (is (< (count (files)) (count before)) "the oldest world and the orphan are gone"))))
+
+(deftest forecast-files-are-kept-with-their-world-and-cleaned-with-it
+  (let [root (fresh-root)
+        world! (fn [t] (ws/commit! root {:t t}
+                                   {"coup" (assoc (ws/put-kind! root "coup" (state "coup" t))
+                                                  :forecast (ws/put-forecast! root "coup" [{:origin (dec t) :p 0.1}]))}))]
+    (doseq [t [100 101 102]] (world! t))
+    (ws/put-forecast! root "coup" [{:origin 102 :p 0.9}])   ; from a step that died
+    (ws/clean! root 1)
+    (is (= [{:origin 101 :p 0.1}] (ws/read-forecast root (ws/current root) "coup")))
+    (is (= 1 (count (.listFiles (io/file root "forecasts")))) "the older worlds' and the orphan are gone")))
