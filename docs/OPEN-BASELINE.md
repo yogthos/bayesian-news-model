@@ -161,3 +161,47 @@ The databank refuses scripted downloads, so the bytes can't be compared with the
   - The World Bank Fiscal Space Database (CC BY 4.0 on the catalogue, 204 countries, 1990-2025) and WDI's central-government series (from 1972) both carry IMF upstream, so they are unclear by the same rule.
   - The BoC-BoE Sovereign Default Database (yes-attr, 1960-2025, about 164 sovereigns) is a candidate for gmd_sovereign.
 - No decision yet: it depends on the IMF question raised with the user, since permission would clear WEO and GFS directly.
+
+## CPI and FX candidates, 8 December 2026
+
+The IMF request is optional upside (user, 8 December). Every IMF-sourced input is replaced from open candidates or dropped, and any grant may only support a later registered change.
+
+WDI's FP.CPI.TOTL.ZG and PA.NUS.FCRF are IMF IFS (docs/open/wdi-sources.md). They feed the slow layer's economy/inflation and finance/fx_per_usd. They also feed two kinds' onset labels in bnm.economic-events:
+- inflation_crisis: 40% or more, the first year of a run;
+- currency_crisis: Laeven-Valencia's depreciation rule.
+
+docs/open/cpi_fx_check.clj compares open candidates with the WDI values on four measures:
+- coverage of WDI's country-years;
+- agreement: within 1 point or 5% for inflation, within 2 points or 5% for depreciation;
+- onsets, recomputed by the same rules over the country-years both cover;
+- WDI onsets in years no candidate covers.
+
+| candidate | country-years | overlap with WDI (share of WDI) | not in WDI | agree | onsets both | WDI only | candidate only |
+|---|---|---|---|---|---|---|---|
+| FAOSTAT general CPI (annual mean) | 5100 | 4497 (49.1%) | 603 | 98.6% | 23 | 1 | 6 |
+| BIS long CPI | 4708 | 3187 (34.8%) | 1521 | 96.7% | 20 | 3 | 3 |
+| BIS, FAOSTAT where BIS lacks | 8272 | 6174 (67.5%) | 2098 | 97.3% | 41 | 4 | 7 |
+| BIS WS_XRU (annual average), depreciation | 12004 | 10766 (87.4%) | 1238 | 98.3% | 237 | 26 | 27 |
+
+**FX: BIS WS_XRU qualifies.**
+- BIS terms are yes-attr (INPUT-LICENCES row B).
+- It covers 87% of WDI's FX country-years.
+- Only 8 of WDI's 273 currency-crisis onsets fall in years BIS lacks: COD 1964 and 1976, ECU 1983, 1988 and 1998, SOM 1982 and 1988, SYR 2022.
+- The 27 areas BIS lacks are mostly territories and dollar or euro users: AND, ECU, LIE, MCO, PRI, TLS and others.
+- Where both cover, 26 WDI-only and 27 BIS-only onsets differ. Most likely causes are official versus market rates and redenominations; the next step checks them case by case.
+
+**CPI: the open candidates lose most of the inflation-crisis history.**
+- FAOSTAT starts in 2001. BIS long CPI covers about 60 economies, some from the 17th century.
+- Together they cover 67.5% of WDI's inflation country-years.
+- 71 of WDI's 116 inflation-crisis onsets fall in years neither covers: 3 in the 1960s, 5 in the 1970s, 26 in the 1980s, 36 in the 1990s and 1 in the 2000s. These are mostly the hyperinflations outside the BIS set.
+- Within the overlap the labels agree well: 41 both, 4 WDI only, 7 candidate only.
+- Only NRU, TUV and XKX have no open CPI at all.
+
+**FAOSTAT's general CPI may not be open itself.**
+- 57,692 of its 65,108 general-index values carry flag X, "Value from external organization".
+- The FAO database terms say third-party data "may not be redistributed or reused without the consent of the original data provider", with conditions "included in the dataset metadata".
+- The CP metadata (fenixservices.fao.org) returned HTTP 521 throughout today.
+- So the FAOSTAT rows are pending until that metadata names the external organisation. If it is the IMF, the open CPI is BIS alone: 34.8% of WDI.
+- The food CPI used for food_price_shock needs the same check.
+
+Not yet decided: whether inflation_crisis keeps a reduced label history (BIS economies throughout, the rest from 2001), or is held. That is part of the reduced-scope report, after the fiscal record.
