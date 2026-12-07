@@ -393,3 +393,14 @@ The 69 inputs, by what the overlay holds:
 A political kind whose long catalogue is empty starts at its modern first year (cec769c). t192's catalogues are unchanged.
 
 **Still to build:** lattice-annual (BVX, EPWT, after per-source terms checks), rer-annual (from the open FX and CPI), agency fetches, and the overlay with its hash manifest and filtered vintage MANIFEST.
+
+## lattice-annual upstreams, 9 December 2026
+
+The carry-through rule leaves none of lattice-annual open. Sources were read 9 December 2026.
+
+- **BVX (bvx_bank_ret, bvx_bank_crash, bvx_nonfin_ret): unclear.** The Dataverse kit is CC0, with its terms, access and restriction fields empty. But the paper (NBER w26908, section III) builds the bank equity indexes from "premade bank equity indexes from Global Financial Data ... Datastream", plus newspapers and the Yale ICF. From 1980 the monthly series are "mainly" Datastream. No vendor permission is cited. Left out, like the Pink Sheet.
+- **EPWT 7.0 (epwt_labour_share, epwt_profit_rate): unclear.** The documentation (ufrgs.br/ppge, Documentation-EPWT-7.0.pdf) names PWT 10.0 as the main source for LabShare, delta and the capital stock. LabShare gaps are filled from ILO, the Conference Board (proprietary terms) and older EPWT versions. rnat2017 is the net rate, (1 - LabShare) x rhonat2017 - delta, so it inherits LabShare's sources. The EPWT states no licence. Left out.
+  - Candidate: the same formula from PWT 10.0 alone (labsh, delta, capital stock; PWT is already an open input), without the gap-fills. Coverage loss to measure before adoption.
+- MV, WID, Romer (no licence) and GDD (IMF) were already dropped.
+
+So data/derived/open/lattice-annual.csv is a header only, and the banking gauges and the WID inequality columns of the year row read nothing. Banking is held anyway.
