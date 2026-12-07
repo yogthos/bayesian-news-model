@@ -179,3 +179,22 @@
       (is (= {:rows 3 :unresolved 2 :oldest-age 100} (select-keys (r "coup") [:rows :unresolved :oldest-age])))
       (is (pos? (:bytes (r "coup"))) "the kind's state size, to watch the worker envelope")
       (is (= {:rows 0 :unresolved 0 :oldest-age nil} (select-keys (r "war_onset") [:rows :unresolved :oldest-age]))))))
+
+(deftest a-deferred-world-recalibrates-from-its-outcome-log
+  ;; deferred labels: issued rows carry no label, so the inflation
+  ;; intercept is fitted on the state's outcome log; the rows given out stay
+  ;; as issued (no label, no known-at), and from-state equals the sidecar
+  (let [root (fresh-root) t (+ (* 12 2023) 11) k "inflation_crisis"
+        places (for [i (range 40)] (str "P" (char (+ 65 (quot i 26))) (char (+ 65 (mod i 26)))))
+        fs (vec (for [yr (range 1990 2023) pl places] {:scale :year :place pl :origin (+ (* 12 yr) 11) :p 0.02 :y nil}))
+        log (vec (for [{:keys [place origin]} fs :when (< origin (- t 48))]
+                   {:scale :year :place place :origin origin :y (= "PAA" place) :y-learn (= "PAA" place)
+                    :known-at (+ origin 30) :resolved-at (+ origin 30)}))
+        st {:t t :st {:outcomes {[:year :country] log}} :forecasts fs}
+        e (ws/put-kind! root k st)]
+    (w/write-note! root {:t t :kind k :base nil :entry (assoc e :forecast (ws/put-forecast! root k (w/latest (#'w/post-steps (w/base-opts) k fs log)))) :fingerprint fp})
+    (w/commit! root t [k])
+    (let [rows (w/forecast-from-state root k)]
+      (is (= rows (w/forecast root k)) "the sidecar is what the state gives")
+      (is (every? #(and (nil? (:y %)) (not (contains? % :known-at))) rows) "as issued")
+      (is (every? #(< 0.02 (:p %)) rows) "moved by what the log resolved (1 in 40 against 2%)"))))

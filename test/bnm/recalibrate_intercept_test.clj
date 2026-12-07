@@ -63,3 +63,39 @@
             in-study (fn [{:keys [origin]}] (<= 2003 (quot origin 12) 2022))]
         (is (= (count ours) (count study)))
         (is (every? true? (map (fn [a b] (or (not (in-study a)) (near (:p a) (:p b)))) ours study)))))))
+
+;; Under deferred labels (docs/ROUND3.md) issued rows carry no label: the
+;; recalibration reads the outcome log instead, joined by scale, place and
+;; origin, and a row counts at origin t only if its outcome was known by t.
+
+(defn- panel []
+  (for [yr (range 1990 2023) i (range 50)]
+    {:scale :year :place (str "P" (char (+ 65 (quot i 26))) (char (+ 65 (mod i 26)))) :origin (o yr) :p 0.01
+     :y (if (>= yr 2000) (< i 5) (and (zero? i) (even? yr)))}))
+
+(defn- log-of [fs known-after]
+  (for [{:keys [scale place origin y]} fs]
+    {:scale scale :place place :origin origin :y y :y-learn y :known-at (+ origin known-after) :resolved-at (+ origin known-after)}))
+
+(deftest the-log-joined-on-time-recalibrates-as-the-labels-did
+  (let [fs (panel)
+        issued (map #(assoc % :y nil) fs)]
+    (is (= (ri/shifts fs 2003) (ri/shifts (ri/with-outcomes issued (log-of fs 36)) 2003)))
+    (is (= (ri/recalibrate fs 2003) (map #(dissoc % :known-at) (ri/recalibrate (ri/with-outcomes issued (log-of fs 36)) 2003)))
+        "the same p")))
+
+(deftest an-outcome-known-late-is-not-read-before-it-was-known
+  (let [fs (panel)
+        issued (map #(assoc % :y nil) fs)
+        ;; every outcome known 100 months on: past the 48-month window's reach
+        late (ri/shifts (ri/with-outcomes issued (log-of fs 100)) 2003)
+        on-time (ri/shifts (ri/with-outcomes issued (log-of fs 36)) 2003)]
+    (is (not= late on-time))
+    (testing "at 2012 only the origins whose outcome was known by then (to 2003) count, not 1999-2008"
+      (is (= (late (o 2012))
+             ((ri/shifts (map #(if (> (:origin %) (o 2003)) (assoc % :y nil) %) fs) 2003) (o 2012)))))))
+
+(deftest unresolvable-entries-carry-no-label
+  (let [fs (take 3 (panel))
+        log [{:scale :year :place (:place (first fs)) :origin (:origin (first fs)) :status :unresolvable :resolved-at 0}]]
+    (is (every? nil? (map :y (ri/with-outcomes (map #(assoc % :y nil) fs) log))))))

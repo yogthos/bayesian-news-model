@@ -37,20 +37,35 @@
 (defn- country-december? [{:keys [scale place origin]}]
   (and (= :year scale) (= 3 (count place)) (= 11 (mod origin 12))))
 
+(defn with-outcomes
+  "Issued `forecasts` (deferred labels, docs/ROUND3.md: no label) with each
+  row's scored label and when it was known from the outcome `log` (bnm.
+  lattice's :outcomes entries), joined by scale, place and origin. Rows
+  the log doesn't resolve, unresolvable ones included, stay unlabelled."
+  [forecasts log]
+  (let [by (into {} (for [e log :when (contains? e :y)] [[(:scale e) (:place e) (:origin e)] e]))]
+    (map (fn [f] (if-let [e (by [(:scale f) (:place f) (:origin f)])]
+                   (assoc f :y (:y e) :known-at (:known-at e))
+                   f))
+         forecasts)))
+
 (defn shifts
   "{origin a} at the December origins from the year `from` on, from the
   forecasts' resolved year country rows."
   [forecasts from]
-  (let [by (reduce (fn [acc {:keys [origin p y] :as f}]
+  (let [by (reduce (fn [acc {:keys [origin p y known-at] :as f}]
                      (if (and (country-december? f) (some? y))
-                       (update acc origin (fnil conj []) [(logit p) y])
+                       (update acc origin (fnil conj []) [(logit p) y known-at])
                        acc))
                    (sorted-map) forecasts)
         os (into (sorted-set) (keep #(when (country-december? %) (:origin %)) forecasts))]
     (into (sorted-map)
           (for [o os :when (>= (quot o 12) from)
                 :let [lo (- o lag (* 12 (dec window))) hi (- o lag)
-                      train (mapcat val (subseq by >= lo <= hi))]]
+                      ;; under deferred labels, only outcomes known by o
+                      train (for [[l y k] (mapcat val (subseq by >= lo <= hi))
+                                  :when (or (nil? k) (<= (long k) (long o)))]
+                              [l y])]]
             [o (if (seq train) (intercept train) 0.0)]))))
 
 (defn recalibrate

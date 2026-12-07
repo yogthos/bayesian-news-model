@@ -41,7 +41,8 @@
         dir (str "data/runs/" out)
         principal (java.io.StringWriter.)]
     (doseq [k (w/all-kinds)]
-      (let [r (update (lt/finish (ws/read-kind root m k)) :forecasts #(#'w/post-steps (w/base-opts) k %))]
+      (let [d (ws/read-kind root m k)
+            r (update (lt/finish d) :forecasts #(#'w/post-steps (w/base-opts) k % (w/outcome-log d)))]
         (#'wr/write-kind (str dir "/" k) k r)
         (doseq [[[s p] byo] (:book r) :when (and (= s :year) (= 3 (count p)))
                 [o e] byo :when (:principal e)

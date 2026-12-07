@@ -91,7 +91,7 @@
    (.mkdirs (staging root dir))
    (spit (io/file (staging root dir) (str kind ".edn")) (pr-str note))))
 
-(declare post-steps latest)
+(declare post-steps latest outcome-log)
 
 (defn- secs [t0] (/ (- (System/nanoTime) t0) 1e9))
 
@@ -111,7 +111,7 @@
         s (loop [s s0] (if (>= (:t s) t) s (recur (lt/step spec s))))
         t-stepped (secs t0)
         e (assoc (ws/put-kind! root kind (snap/state->data s))
-                 :forecast (ws/put-forecast! root kind (latest (post-steps opts kind (:forecasts s)))))]
+                 :forecast (ws/put-forecast! root kind (latest (post-steps opts kind (:forecasts s) (outcome-log s)))))]
     (when-not (= fp (fingerprint))
       (throw (ex-info (str "bnm.world: the code or inputs changed while " kind " stepped; no note left") {:kind kind})))
     (println (format "%s: built %.0f s, read %.0f s, stepped %d months %.0f s, saved %.0f s, %d bytes"
@@ -207,18 +207,28 @@
                               :migrated-from base :reason reason}
                     notes))))
 
+(defn outcome-log
+  "A kind's outcome log (bnm.lattice, deferred labels): every node's
+  entries; empty for a state stepped without deferred labels."
+  [state]
+  (vec (mapcat val (sort-by key (fn [a b] (compare (str a) (str b))) (get-in state [:st :outcomes])))))
+
 (defn- post-steps
   "Kind `k`'s raw forecasts with the base's post-steps applied (the
   inflation rolling intercept, the market rerank), as bnm.world-run does
-  after a run."
-  [opts k forecasts]
+  after a run. With an outcome `log` (deferred labels, docs/ROUND3.md) the
+  intercept is fitted on it, and the rows stay as issued: no label."
+  ([opts k forecasts] (post-steps opts k forecasts nil))
+  ([opts k forecasts log]
   (let [recal (or (wr/recalibrate-intercept-choice opts) #{})]
     (cond-> forecasts
-      (recal k) (ri/recalibrate 2003)
+      (and (recal k) (seq log)) (-> (ri/with-outcomes log) (ri/recalibrate 2003)
+                                    (->> (mapv #(-> % (dissoc :known-at) (assoc :y nil)))))
+      (and (recal k) (empty? log)) (ri/recalibrate 2003)
       (and (= k "market_crash") (wr/market-rerank-choice opts [k]))
       (mr/rerank (mr/options ((wr/run-catalogues opts) "market_crash")
                              (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")
-                                             (wr/series-opts opts)))))))
+                                             (wr/series-opts opts))))))))
 
 (defn latest
   "The rows of `forecasts` at each scale's own latest origin, in their order."
@@ -241,7 +251,8 @@
   post-steps (no spec built, nothing stepped): what the forecast file must
   equal."
   [root k]
-  (latest (post-steps (base-opts) k (:forecasts (ws/read-kind root (current! root) k)))))
+  (let [s (ws/read-kind root (current! root) k)]
+    (latest (post-steps (base-opts) k (:forecasts s) (outcome-log s)))))
 
 (defn pending
   "Each kind's deferred-label backlog in the current world: its pending
