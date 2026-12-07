@@ -198,3 +198,9 @@
       (is (= rows (w/forecast root k)) "the sidecar is what the state gives")
       (is (every? #(and (nil? (:y %)) (not (contains? % :known-at))) rows) "as issued")
       (is (every? #(< 0.02 (:p %)) rows) "moved by what the log resolved (1 in 40 against 2%)"))))
+
+(deftest a-world's-edition-names-its-inputs
+  (let [a (w/edition {"data/a.csv" "11" "data/b.csv" "22"})]
+    (is (re-matches #"[0-9a-f]{64}" a))
+    (is (= a (w/edition (into (sorted-map) {"data/b.csv" "22" "data/a.csv" "11"}))) "order doesn't matter")
+    (is (not= a (w/edition {"data/a.csv" "11" "data/b.csv" "23"})) "a new edition of any input is a new edition")))

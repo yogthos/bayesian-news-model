@@ -41,6 +41,15 @@
     (when-not (zero? (:exit r)) (throw (ex-info (str "bnm.world-store: cannot hash " path) r)))
     (first (str/split (:out r) #"\s+"))))
 
+(defn sha256-text
+  "The SHA-256 of string `s` (UTF-8), in hex, by the system's shasum (or
+  sha256sum)."
+  [s]
+  (let [r (sh/sh "shasum" "-a" "256" :in s)
+        r (if (zero? (:exit r)) r (sh/sh "sha256sum" :in s))]
+    (when-not (zero? (:exit r)) (throw (ex-info "bnm.world-store: cannot hash text" r)))
+    (first (str/split (:out r) #"\s+"))))
+
 (defn- move! [^java.io.File from ^java.io.File to]
   (java.nio.file.Files/move (.toPath from) (.toPath to)
                             (into-array java.nio.file.CopyOption [java.nio.file.StandardCopyOption/ATOMIC_MOVE]))

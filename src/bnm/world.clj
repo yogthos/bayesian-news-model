@@ -61,6 +61,13 @@
   []
   (into (sorted-map) (for [f base/inputs] [f (ws/sha256 f)])))
 
+(defn edition
+  "The data edition a world is stepped on: the SHA-256 of its inputs'
+  hashes ({path sha256}), whatever their order. Each outcome a step logs
+  (deferred labels) carries it, so a label says which editions resolved it."
+  [hashes]
+  (ws/sha256-text (pr-str (into (sorted-map) hashes))))
+
 (defn fingerprint
   "What a kind's step is built from: this program's code and toolchain
   (bnm.build-info), every input's SHA-256 and the command. Every kind of a
@@ -103,7 +110,7 @@
   (let [t0 (System/nanoTime)
         opts (base-opts)
         cats (wr/run-catalogues opts)
-        spec (kind-spec opts kind (dec t) cats)
+        spec (assoc (kind-spec opts kind (dec t) cats) :edition (edition (:inputs fp)))
         t-built (secs t0)
         s0 (if from-data (snap/data->state spec from-data) (lt/start spec))
         t-read (secs t0)

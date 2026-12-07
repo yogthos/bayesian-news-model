@@ -97,3 +97,6 @@
     (ws/clean! root 1)
     (is (= [{:origin 101 :p 0.1}] (ws/read-forecast root (ws/current root) "coup")))
     (is (= 1 (count (.listFiles (io/file root "forecasts")))) "the older worlds' and the orphan are gone")))
+
+(deftest text-is-hashed-as-its-utf-8-bytes
+  (is (= "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad" (ws/sha256-text "abc"))))

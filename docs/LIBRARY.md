@@ -236,3 +236,11 @@ Full suite: 1735 tests, 0 failures. CI is green.
 **For Round 3:**
 - A host's own `jolt build` must generate bnm's build-info as `bnm.build-binary` does, or its binary refuses to run.
 - `forecast` could read a small per-kind file of latest rows written at commit, instead of the whole state.
+
+## Known determinism hazard (recorded 8 December 2026)
+
+Some of the lattice's arithmetic iterates over small maps (eight keys or fewer) and sums their values in iteration order. In Jolt a small map iterates in insertion order, so a result can depend on how the map was built, not only on what it holds. Floating-point sums aren't associative.
+
+- **Today this is reproducible.** Snapshots write small maps in their order and read them back in it, so a resumed world steps exactly as an uninterrupted one. The gates check that: cold resume, 53/53, sidecar.
+- **Snapshots canonicalise only maps past eight keys** (`45a34b6`). Those read back as hash maps, in hash order whatever was written. Sorting small maps too changed computed values, which is how the dependency was found (snapshot_test, the golden resume).
+- **Making the numeric reductions order-independent** (canonical summation order) is separate work. It needs its own parity check and isn't folded into other changes.
