@@ -6,7 +6,7 @@
   (:require [bnm.world-step :as wstep]
             [bnm.world-store :as ws]
             [clojure.java.io :as io]
-            [clojure.test :refer [deftest is testing]]))
+            [clojure.test :refer [deftest is]]))
 
 (def ^:private kinds ["coup" "war_onset"])
 

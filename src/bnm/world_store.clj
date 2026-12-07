@@ -33,7 +33,7 @@
 
 (defn sha256
   "The SHA-256 of the file at `path`, in hex, by the system's shasum (or
-  sha256sum), as bnm.ledger hashes large files."
+  sha256sum); bnm.ledger hashes its large files with it."
   [path]
   (let [r (sh/sh "shasum" "-a" "256" (str path))
         r (if (zero? (:exit r)) r (sh/sh "sha256sum" (str path)))]

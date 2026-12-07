@@ -57,6 +57,7 @@
             [bnm.sfc-rates-confirm :as sfc]
             [bnm.watchlist :as wl]
             [bnm.world-run :as wr]
+            [bnm.world-store :as ws]
             [clojure.java.io :as io]
             [clojure.java.shell :as sh]
             [clojure.pprint]
@@ -465,10 +466,7 @@
 (defn sha256-big
   "SHA-256 of a large file, by the system's shasum (or sha256sum)."
   [path]
-  (let [r (sh/sh "shasum" "-a" "256" (str path))
-        r (if (zero? (:exit r)) r (sh/sh "sha256sum" (str path)))]
-    (when-not (zero? (:exit r)) (throw (ex-info (str "bnm.ledger: cannot hash " path) r)))
-    (first (str/split (:out r) #"\s+"))))
+  (ws/sha256 path))
 
 (defn check-file
   "`path`'s SHA-256 when it is `expected`; refuses otherwise."
