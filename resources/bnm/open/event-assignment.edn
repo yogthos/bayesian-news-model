@@ -285,7 +285,9 @@
    "950" {:unit "FJI"} ; Fiji (1987 2000 2006)
   }
  :ucdp-conflicts
- {"210/365" {:exclude "Forest Brothers (Estonia, 1946): Estonian territory under the USSR; Estonia enters 1991."}
+ {"384/345" {:unit "SVN" :why "Slovenia (1991): UCDP territory Slovenia; Slovenia enters 1991."}
+  "385/345" {:unit "HRV" :why "Croatia (1991): UCDP territory Croatia; Croatia enters 1991."}
+  "210/365" {:exclude "Forest Brothers (Estonia, 1946): Estonian territory under the USSR; Estonia enters 1991."}
   "211/365" {:exclude "Latvian partisans (1946): Latvian territory under the USSR; Latvia enters 1991."}
   "212/365" {:exclude "Lithuanian partisans (1946): Lithuanian territory under the USSR; Lithuania enters 1991."}
   "213/365" {:exclude "UPA (Ukraine, 1946): Ukrainian territory under the USSR; Ukraine enters 1991."}

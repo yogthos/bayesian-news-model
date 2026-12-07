@@ -142,3 +142,11 @@ The databank refuses scripted downloads, so the bytes can't be compared with the
   - Pre-independence colonial conflicts (KEN 1952, MOZ 1964, AGO 1961, MDG 1947, MYS 1948 and others) were onsets of states that didn't yet exist; now before entry.
   - **7 South Korean coups** (1960-1980, 2024) and **the 1964 and 1991 Soviet coups** were missing, because the name match failed; now Korea's and Russia's.
 - A UCDP field holds a line break, so the files are read with an RFC 4180 reader (bnm.open-events/csv-rows), not bnm.episodes/parse-csv, which is line-based.
+
+**8 December 2026: exclusion review before refit** (docs/open/exclusion-review.md, written by docs/open/exclusion_review.clj). It counts old against open events by unit and kind, overall and since 1990, and lists every exclusion. Reviewed by hand:
+
+- **Since 1990** only KOR (+1 coup, 2024), RUS and SRB change.
+  - RUS loses only the two 1990 Soviet-republic conflicts (376 Nagorno-Karabakh, 377 APF): Azerbaijani SSR territory, before Armenia and Azerbaijan entered (1991). All of Russia's post-1991 history, Chechnya and Dagestan included, is kept.
+  - SRB lost 384 and 385 (Slovenia and Croatia, 1991) to "SRB enters 1992". UCDP's territory for them is Slovenia and Croatia, which entered in 1991, so they are now assigned to SVN and HRV by conflict row; this is tested. The rule had removed a major history silently, and the review caught it.
+- **YEM** after 1990 is unchanged. **VNM** and **DEU** lose only RVN coups to 1975 and GDR coups to 1989. **PSE** and **SCG** have no conflict, war or coup events under either the old or the open catalogue: UCDP codes Israel-Palestine conflicts to Israel. So their exclusion from the state table removes no conflict history. They stay units of the GDELT surge kinds through those kinds' own events.
+- The six USSR territorial exclusions are the 1946 Baltic and Ukrainian insurgencies and the two 1990 conflicts above; none falls after 1990.

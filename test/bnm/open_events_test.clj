@@ -88,4 +88,7 @@
         (let [units-of (fn [pred] (set (map second (filter pred events))))]
           (is (empty? (units-of #(and (= "VNM" (second %)) (= "coup" (first %)) (< (parse-long (subs (nth % 2) 0 4)) 1976)))))
           (is (contains? (units-of #(= "CIV" (second %))) "CIV"))
+          (testing "the 1991 Yugoslav wars are the new states'"
+            (is (some (fn [[k u d desc]] (and (= [k u] ["conflict_onset" "HRV"]) (str/starts-with? d "1991") (str/includes? desc "conflict 385 "))) events))
+            (is (some (fn [[k u d]] (and (= [k u] ["conflict_onset" "SVN"]) (str/starts-with? d "1991"))) events)))
           (is (not-any? (fn [[_ u d]] (and (#{"EST" "LVA" "LTU" "UKR" "RUS"} u) (str/starts-with? d "1946"))) events)))))))
