@@ -4,6 +4,9 @@
  ;; it likes. Its statistics come from augur, which has no dependencies.
  ;; Space is A5 equal-area cells (dodeca, docs/PRINCIPLES.md 11).
  :paths ["src" "resources"]
+ ;; a built binary carries resources/ (countries, releases, coverage lists):
+ ;; without it io/resource finds none of them
+ :jolt/build {:embed ["resources"]}
  :deps {io.github.jlt-commons/augur {:git/url "https://github.com/jlt-commons/augur"
                                      :git/tag "v0.30.0"
                                      :git/sha "3a9eb99f6bd25b0c98b6e337fec43ffbd6eb0b64"}
