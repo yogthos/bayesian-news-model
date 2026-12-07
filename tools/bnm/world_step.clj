@@ -65,10 +65,27 @@
   []
   (let [git #(str/trim (:out (apply clojure.java.shell/sh "git" %&)))]
     {:code (git "rev-parse" "HEAD")
-     :dirty (boolean (seq (git "status" "--porcelain" "--" "src" "tools" "deps.edn")))
+     :dirty (boolean (seq (git "status" "--porcelain" "--" "src" "tools" "resources" "deps.edn")))
      :toolchain (ledger/installed-toolchain)
      :inputs (ledger/hashes ledger/inputs)
      :command (ledger/command "world-step" 24311)}))
+
+(defn check-base!
+  "Refuses a step from world `m` (a manifest, or nil for the first) built
+  from another fingerprint than `fp`: moving a world to new code, inputs
+  or a new toolchain is an explicit migration, never a step."
+  [m fp]
+  (when (and m (not= (:fingerprint m) fp))
+    (throw (ex-info "bnm.world-step: the current world was built from other code, inputs, toolchain or command; migrate it, don't step it"
+                    {:world (:t m) :differs (sort (filter #(not= (get (:fingerprint m) %) (get fp %)) (keys fp)))}))))
+
+(defn check-clean!
+  "Refuses a fingerprint whose checkout differs from its commit, unless
+  `allow-dirty?` (development, BNM_WORLD_ALLOW_DIRTY=true): its code would
+  not be reproducible from the commit it names."
+  [fp allow-dirty?]
+  (when (and (:dirty fp) (not allow-dirty?))
+    (throw (ex-info "bnm.world-step: src, tools, resources or deps.edn differ from the commit; commit first" {}))))
 
 (defn write-note!
   "Leaves the note of a kind's step under ROOT/staging/T/KIND.edn."
@@ -81,6 +98,8 @@
   (let [t (long t)
         t0 (System/nanoTime)
         fp (fingerprint)
+        _ (check-clean! fp (= "true" (System/getenv "BNM_WORLD_ALLOW_DIRTY")))
+        _ (check-base! (ws/current root) fp)
         opts (base-opts)
         cats (wr/run-catalogues opts)
         spec (kind-spec opts kind (dec t) cats)

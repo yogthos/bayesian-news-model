@@ -51,3 +51,19 @@
   (let [root (fresh-root)]
     (stage! root 5 "coup" fp)
     (is (thrown? Exception (wstep/commit! root 5 kinds)))))
+
+(deftest a-step-from-a-world-built-otherwise-is-refused
+  ;; moving a world to new code or inputs is an explicit migration, never a step
+  (let [root (fresh-root)]
+    (doseq [k kinds] (stage! root 4 k fp))
+    (wstep/commit! root 4 kinds)
+    (is (nil? (wstep/check-base! (ws/current root) fp)) "the same build steps on")
+    (is (thrown? Exception (wstep/check-base! (ws/current root) (assoc fp :code "def"))))
+    (is (thrown? Exception (wstep/check-base! (ws/current root) (assoc-in fp [:inputs "data/slow/series.tsv"] "22"))))
+    (is (nil? (wstep/check-base! nil fp)) "a first world has no base")
+    (is (= 4 (:t (ws/current root))) "nothing changed")))
+
+(deftest a-checkout-that-differs-from-its-commit-is-refused
+  (is (nil? (wstep/check-clean! fp false)))
+  (is (thrown? Exception (wstep/check-clean! (assoc fp :dirty true) false)) "its fingerprint says nothing reproducible")
+  (is (nil? (wstep/check-clean! (assoc fp :dirty true) true)) "unless development says so"))
