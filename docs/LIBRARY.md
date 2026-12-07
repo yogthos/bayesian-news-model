@@ -148,3 +148,35 @@ Total: about 1.5-2 weeks.
 
 - **Spec build time.** How much of the 70 minutes is building the spec (theory refits at every origin in `bnm.theory/offsets`) rather than stepping? If building dominates, a monthly step costs nearly a full run, and the memoized refits would have to be built incrementally, which is a bigger change. Measured first, in step 2.
 - **Learning labels.** Pending `:y` comes from the full catalogue when the row is issued. Live, a label has to be resolved when it is learned. This is equal on identical inputs, but it has to be checked when catalogues are revised (Round 3).
+
+## Results so far (6 December 2026)
+
+- **Baseline.** Current main, on augur v0.30 and dodeca v0.1.4, reproduces t192-rerank byte for byte: all 53 files.
+- **Spec build.** 23 minutes. Stepping takes about 1 second a month at modern dates. A monthly live step costs one rebuild plus seconds, so spec construction isn't optimised in Round 2.
+- **End-independence.** Specs built to 24287 and to 24311 are identical at every 37th origin from 1870 and the last 30 to 24287, for every scale and place, on all 13 kinds: 2,684,032 readings. The scope is those sampled origins and +24 months; it isn't a universal proof.
+- **Real-state cold split.** Saved before 2003-12 (24047), resumed in a new process, run to 24311: **all 53 files byte-identical to t192-rerank.**
+
+  | | |
+  |---|---|
+  | snapshot | 833,074,316 bytes (2.23 GB written flat) |
+  | save | 56 s to write; the save process peaked at 15.6 GB RSS |
+  | cold read | 374 s |
+  | cold resume total | 2,006 s wall, 26.6 GB peak RSS |
+
+  The resource figures are measurements, not a production pass. The next levers, each its own parity-checked change:
+  - gzip on the stream;
+  - per-kind sequential load and step behind a world-level barrier (same code, toolchain, input hashes and origin for every kind; nothing issued until all 13 reach the origin);
+  - pruning.
+
+### Identity is part of the state
+
+`augur.dynamic/by-origin` groups `:evidence-at :issue-joint` rows into origins by the **identity** of their `:issue-state`, unless every row carries an `:issue-id`. bnm stores one models object per origin in every pending row. A codec that writes the state as plain values splits each origin on read, and the resumed run drifts from its first month: about 2e-5 at first, growing from there.
+
+So `bnm.snapshot` keeps identity:
+- A first pass counts every collection's occurrences by identity.
+- A collection that occurs more than once is written `#bnm/def [n v]` where it first occurs, and `#bnm/ref n` wherever it occurs again. It reads back as one object.
+- Ids are explicit, never implied by order.
+- Equal but distinct values stay distinct, so two origins with equal states remain two origins.
+- Records and sorted collections with their own comparator are refused, since both would read back as something else.
+
+Tagging pending rows with augur's `:issue-id [k t]` would remove the dependence on identity. It changes the stored state, though, so if it's ever adopted it's a separate change with its own byte parity check.
