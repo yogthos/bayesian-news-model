@@ -75,4 +75,9 @@ the open world is compared with, never a baseline relabelled.
 
 ## Changes
 
-(none yet)
+**8 December 2026, before any candidate or refit score is seen (review).** Point 5's rule is replaced by:
+
+1. **The usability gate, not Brier alone.** Per kind, bnm.usability's corrected, publication-correct criteria (CALIBRATION.md, usability review of t189-fp and its addendum), unchanged: usable as a ranking when the within-origin AUC's lower bound is above 0.5 and top-decile lift is at least 2; usable as probabilities when also the log skill's lower bound is above 0 and mean p over the rate is within 0.67-1.5; the model's AUC less the persistence ranking's reported, and "history does as well" when its lower bound is at or below 0. Added: Brier skill against climatology, a proper-score gate. A kind is **eligible** when it is usable as probabilities, and neither its Brier nor its log skill is harmful (lower bound of each above 0), and the persistence difference is reported beside it. Alert utility (top-decile alerts' precision and recall) is reported beside the grades, not gated.
+2. **Intervals and multiplicity.** Block bootstrap over origin years, 2000 draws. These are claims of skill over 13 kinds, so the lower bounds are Holm-adjusted across the kinds at family-wise 0.05 (one-sided), per criterion.
+3. **Scope.** The gate is applied at the country year node, so only country-year probabilities are eligible. Quarter, half-decade, regional and aggregate rows are labelled research wherever they are shown, until gates applied to their own scale and level pass.
+4. **What passing means.** Origins 2003-2022 are development data the modelling programme has already used. Passing makes a kind *development-eligible* for a registered forward issue, not forward-validated. Its prospective scoring starts at its first issue, and the briefing and UI show that status ("development-eligible, scored forward since <date>"); nothing says out-of-sample proof.
