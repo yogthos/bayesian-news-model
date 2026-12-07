@@ -1,0 +1,78 @@
+# The open baseline: study registration
+
+Registered 8 December 2026, before any replacement input is chosen or any
+refit scored. Changes to this plan are appended with a date, never edited
+in place.
+
+## Question
+
+Which kinds can be issued from a world trained only on inputs cleared for
+publication and commercial use (docs/INPUT-LICENCES.md's standard: verified
+redistribution and intended use, attribution and share-alike handled,
+reproducible editions; "unclear" is not open), and how much skill do they
+keep?
+
+The user chose this route on 7 December 2026 (ROUND3.md, Licensing).
+t192-rerank's state and forecasts stay unpublished; they are the reference
+the open world is compared with, never a baseline relabelled.
+
+## What is fixed before any refit is scored
+
+1. **Scope.** docs/DEPENDENCY-CLOSURE.md: no kind is open as built. Every
+   kind of the political builder shares a core (COW material capabilities
+   and intra-state wars, GMD fiscal, FRED's VIXCLS or PFOODINDEXM, and
+   unclear inputs WID, Chinn-Ito, early Maddison, Gleditsch-Ward, Cline,
+   Archigos); banking adds JST. The study covers the shared core first,
+   then each kind's own inputs. No kind is selected from usability grades
+   or from which files a run opens.
+2. **Two closures, kept apart.** The *runtime closure*: what loading and
+   stepping a trained world reads. The *retraining closure*: what
+   reproducing the known run (r10-avail-clip) and fitting the open world
+   reads, including derived files (data/runs/onsets-5/rows.tsv,
+   data/slow/event-mix.tsv, resources/bnm). A kind is open only when both
+   closures are. A hash of a derived file clears neither its upstream
+   licences nor its reproducibility.
+3. **How a replacement is chosen.** On licence, coverage and agreement
+   alone, before any refit with it is scored:
+   - its licence verified from the publisher's own terms, quoted;
+   - its units, dates and coverage (countries, years) against the input it
+     replaces;
+   - on the overlap, its agreement with the replaced variable (level and
+     change correlation, and the share of country-years where both exist),
+     reported, not thresholded after the fact.
+   Candidates and their checks are recorded here before the refit runs. A
+   component with no open candidate is dropped, and the drop is recorded
+   the same way.
+4. **The refit.** The t192-rerank command with the inputs swapped and
+   `:deferred-labels true`, replayed from 1870 (a live-capable world must be
+   replayed under the deferred-label code; migration cannot repair the
+   rows the issue-time code dropped). The known run is refitted from the
+   open retraining closure, or its offsets are dropped; never reused.
+5. **The decision rule, per kind.** On publication-correct labels (the
+   outcomes resolved under the edition held at each row's known-at), at
+   the country year node, origins 2003-2022 (the window CALIBRATION.md
+   scores), Brier and log score against the kind's climatology:
+   - **issued** when its Brier skill against climatology is positive with
+     the 95% interval (block bootstrap by origin year, 2000 draws) above 0;
+   - **held** otherwise, with its numbers published in the study, not
+     issued.
+   The skill lost against t192-rerank on the same rows is reported for
+   every kind, never used to choose between candidates after the fact.
+6. **Gates the open world must also pass.** The flag-off t192 parity on
+   the code it runs (53/53), the add-only transition gate under deferred
+   labels, and the runtime envelope (per-kind RSS, pending backlog and
+   its oldest age, w/pending).
+
+## Order of work
+
+1. Extend the licence audit to every file of both closures.
+2. For the shared core, in this order (every kind reads the first):
+   conflict and war onsets and their counts, fiscal, the quarter nodes'
+   third-party FRED series, then the unclear inputs.
+3. Each kind's own inputs.
+4. Refit and score under the rule above; the world's issued kinds are the
+   ones it calls issued.
+
+## Changes
+
+(none yet)
