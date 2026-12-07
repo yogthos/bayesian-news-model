@@ -1496,6 +1496,49 @@
   [target]
   (if (contains? target :score) (:score target) (:y target)))
 
+(defn- issue-target
+  "A row's target as issued: :target's {:y :known-at}, or under
+  :deferred-labels (docs/ROUND3.md) :deferred-target's frozen risk, its
+  outcome resolved later."
+  [spec scale place t]
+  (if (:deferred-labels spec) ((:deferred-target spec) scale place t) ((:target spec) scale place t)))
+
+(defn- split-pending
+  "A node's pending rows at t: {:ready :waiting :labels}, the rows known
+  by t and the rest. Under :deferred-labels a row not yet resolved is
+  resolved under the edition held now (:resolve): it waits while
+  uncovered, is dropped and counted when :unresolvable, and is counted
+  :late when known before `prev`, the node's last step, which an
+  uninterrupted run would have learned it at."
+  [spec rows t prev]
+  (if-not (:deferred-labels spec)
+    (let [{ready true waiting false} (group-by #(<= (:known-at %) t) rows)]
+      {:ready ready :waiting waiting})
+    (let [{:keys [ready waiting labels]}
+          (reduce (fn [acc row]
+                    (let [l (when (and (:desc row) (nil? (:known-at row))) ((:resolve spec) (:desc row)))
+                          row (if (map? l) (assoc row :y (:y l) :known-at (:known-at l)) row)
+                          k (:known-at row)]
+                      (cond (= :unresolvable l) (update-in acc [:labels :unresolvable] (fnil inc 0))
+                            (or (nil? k) (> (long k) (long t))) (update acc :waiting conj row)
+                            (and (map? l) (<= (long k) (long prev)))
+                            (-> (update acc :ready conj row)
+                                (update-in [:labels :late] (fnil inc 0))
+                                (update-in [:labels :max-late] (fnil max 0) (- (long t) (long k))))
+                            :else (update acc :ready conj row))))
+                  {:ready [] :waiting []} rows)]
+      {:ready (not-empty ready) :waiting (not-empty waiting) :labels labels})))
+
+(defn- count-labels
+  "`st` with a node's deferred-label counts added."
+  [st k labels]
+  (if (empty? labels)
+    st
+    (update-in st [:labels k]
+               (fn [o] (cond-> (merge-with + (dissoc o :max-late) (dissoc labels :max-late))
+                         (or (:max-late o) (:max-late labels))
+                         (assoc :max-late (max (long (:max-late o 0)) (long (:max-late labels 0)))))))))
+
 (declare start step finish)
 
 (defn run
@@ -1699,7 +1742,7 @@
                        k [scale level]
                        model (or (get-in st [:models k]) (node-model spec scale level scale-spec (layout spec scale level-ix)))
                        ;; learn from what is known by t; its errors become known now
-                       {ready true waiting false} (group-by #(<= (:known-at %) t) (get-in st [:pending k]))
+                       {:keys [ready waiting labels]} (split-pending spec (get-in st [:pending k]) t (- t (long (:per scale-spec))))
                        ;; each model's issue-time predictive, the averaging's evidence
                        ;; under :evidence-at :issue
                        ;; climatology as it stands once this period's outcomes are
@@ -1864,7 +1907,7 @@
                        ;; shock's mean, and leave every model's inputs, so the averaging
                        ;; chooses among the models that rank
                        gt (when gp
-                            (let [in (filter #(learned-target? ((:target spec) scale (:place %) t)) seen)
+                            (let [in (filter #(learned-target? (issue-target spec scale (:place %) t)) seen)
                                   in (if (seq in) in seen)]
                               (mapv (fn [i] (/ (reduce + 0.0 (map #(double (nth (:x %) i)) in)) (count in))) (:ix gp))))
                        seen (if gp
@@ -1906,7 +1949,7 @@
                                                  (reduce + (for [[w o] osz] (* w (d/predict live x o)))))
                                              {pf :f pq :q} (cond-> (d/predictive live x o)
                                                              zprior (-> (update :f + (:m zprior)) (update :q + (:v zprior))))
-                                             target ((:target spec) scale place t)
+                                             target (issue-target spec scale place t)
                                              ;; :tap (bnm-7ny): each issued row to a diagnosis, nothing changed
                                              _ (when-let [tap (:tap spec)]
                                                  (tap {:scale scale :level level :place place :t t :x x :o o
@@ -1978,12 +2021,15 @@
                             st)
                        st (-> st
                               (assoc-in [:models k] model)
+                              (count-labels k labels)
                               (assoc-in [:pending k] (into (vec waiting)
                                                            ;; the error fed back is the state's (the reference's p
                                                            ;; under :state-from); :lp each model's predictive at issue
                                                            (for [{:keys [place x o os p target ref issued clim frailty ez rg]} made :when (learned-target? target)
                                                                  :let [ist (d/issue-state model)]]
                                                              (cond-> {:place place :origin t :x x :o o :p (if ref (:p ref) p) :y (:y target) :known-at (:known-at target)}
+                                                               ;; deferred labels: the frozen risk, resolved later
+                                                               (:deferred-labels spec) (-> (dissoc :y :known-at) (assoc :desc target))
                                                                issued (assoc :lp issued)
                                                                ;; bnm-1hu, :common-support: the groups with input at issue
                                                                (:common-support spec) (assoc :live (set (remove out (keys (:models model)))))
@@ -2011,7 +2057,9 @@
                                                                (:vz frailty) (assoc :zcen (:c frailty)))))))]
                    [st
                     (into forecasts (for [{:keys [place p target]} made]
-                                              {:scale scale :place place :origin t :p p :y (scored-label target)}))
+                                              {:scale scale :place place :origin t :p p
+                                               ;; deferred labels: history is what was issued; outcomes are kept apart
+                                               :y (when-not (:deferred-labels spec) (scored-label target))}))
                     (update weights k (fnil conj []) [t (d/weights live)])
                     (if (:trace spec)
                       (into trace (for [{:keys [place reads x p o issued]} made]

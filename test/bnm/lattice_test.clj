@@ -3,6 +3,7 @@
             [augur.hier]
             [augur.math :as m]
             [bnm.lattice :as lt]
+            [bnm.snapshot :as snap]
             [clojure.test :refer [deftest is testing]]))
 
 ;; A synthetic world: six countries in two regions over 40 years of months.
@@ -2178,3 +2179,102 @@
     (is (seq (:forecasts pp)))
     (is (every? #(Double/isFinite (double (:p %))) (:forecasts pp)))
     (is (not= (:forecasts tie) (:forecasts pp)) "the start changes what the first origins issue")))
+
+;; Deferred labels (docs/ROUND3.md): a row's risk is frozen at issue, its
+;; outcome resolved under the edition held when it is reached.
+
+(defn- horizon [scale] ({:month 1 :year 12} scale))
+
+(defn- base-spec
+  "The synthetic spec to month 200, its gauges' noise a function of the
+  row, so that runs compare."
+  [w]
+  (assoc (spec w) :end 200
+         :gauges (fn [scale place origin]
+                   (if (and (= scale :month) (= 2 (count place)))
+                     [(get-in w [:gauge place origin])]
+                     [(m/normal! (m/rng (hash [scale place origin])))]))))
+
+(defn- deferred-spec
+  "The synthetic spec under :deferred-labels, its outcomes resolved under
+  the edition `through` holds (the last month it covers); `gone` places
+  whose every unit has ended."
+  ([w through] (deferred-spec w through #{}))
+  ([w through gone]
+   (let [sp (base-spec w)]
+     (assoc sp
+            :deferred-labels true
+            :deferred-target (fn [scale place origin]
+                               (when ((:target sp) scale place origin) {:scale scale :place place :origin origin}))
+            :resolve (fn [{:keys [scale place origin]}]
+                       (cond (gone place) :unresolvable
+                             (<= (+ origin (horizon scale)) @through) ((:target sp) scale place origin)))))))
+
+(defn- run-steps
+  "The state of `sp` stepped to `t` from `s` (or a start), calling `at` with
+  each month before stepping it."
+  ([sp t] (run-steps sp t (lt/start sp) (fn [_])))
+  ([sp t s at] (loop [s s] (if (>= (:t s) t) s (do (at (:t s)) (recur (lt/step sp s)))))))
+
+(defn- data [s] (snap/write-str (snap/state->data s)))
+
+(deftest deferred-labels-with-every-window-covered-change-nothing
+  (let [w (world 3)
+        off (lt/run (base-spec w))
+        on (lt/run (deferred-spec w (atom 100000)))]
+    (is (= (map #(dissoc % :y) (:forecasts off)) (map #(dissoc % :y) (:forecasts on))))
+    (is (every? nil? (map :y (:forecasts on))) "history is what was issued; outcomes are kept apart")
+    (is (= (lt/weights off :year :country) (lt/weights on :year :country)))))
+
+(deftest an-add-only-edition-equals-the-uninterrupted-run
+  ;; the edition held to T-1 covers nothing past it; at T an edition covers
+  ;; everything: every row it newly covers is known at T or later
+  (let [w (world 4) T 120
+        whole (deferred-spec w (atom 100000))
+        th (atom (dec T))
+        live (deferred-spec w th)
+        a (run-steps whole 201)
+        b (run-steps live 201 (lt/start live) (fn [t] (when (= t T) (reset! th 100000))))]
+    (is (= (:forecasts (lt/finish a)) (:forecasts (lt/finish b))))
+    (is (= (data a) (data b)) "byte for byte")
+    (is (nil? (get-in b [:st :labels])) "nothing late")))
+
+(deftest a-late-edition-is-counted-and-learns-each-row-once
+  (let [w (world 4) T 120
+        th (atom 60)
+        live (deferred-spec w th)
+        b (run-steps live 201 (lt/start live) (fn [t] (when (= t T) (reset! th 100000))))
+        labels (vals (get-in b [:st :labels]))]
+    (is (pos? (reduce + (map :late labels))) "rows resolved after they were known are counted")
+    (is (<= 60 (reduce max (map :max-late labels))) "and how late")
+    (testing "each issued row learned once: none still pending that the edition covers"
+      (is (every? :y (filter #(< (:origin %) 190) (mapcat val (get-in b [:st :pending]))))))))
+
+(deftest uncovered-rows-stay-pending-and-ended-ones-are-dropped-explicitly
+  (let [w (world 5)
+        sp (deferred-spec w (atom 60) #{"A"})
+        s (run-steps sp 150)
+        pend (mapcat val (get-in s [:st :pending]))]
+    (is (some #(and (:desc %) (nil? (:y %))) pend) "uncovered rows wait, never false")
+    (is (not-any? #(and (= "A" (:place %)) (< (:origin %) 130)) pend) "a place whose units all ended is not kept")
+    (is (pos? (reduce + (map :unresolvable (vals (get-in s [:st :labels]))))) "it is counted")))
+
+(deftest unresolved-rows-survive-a-cold-resume
+  (let [w (world 6) th (atom 80)
+        sp (deferred-spec w th)
+        straight (run-steps sp 160 (lt/start sp) (fn [t] (when (= t 120) (reset! th 100000))))
+        _ (reset! th 80)
+        half (run-steps sp 100)
+        resumed (run-steps sp 160 (snap/data->state sp (snap/read-str (data half)))
+                           (fn [t] (when (= t 120) (reset! th 100000))))]
+    (is (= (data straight) (data resumed)))))
+
+(deftest legacy-fixed-label-rows-are-learned-as-before
+  ;; a state stepped without the option, continued with it
+  (let [w (world 7)
+        off (base-spec w)
+        on (deferred-spec w (atom 100000))
+        s (run-steps off 100)
+        a (run-steps off 140 s (fn [_]))
+        b (run-steps on 140 s (fn [_]))]
+    (is (= (map #(dissoc % :y) (:forecasts (lt/finish a))) (map #(dissoc % :y) (:forecasts (lt/finish b)))))))
