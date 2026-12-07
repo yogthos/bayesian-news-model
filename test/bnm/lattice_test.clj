@@ -2292,3 +2292,54 @@
     (testing "without deferred rows, nothing unresolved"
       (let [s (run-steps (base-spec (world 5)) 150)]
         (is (every? zero? (map :unresolved (vals (lt/pending-report s)))))))))
+
+;; The outcome log (docs/ROUND3.md): under deferred labels every issued
+;; at-risk row's outcome is appended once to [:st :outcomes node] when it
+;; leaves pending: {:scale :place :origin :y :y-learn :known-at :resolved-at
+;; :late}, or {:scale :place :origin :status :unresolvable} with no y.
+
+(defn- outcome-keys [s] (for [[_ os] (get-in s [:st :outcomes]) o os] [(:scale o) (:place o) (:origin o)]))
+
+(deftest each-row's-outcome-is-logged-once-and-survives-a-resume
+  (let [th (atom 100000)
+        sp (deferred-spec (world 6) th)
+        straight (run-steps sp 160)
+        sp2 (deferred-spec (world 6) th)
+        half (run-steps sp2 100)
+        resumed (run-steps sp2 160 (snap/data->state sp2 (snap/read-str (data half))) (fn [_]))
+        ks (outcome-keys straight)]
+    (is (seq ks))
+    (is (= (count ks) (count (distinct ks))) "no row logged twice")
+    (is (= (data straight) (data resumed)) "a cold resume appends nothing again")
+    (is (every? #(and (contains? % :y) (:known-at %) (:resolved-at %) (<= (:known-at %) (:resolved-at %)))
+                (mapcat val (get-in straight [:st :outcomes]))))))
+
+(deftest score-only-rows-are-logged-and-never-learned
+  ;; rows at risk only as published (:learn false) resolve for their score
+  ;; and log it, and leave learning as if they had never been queued
+  (let [mk (fn [score-only?]
+             (let [sp (deferred-spec (world 8) (atom 100000))
+                   d (:deferred-target sp)]
+               (assoc sp :deferred-target
+                      (fn [scale place origin]
+                        (when-let [x (d scale place origin)]
+                          (if (= "a1" place) (when score-only? (assoc x :learn false)) x))))))
+        with (run-steps (mk true) 201)
+        without (run-steps (mk false) 201)]
+    (is (= (:forecasts (lt/finish with)) (:forecasts (lt/finish without))) "nothing learned from them")
+    (is (= (get-in with [:st :models]) (get-in without [:st :models])))
+    (is (some #(= "a1" (:place %)) (mapcat val (get-in with [:st :outcomes]))) "but their outcomes are logged")))
+
+(deftest an-ended-row-is-logged-unresolvable-without-a-label
+  (let [s (run-steps (deferred-spec (world 5) (atom 60) #{"A"}) 150)
+        a (filter #(= "A" (:place %)) (mapcat val (get-in s [:st :outcomes])))]
+    (is (seq a))
+    (is (every? #(and (= :unresolvable (:status %)) (not (contains? % :y))) a))))
+
+(deftest a-late-outcome-is-logged-late
+  (let [th (atom 60)
+        live (deferred-spec (world 4) th)
+        b (run-steps live 201 (lt/start live) (fn [t] (when (= t 120) (reset! th 100000))))
+        os (mapcat val (get-in b [:st :outcomes]))]
+    (is (some :late os))
+    (is (every? #(= (boolean (:late %)) (> (- (:resolved-at %) (:known-at %)) 0)) (filter :late os)))))

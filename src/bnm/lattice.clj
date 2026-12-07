@@ -1509,25 +1509,49 @@
   resolved under the edition held now (:resolve): it waits while
   uncovered, is dropped and counted when :unresolvable, and is counted
   :late when known before `prev`, the node's last step, which an
-  uninterrupted run would have learned it at."
-  [spec rows t prev]
+  uninterrupted run would have learned it at.
+
+  Each row leaving pending is also an :outcomes entry, the outcome log:
+  {:scale :place :origin :y :y-learn :known-at :resolved-at}, :y the label
+  scored (scored-label's), :y-learn the one learned, :late when late and
+  :edition when the spec names its edition; an unresolvable row's entry
+  has :status :unresolvable and no label. A score-only row (its :desc
+  :learn false) is logged and never learned."
+  [spec scale rows t prev]
   (if-not (:deferred-labels spec)
     (let [{ready true waiting false} (group-by #(<= (:known-at %) t) rows)]
       {:ready ready :waiting waiting})
-    (let [{:keys [ready waiting labels]}
+    (let [entry (fn [row m] (cond-> (merge {:scale scale :place (:place row) :origin (:origin row) :resolved-at t} m)
+                              (:edition spec) (assoc :edition (:edition spec))))
+          {:keys [ready waiting labels outcomes]}
           (reduce (fn [acc row]
                     (let [l (when (and (:desc row) (nil? (:known-at row))) ((:resolve spec) (:desc row)))
-                          row (if (map? l) (assoc row :y (:y l) :known-at (:known-at l)) row)
-                          k (:known-at row)]
-                      (cond (= :unresolvable l) (update-in acc [:labels :unresolvable] (fnil inc 0))
+                          row (if (map? l) (cond-> (assoc row :y (:y l) :known-at (:known-at l))
+                                             (contains? l :score) (assoc :score (:score l)))
+                                  row)
+                          k (:known-at row)
+                          late? (and (map? l) k (<= (long k) (long prev)))
+                          out (fn [acc]
+                                (cond-> (update acc :outcomes conj
+                                                (entry row (cond-> {:y (if (contains? row :score) (:score row) (:y row))
+                                                                    :y-learn (:y row) :known-at k}
+                                                             late? (assoc :late true))))
+                                  (not (false? (:learn (:desc row)))) (update :ready conj row)))]
+                      (cond (= :unresolvable l) (-> (update-in acc [:labels :unresolvable] (fnil inc 0))
+                                                    (update :outcomes conj (entry row {:status :unresolvable})))
                             (or (nil? k) (> (long k) (long t))) (update acc :waiting conj row)
-                            (and (map? l) (<= (long k) (long prev)))
-                            (-> (update acc :ready conj row)
-                                (update-in [:labels :late] (fnil inc 0))
-                                (update-in [:labels :max-late] (fnil max 0) (- (long t) (long k))))
+                            late? (-> (out acc)
+                                      (update-in [:labels :late] (fnil inc 0))
+                                      (update-in [:labels :max-late] (fnil max 0) (- (long t) (long k))))
+                            (:desc row) (out acc)
                             :else (update acc :ready conj row))))
-                  {:ready [] :waiting []} rows)]
-      {:ready (not-empty ready) :waiting (not-empty waiting) :labels labels})))
+                  {:ready [] :waiting [] :outcomes []} rows)]
+      {:ready (not-empty ready) :waiting (not-empty waiting) :labels labels :outcomes outcomes})))
+
+(defn- log-outcomes
+  "`st` with a node's outcome-log entries appended."
+  [st k outcomes]
+  (if (seq outcomes) (update-in st [:outcomes k] (fnil into []) outcomes) st))
 
 (defn- count-labels
   "`st` with a node's deferred-label counts added."
@@ -1755,7 +1779,7 @@
                        k [scale level]
                        model (or (get-in st [:models k]) (node-model spec scale level scale-spec (layout spec scale level-ix)))
                        ;; learn from what is known by t; its errors become known now
-                       {:keys [ready waiting labels]} (split-pending spec (get-in st [:pending k]) t (- t (long (:per scale-spec))))
+                       {:keys [ready waiting labels outcomes]} (split-pending spec scale (get-in st [:pending k]) t (- t (long (:per scale-spec))))
                        ;; each model's issue-time predictive, the averaging's evidence
                        ;; under :evidence-at :issue
                        ;; climatology as it stands once this period's outcomes are
@@ -2035,10 +2059,11 @@
                        st (-> st
                               (assoc-in [:models k] model)
                               (count-labels k labels)
+                              (log-outcomes k outcomes)
                               (assoc-in [:pending k] (into (vec waiting)
                                                            ;; the error fed back is the state's (the reference's p
                                                            ;; under :state-from); :lp each model's predictive at issue
-                                                           (for [{:keys [place x o os p target ref issued clim frailty ez rg]} made :when (learned-target? target)
+                                                           (for [{:keys [place x o os p target ref issued clim frailty ez rg]} made :when (if (:deferred-labels spec) (some? target) (learned-target? target))
                                                                  :let [ist (d/issue-state model)]]
                                                              (cond-> {:place place :origin t :x x :o o :p (if ref (:p ref) p) :y (:y target) :known-at (:known-at target)}
                                                                ;; deferred labels: the frozen risk, resolved later
