@@ -230,3 +230,63 @@ The BoC-BoE Sovereign Default Database is yes-attr. docs/open/sovereign_check.cl
 - **Bug found:** docs/studies/sovereign_catalogues.py emits a run already under way in BoC-BoE's first year (1960) as an onset. Examples: BGR, CHN, CUB, GRC, HUN, POL, ROU, RUS 1960. These are left-censored, not onsets. The open builder must drop a run whose first year is the coverage start.
 
 So BoC-BoE is not a drop-in for the old labels. Using it makes sovereign_default a different target: the onset of arrears on any sovereign debt, from 1961. Its skill cannot be compared with the old kind's, so it needs its own registered refit and evaluation. The reduced-scope report states this as a choice.
+
+## Reduced scope, 8 December 2026 (before any refit)
+
+What the open world can be trained on, now that the IMF is no longer a dependency, measured before any refit is scored.
+
+**The slow layer** (data/slow/variables.tsv, 194 variables, every kind reads it). docs/open/scope_check.clj sorts each variable into one of four statuses:
+- **open:** as held.
+- **replace:** a named open candidate. That is BIS for CPI and FX, the agency original for a public-domain FRED series, and the World Bank Pink Sheet (CC BY 4.0) for the IMF commodity prices on FRED.
+- **pending:** upstream terms unread.
+- **blocked:** no or unclear, with no candidate.
+
+| domain | open | replace | pending | blocked |
+|---|---|---|---|---|
+| climate | 3 | 0 | 0 | 7 |
+| commodities | 0 | 5 | 0 | 0 |
+| debt | 2 | 0 | 0 | 5 |
+| economy | 11 | 5 | 4 | 1 |
+| energy | 4 | 7 | 3 | 18 |
+| finance | 10 | 12 | 2 | 17 |
+| food | 11 | 6 | 2 | 2 |
+| markets | 0 | 0 | 1 | 2 |
+| people | 2 | 0 | 6 | 0 |
+| politics | 7 | 0 | 0 | 0 |
+| regime | 9 | 0 | 0 | 0 |
+| state | 1 | 0 | 0 | 3 |
+| technology | 9 | 1 | 5 | 1 |
+| trade | 2 | 4 | 0 | 3 |
+| uncertainty | 1 | 0 | 0 | 0 |
+| all 194 | 72 | 40 | 23 | 59 |
+
+The blocked 59, by source:
+- **OWID third-party energy and emissions (12):** coal, gas, oil production and consumption, CO2. The Energy Institute's Statistical Review behind it has not been read.
+- **FRED (11):** 10 third-party series (VIX, S&P 500, Nasdaq, Moody's spreads, Case-Shiller, the mortgage rate, NFCI, Michigan sentiment and rail carloads), plus STLFSI4, since FRED's own series fall under item (p).
+- **IMF via WDI (8):** reserves, current account, FDI, remittances, broad money, private credit, government debt and tax. CPI and FX are not in this count, because they are replaced.
+- **IRR exchange-rate regimes (8)**, **JODI (7)**, **UN Comtrade shares via WDI (6)**, **EM-DAT (3)**, **SIPRI (2)**, IMF PCTOT (1) and GISTEMP (1).
+
+The pending 23 are UN DESA population (4), ILO unemployment (2), IEA energy (3), ITU, WIPO and NCSES technology (5), UN IGME infant mortality, FAOSTAT CP (3), OECD (4) and NBER recession dates. Reading their terms is the cheapest gain: it decides 23 variables, and population also decides the NMC replacement.
+
+**Labels, by kind:**
+
+| kind | label source after replacement | status |
+|---|---|---|
+| conflict_onset, war_onset | UCDP ACD | open (replaced) |
+| coup | Cline 2.2.2 | open (cleared) |
+| protest_surge, violence_surge | GDELT bins | open |
+| growth_collapse | Maddison, then WDI GDP per head (World Bank national accounts) | open |
+| currency_crisis | BIS WS_XRU by Laeven-Valencia's rule; the RR part drops | open; 8 of 273 onsets lost |
+| inflation_crisis | BIS long CPI, FAOSTAT from 2001 if cleared | reduced: 71 of 116 onsets uncovered (45 with FAOSTAT pending) |
+| food_price_shock | FAOSTAT food CPI | pending (FAOSTAT CP upstream) |
+| market_crash | OECD share prices | pending (OECD terms) |
+| banking_crisis | ESRB only (50 EU rows); LV2026 is an IMF WP | reduced to Europe, or held |
+| sovereign_default | BoC-BoE, redefined as arrears onsets from 1961 | redefined, or held |
+| fiscal_consolidation | none (GMD) | held |
+
+Six kinds keep their labels whole or nearly so: the two conflict kinds, coup, the two surge kinds and growth_collapse. currency_crisis keeps its labels with a small loss. The rest are pending, reduced, redefined or held. Their feature set loses most of the blocked finance and energy gauges, so the economic kinds will lose more skill than the political ones. The refit's usability gate decides which are eligible. Nothing is chosen here from expected skill.
+
+Next, in order:
+1. Read the pending upstream terms (a browser read; the sites refuse scripted fetches).
+2. Build the open inputs: BIS FX and CPI, Pink Sheet commodities, agency originals for the public FRED series, and BoC-BoE with left-censored runs dropped.
+3. Plumb them into the refit, then run the gates.
