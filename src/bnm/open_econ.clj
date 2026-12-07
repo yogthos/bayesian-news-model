@@ -100,24 +100,51 @@
                                               [y (* 100.0 (- (/ a b) 1.0))]))]))]
     (merge-with merge from-index annual)))
 
+(defn growth-unknown
+  "The years from `from` to the last of `ys` (years with a level) that
+  bnm.economic-events/growth-collapses cannot read: the year's level or the
+  one before missing, or fewer than fifteen growth years in the twenty
+  before."
+  [ys from]
+  (let [g (set (filter #(contains? ys (dec %)) ys))]
+    (set (for [y (range from (inc (apply max ys)))
+               :when (or (not (contains? g y)) (< (count (filter g (range (- y 20) y))) 15))]
+           y))))
+
 (def ^:private rules
-  {"currency_crisis" [currency-onsets 2]
-   "inflation_crisis" [ee/inflation-crises 1]})
+  "kind -> [onsets of {year value}, years after the first before the rule
+  reads, unknown years of (year set, coverage start)]."
+  {"currency_crisis" [currency-onsets 2 (fn [ys _] (ee/unknown-years ys 2))]
+   "inflation_crisis" [ee/inflation-crises 1 (fn [ys _] (ee/unknown-years ys 1))]
+   "growth_collapse" [ee/growth-collapses 16 growth-unknown]})
 
 (defn catalogue-rows
   "{:events :coverage :gaps} rows from {kind {iso {year value}}}."
   [series]
   (let [per (for [[k by-iso] (sort series) [iso ys] (sort by-iso) :when (seq ys)
-                  :let [[f lead] (rules k) a (+ lead (apply min (keys ys))) b (apply max (keys ys))] :when (<= a b)]
+                  :let [[f lead unknown] (rules k) a (+ lead (apply min (keys ys))) b (apply max (keys ys))] :when (<= a b)]
               {:events (for [o (sort (f ys)) :when (<= a o b)] [k iso (* 12 o) 12])
                :coverage [[k iso (* 12 a) (+ 11 (* 12 b))]]
-               :gaps (ee/gap-rows k iso (ee/unknown-years (set (keys ys)) lead))})]
+               :gaps (ee/gap-rows k iso (unknown (set (keys ys)) a))})]
     {:events (vec (mapcat :events per)) :coverage (vec (mapcat :coverage per)) :gaps (vec (mapcat :gaps per))}))
 
+(defn growth-levels
+  "{iso {year output per head}}: Maddison's levels (political-annual's
+  mad_gdppc, CC BY 4.0; only that column is read) with WDI's growth of GDP
+  per head chained on, from the open slow layer
+  (bnm.economic-events/per-head-levels)."
+  [units]
+  (let [annual ((requiring-resolve 'bnm.political-gauges/read-annual))
+        db ((requiring-resolve 'bnm.named/load-series) "data/derived/open/series.tsv"
+            ((requiring-resolve 'bnm.slow-train/read-variables) "data/derived/open/variables.tsv"))]
+    (into {} (for [u units :let [l (ee/per-head-levels (get-in annual ["mad_gdppc" u] {}) db u)] :when (seq l)] [u l]))))
+
 (defn build
-  "catalogue-rows from the held BIS files, over `units` (the open state
-  table's, bnm.open-events/entries)."
+  "catalogue-rows from the held BIS files and the growth levels, over
+  `units` (the open state table's, bnm.open-events/entries). Needs the open
+  slow layer built first (bnm.open-slow-tool)."
   ([] (build "data/raw/slow/bis/WS_XRU.zip" "data/raw/slow/bis/WS_LONG_CPI.zip" (set (keys (oev/entries)))))
   ([xru cpi units]
    (catalogue-rows {"currency_crisis" (select-keys (clean-fx (bis-fx (read-zip-csv xru))) units)
-                    "inflation_crisis" (select-keys (bis-cpi (read-zip-csv cpi)) units)})))
+                    "inflation_crisis" (select-keys (bis-cpi (read-zip-csv cpi)) units)
+                    "growth_collapse" (growth-levels units)})))

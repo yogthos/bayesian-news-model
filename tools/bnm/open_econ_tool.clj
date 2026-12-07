@@ -20,7 +20,7 @@
     (write! "data/derived/open/econ-events.csv" "kind,iso,month,busy" events)
     (write! "data/derived/open/econ-coverage.csv" "kind,iso,from,through" coverage)
     (write! "data/derived/open/econ-gaps.csv" "kind,iso,from,through" gaps)
-    (doseq [k ["currency_crisis" "inflation_crisis"]]
+    (doseq [k ["currency_crisis" "inflation_crisis" "growth_collapse"]]
       (println k (count (filter #(= k (first %)) events)) "onsets in"
                (count (set (map second (filter #(= k (first %)) events)))) "countries,"
                (count (filter #(= k (first %)) coverage)) "covered,"

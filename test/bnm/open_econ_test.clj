@@ -52,3 +52,15 @@
       (is (seq (get-in cats ["currency_crisis" :gaps "ZWE"])) "Zimbabwe's missing years are gaps")
       (is (not-any? (fn [[k u m]] (and (= k "currency_crisis") (#{"CYP" "IRL" "LVA" "MLT"} u) (#{1999 2008 2014} (quot m 12)))) events)
           "no euro-changeover onsets"))))
+
+(deftest growth-collapse-rows
+  ;; Maddison/WDI levels: covered from 16 years after the first, a year the
+  ;; rule cannot read (its level or the year before's missing, or fewer than
+  ;; fifteen growth years in the twenty before) a gap
+  (let [steady (into {} (for [y (range 1950 1980)] [y (Math/pow 1.02 (- y 1950))]))
+        levels (-> steady (assoc 1975 (* 0.8 (steady 1974))) (dissoc 1978))
+        {:keys [events coverage gaps]} (oe/catalogue-rows {"growth_collapse" {"AAA" levels}})]
+    (is (= [["growth_collapse" "AAA" (* 12 1975) 12]] events))
+    (is (= [["growth_collapse" "AAA" (* 12 1966) (+ 11 (* 12 1979))]] coverage))
+    (is (= [["growth_collapse" "AAA" (* 12 1978) (+ 11 (* 12 1979))]] gaps))
+    (is (= #{1978 1979} (oe/growth-unknown (set (keys levels)) 1966)))))
