@@ -28,6 +28,7 @@
             [bnm.open-slow-test]
             [bnm.onset-history-test]
             [bnm.open-political-test]
+            [bnm.open-global-test]
             [bnm.open-states-test]
             [bnm.named-test]
             [bnm.precursors-test]
@@ -189,7 +190,7 @@
     bnm.ties-test
     bnm.onset-test
     bnm.onsets-test
-    bnm.open-events-test bnm.open-econ-test bnm.xlsx-test bnm.open-slow-test bnm.onset-history-test bnm.open-political-test
+    bnm.open-events-test bnm.open-econ-test bnm.xlsx-test bnm.open-slow-test bnm.onset-history-test bnm.open-political-test bnm.open-global-test
     bnm.open-states-test
     bnm.named-test
     bnm.precursors-test
