@@ -207,3 +207,32 @@ The host provisions headroom above that peak and sets an explicit `JOLT_MAX_HEAP
 ### Step 3 done: model code in src (7 December 2026)
 
 The 18 `tools/` namespaces the world run needs moved to `src/` unchanged, keeping their namespace names, in three batches. After each batch, a full t192-rerank reproduce matched all 53 files byte for byte (036f7f2, 0de17ad, fe3ba0b). `world_run`, `world_step` and reporting stay in `tools/` as entry points. Old audits and plans keep the paths of their time.
+
+### Step 4 done: `bnm.world`, and the final gate (7 December 2026)
+
+`bnm.world` (src) steps, commits, forecasts and migrates the per-kind world; `tools/bnm/world_step.clj` is its command line.
+- **Identity.** `bnm.build-info` gives the code and toolchain identity. A built binary answers only from the `bnm/build-info.edn` that `bnm.build-binary` embeds, and refuses without it. A checkout answers from git and deps.edn. An identity without a commit is refused, and so is a dirty one unless allowed. Two builds of one commit are byte-identical binaries, and both report the checkout's identity.
+- **Forecast.** `forecast` reads each kind's committed state and applies only the post-steps; it builds no spec and steps nothing.
+- **Migration.** `migrate-kind!` and `commit-migration!` replay every kind from 1870 under the new build, and commit only whole, recording the world replaced and the reason. Carrying a live state onto new vintages is a separate operation, for Round 3.
+- **The single-value `SnapshotStore` protocol is dropped.** The immutable-generation file store is authoritative; a host may mirror manifests and forecasts but never make an uncommitted world visible.
+
+**Final gate.** The binary was built by `bnm.build-binary` from 7d30037 and run from a directory holding only `data`:
+- all 13 kinds from scratch to 2003-12, committed, then cold to 2025, committed;
+- **`finish`: 53/53 files byte-identical to t192-rerank;**
+- **`forecast`: every kind's rows at each scale's own latest origin byte-identical to t192-rerank's.**
+
+Measured:
+
+| | |
+|---|---|
+| worst kind's step RSS | 4.4 GB |
+| steps, 26 processes, total | 6,866 s |
+| commits | ~3 s each |
+| `forecast` | 30–42 s per kind, mostly reading the 60–85 MB state; 6.7 GB peak for all 13 in one process |
+| `finish` | 411 s, 7.5 GB (no spec builds now) |
+
+Full suite: 1735 tests, 0 failures. CI is green.
+
+**For Round 3:**
+- A host's own `jolt build` must generate bnm's build-info as `bnm.build-binary` does, or its binary refuses to run.
+- `forecast` could read a small per-kind file of latest rows written at commit, instead of the whole state.
