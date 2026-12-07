@@ -493,3 +493,24 @@
     (is (false? (lb/outcome cat "AAA" (t 2013) (+ (t 2013) 24))))
     (testing "a catalogue without :gaps is unchanged"
       (is (false? (#'lb/onset-in? (dissoc cat :gaps) "AAA" (t 2009) (t 2009) (+ (t 2009) 24)))))))
+
+(deftest a-deferred-label-over-an-interior-gap
+  ;; :gaps (econ-gaps.csv): the window is uncovered while the edition has a
+  ;; gap there, so the row stays pending, never false; an edition that fills
+  ;; it resolves the row once and later editions agree; a gap still unfilled
+  ;; when the edition's frontier is more than five years past the window
+  ;; leaves that unit out, as an ended unit is, so the row cannot wait forever
+  (let [cat {:onsets {"AAA" (sorted-set) "BBB" (sorted-set)} :busy {}
+             :from {"AAA" 0 "BBB" 0} :through {"AAA" 270 "BBB" 270} :known-lag 3
+             :gaps {"BBB" (into (sorted-set) (range 204 216))}}
+        d (lb/deferred-target cat ["AAA" "BBB"] 190 190 220)]
+    (is (= ["AAA" "BBB"] (:units d)) "frozen at issue; the gap is not read then")
+    (is (nil? (lb/resolve-label cat d)) "pending while BBB's window is a gap")
+    (let [filled (-> cat (update :gaps dissoc "BBB") (assoc-in [:onsets "BBB"] (sorted-set 210)))]
+      (is (= {:y true :known-at 223} (lb/resolve-label filled d)) "the filling edition resolves it")
+      (is (= {:y true :known-at 223} (lb/resolve-label (assoc filled :through {"AAA" 330 "BBB" 330}) d))
+          "and later editions give the same label"))
+    (is (= {:y false :known-at 223} (lb/resolve-label (assoc cat :through {"AAA" 290 "BBB" 290}) d))
+        "a gap more than five years behind the frontier leaves BBB out")
+    (is (= :unresolvable (lb/resolve-label (assoc cat :through {"AAA" 290 "BBB" 290} :gaps {"AAA" (sorted-set 210) "BBB" (sorted-set 210)}) d))
+        "every unit's window a long gap: unresolvable, never false")))

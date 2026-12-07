@@ -310,11 +310,13 @@
 
 (defn- decided
   "The outcomes of `units` for (lo, hi] under edition `cat`, the units it
-  ends (:ended, else `ended-units`) and doesn't cover left out; nil while
-  any other unit isn't covered yet."
+  ends (:ended, else `ended-units`) and doesn't cover left out, and those
+  whose window is still one of its :gaps when its frontier is more than five
+  years past hi; nil while any other unit isn't covered yet."
   [cat units lo hi]
   (let [ended (or (:ended cat) (ended-units (:through cat)))
-        os (for [u units :let [o (outcome cat u lo hi)] :when (not (and (= :uncovered o) (ended u)))] o)]
+        stale-gap? (fn [u] (and (gap-in? cat u lo hi) (> (- (reduce max 0 (vals (:through cat))) (long hi)) 60)))
+        os (for [u units :let [o (outcome cat u lo hi)] :when (not (and (= :uncovered o) (or (ended u) (stale-gap? u))))] o)]
     (when-not (some #{:uncovered} os) os)))
 
 (defn resolve-label
