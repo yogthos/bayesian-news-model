@@ -37,6 +37,13 @@
   rows 41-42, 49-54)."
   #{"maddison/mpd2018" "maddison/mpd2020" "pwt/8.0" "pwt/8.1" "pwt/9.0" "pwt/9.1" "pwt/10.0" "pwt/10.01"})
 
+(def emptied
+  "Restricted tables the code reads unconditionally: held as their header
+  only, so their gauges read nothing (no row of them reaches the overlay)."
+  {"data/derived/fiscal.csv" "GMD fiscal (no redistribution)"
+   "data/raw/slow/kaopen/kaopen.csv" "Chinn-Ito (all rights reserved)"
+   "data/raw/slow/rr/onsets.csv" "Reinhart-Rogoff (no licence)"})
+
 (def open-wdi-vintages
   "WDI codes of the first-published table that are open: World Bank
   national accounts. FP.CPI and FS.AST are IMF's; the SP.POP and SP.URB
@@ -49,6 +56,7 @@
   (let [ed (edition-of p)]
     (cond
       (builds p) {:how :build :from (str open-dir (builds p)) :why "open build"}
+      (emptied p) {:how :filter :why (str (emptied p) ": header only")}
       (= p "data/derived/lattice-annual.csv")
       {:how :filter :why "BVX and EPWT unclear (upstreams), MV, WID, Romer unlicensed, GDD IMF: header only"}
       (= p "data/raw/vintages/MANIFEST.tsv") {:how :filter :why "bnm's own; rows of the linked editions only"}
@@ -82,10 +90,9 @@
 (defn- lines [p] (str/split-lines (slurp p)))
 
 (defn- filtered [p]
-  (case p
-    "data/derived/lattice-annual.csv" [(first (lines p))]
-    "data/raw/vintages/MANIFEST.tsv" (filter-manifest (lines p) linked-editions)
-    "data/raw/vintages/wdi/first-published.tsv" (filter-first-published (lines p) open-wdi-vintages)))
+  (cond (= p "data/raw/vintages/MANIFEST.tsv") (filter-manifest (lines p) linked-editions)
+          (= p "data/raw/vintages/wdi/first-published.tsv") (filter-first-published (lines p) open-wdi-vintages)
+          :else (if (or (emptied p) (= p "data/derived/lattice-annual.csv")) [(first (lines p))] (throw (ex-info (str "no filter for " p) {:path p})))))
 
 (defn build!
   "The overlay at `dir`: links, open builds and filtered files under

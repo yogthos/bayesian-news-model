@@ -14,8 +14,10 @@
   (let [by (into {} (map (juxt :path identity) (ov/plan)))
         how #(:how (by %))]
     (testing "held, blocked, unclear and pending inputs are absent"
-      (doseq [p ["data/derived/fiscal.csv" "data/raw/slow/jst/jst.csv" "data/raw/slow/kaopen/kaopen.csv"
-                 "data/raw/slow/lv/lv2026.csv" "data/raw/slow/rr/onsets.csv" "data/derived/lattice-quarterly.csv"
+      (doseq [p ["data/derived/fiscal.csv" "data/raw/slow/kaopen/kaopen.csv" "data/raw/slow/rr/onsets.csv"]]
+        (is (= :filter (how p)) (str p ": emptied, header only")))
+      (doseq [p ["data/raw/slow/jst/jst.csv"
+                 "data/raw/slow/lv/lv2026.csv" "data/derived/lattice-quarterly.csv"
                  "data/raw/vintages/cow-nmc/5.0/tidy.tsv" "data/raw/vintages/maddison/hs2005/tidy.tsv"
                  "data/raw/vintages/maddison/mpd2013/tidy.tsv" "data/raw/vintages/pwt/7.1/tidy.tsv"
                  "data/raw/vintages/wdi/SP.POP.GROW/editions.tsv" "data/runs/r10-avail-clip/preds.tsv"

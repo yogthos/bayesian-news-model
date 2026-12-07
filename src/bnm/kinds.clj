@@ -36,14 +36,18 @@
      :known-lag (* 3 (inc (get-in sets [:lags "market_crash"] 0)))}))
 
 (defn catalogues
-  "{kind catalogue} for every kind, in months as bnm.lattice-banking/
-  catalogue gives them."
-  []
-  (let [db (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv"))]
-    (merge {"banking_crisis" (lb/catalogue (mh/read-jst "data/raw/slow/jst/jst.csv"))
-            "market_crash" (market-crashes db)}
-           (lp/catalogues)
-           (ee/read-catalogues))))
+  "{kind catalogue} for every kind, or the kinds of the set `only` (the
+  open world: no other kind's files are read), in months as
+  bnm.lattice-banking/catalogue gives them."
+  ([] (catalogues nil))
+  ([only]
+   (let [want? (fn [k] (or (nil? only) (contains? only k)))]
+     (-> (merge (when (want? "banking_crisis") {"banking_crisis" (lb/catalogue (mh/read-jst "data/raw/slow/jst/jst.csv"))})
+                (when (want? "market_crash")
+                  {"market_crash" (market-crashes (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")))})
+                (lp/catalogues)
+                (ee/read-catalogues))
+         (cond-> only (select-keys only))))))
 
 (def at-risk-rules
   "Each catalogue's rule for when it can date an onset (bnm-96j), beyond
