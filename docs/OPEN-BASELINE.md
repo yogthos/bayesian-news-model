@@ -81,3 +81,5 @@ the open world is compared with, never a baseline relabelled.
 2. **Intervals and multiplicity.** Block bootstrap over origin years, 2000 draws. These are claims of skill over 13 kinds, so the lower bounds are Holm-adjusted across the kinds at family-wise 0.05 (one-sided), per criterion.
 3. **Scope.** The gate is applied at the country year node, so only country-year probabilities are eligible. Quarter, half-decade, regional and aggregate rows are labelled research wherever they are shown, until gates applied to their own scale and level pass.
 4. **What passing means.** Origins 2003-2022 are development data the modelling programme has already used. Passing makes a kind *development-eligible* for a registered forward issue, not forward-validated. Its prospective scoring starts at its first issue, and the briefing and UI show that status ("development-eligible, scored forward since <date>"); nothing says out-of-sample proof.
+
+**8 December 2026, review, still before any score.** A kind graded "history does as well" (the persistence difference's lower bound at or below 0) stays research: it is not headline-eligible, whatever its other grades.

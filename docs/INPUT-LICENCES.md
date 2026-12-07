@@ -302,3 +302,14 @@ By role:
 - Not verifiable: the known run was made in /Users/yogthos/src/bnm-leakfix at fdee2f6, and that worktree no longer exists. resources/bnm at fdee2f6 is byte-identical to 8c2be8c. Its tools/bnm/onsets.clj and named.clj read the same data paths as above (checked with `git show fdee2f6:...`).
 
 This is a record of what the terms say, not legal advice.
+
+## Known exposure (recorded 8 December 2026)
+
+The repository is public and holds restricted-derived files. The user chose to leave them as they are for now. Remediation is the owner's decision; none was taken. Making the repository private would not cure this: it doesn't resolve prior terms or grant future rights, and a history rewrite can't recall forks or caches.
+
+- `resources/bnm/episodes/episodes.csv`: 378 sovereign_default rows derived from GMD via econ-events (GMD forbids redistribution "even in derived form"), plus Reinhart-Rogoff and Laeven-Valencia rows (unclear). It is read by nothing on the world path, but `:jolt/build {:embed ["resources"]}` embeds it in built binaries. `episodes/families.csv` and `hindcasts.csv` carry ids from the same rows (unclear).
+- `registered/ledger/*/forecasts.tsv` (and `registered/ledger-ports`): published forecasts of models trained on restricted inputs (GMD and others).
+- **Where they are:** in history from the commits listed below; in tags v0.1.0 and v0.1.1 (episodes.csv, and 6 ledger forecast files). No release has assets.
+
+From now on: no new restricted-derived artifact is committed or published.
+- Commits touching episodes.csv: 353faba, 9de7195 (11 Nov 2026). Commits touching registered/ledger: ff63b45, 2c0d2af, da495a6 (11 Nov), cd15396 (18 Nov), 9514c72 (27 Nov), 6f97f85 (30 Nov), 8daf6d7 (2 Dec).
