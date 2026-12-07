@@ -355,3 +355,17 @@ The 69 inputs, by what the overlay holds:
 | raw/vintages/wdi (first-published, 2 editions) | linked for World Bank-own codes; SP.POP.GROW waits on UN DESA | partly pending |
 | fiscal.csv, fiscal-series.tsv (GMD), jst-credit-gap.csv and jst.csv (JST), kaopen.csv (Chinn-Ito), lv2026.csv and the LV vintages (IMF), rr/onsets.csv (RR), cow-nmc vintages (COW), sovereign-boc*.csv (held kind), lattice-quarterly.csv (OECD, pending) | absent | blocked, held or pending |
 | runs/r10-avail-clip/preds.tsv (the known run) | absent: refitted from the open closure or its offsets dropped (point 4) | to decide at refit |
+
+## Availability and the Pink Sheet, 9 December 2026 (review)
+
+**Each replacement uses its own source's availability**, never the replaced variable's lag.
+- BIS annual CPI and exchange rates (bnm.open-slow/bis-annual): year Y is out at its December plus the unit's own ragged edge in the BIS download (16 October 2026, resources/bnm/ragged.edn). The edge is download month less the unit's last monthly observation, at least 1. A unit more than 13 months behind has stopped and keeps 1 for the years it reported. A unit with only annual BIS data is dated by its last annual value's December: conservative where the true lag is unknown.
+- In the built series this gives:
+  - inflation: lag 1 for 4,471 country-years, 2-3 for 192, 10 for 45;
+  - FX: lag 1 for 10,458, 2-7 for 1,241, 9-13 for 227.
+  WDI's flat 9 months is gone. The variables' source column now starts "Open baseline:", so the BIS ragged rule is not applied a second time on top.
+- Agency series, when fetched, will be dated from each agency's release calendar or edition dates. Where those are unknown, the series stays out.
+
+**The Pink Sheet is pending.** Its Description sheet names third-party price sources (Bloomberg, Energy Intelligence Group, OPEC and others). A World Bank CC BY label on the catalogue entry does not clear them under the carry-through rule. Its 15 replacements are left out of the open slow layer, now 74 variables (72 open, 2 replaced). They are also left out of the open global-monthly (food, oil) and fast series (energy, fertiliser, food) until the price sources are reconciled. What is lost: every commodity price and index in the slow layer, and the fast layer's commodity block.
+
+**Deferred labels over gaps (b13a274).** A row over an interior gap stays pending until an edition fills it, then resolves once. Later editions give the same label. A gap still unfilled when the frontier is more than five years past the window leaves that unit out, as an ended unit is, so the backlog cannot grow without bound. The latest-open-HEAD flag-off gate must cover 203a14f and b13a274.
