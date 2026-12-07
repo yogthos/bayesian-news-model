@@ -22,6 +22,7 @@
             [bnm.ties-test]
             [bnm.onset-test]
             [bnm.onsets-test]
+            [bnm.open-states-test]
             [bnm.named-test]
             [bnm.precursors-test]
             [bnm.paired-test]
@@ -182,6 +183,7 @@
     bnm.ties-test
     bnm.onset-test
     bnm.onsets-test
+    bnm.open-states-test
     bnm.named-test
     bnm.precursors-test
     bnm.paired-test

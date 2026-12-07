@@ -1,0 +1,89 @@
+;; Reviewed state entry years (docs/OPEN-BASELINE.md, state entry years).
+;;
+;; Entry is the year a unit became a recognised sovereign state, or, for a
+;; state that legally continues an earlier one, that state's. Rows here
+;; override bnm.open-states/auto-entry, which is wrong for these units: UN
+;; admission years well after sovereignty (Cold War vetoes, divided states),
+;; and inception or sovereign-state start times that date a constitution, a
+;; renaming or a regime. Each row cites one Wikidata statement (CC0) by item,
+;; statement path and year. The build checks that the statement exists in
+;; wikidata-evidence.edn with that year, and records its exact time,
+;; precision and the item's revision. Gleditsch-Ward and V-Dem v2svindep were
+;; only used to flag the rows to review; nothing below is copied from them.
+;;
+;; :exclude lists units that are not rows: not sovereign states, or defunct.
+;; They are never forced into a modern code.
+{:rows
+ {"ALB" {:item "Q222" :path "P571" :year 1912 :why "Sovereign since 1912; UN admission (1955) was held up by Cold War vetoes."}
+  "AND" {:item "Q228" :path "P571" :year 1278 :why "A co-principality since 1278; UN admission 1993."}
+  "AUT" {:item "Q40" :path "P571" :year 1918 :why "The republic of 1918, annexed 1938 and restored with an Allied-recognised government in 1945, so a state by 1946; UN admission (1955) followed the State Treaty."}
+  "BGR" {:item "Q219" :path "P571" :year 1878 :why "Sovereign since 1878 (fully 1908); UN admission 1955."}
+  "BLR" {:item "Q184" :path "P571" :year 1991 :why "Independence 1991. The Byelorussian SSR's UN seat (1945) was not sovereignty."}
+  "BRB" {:item "Q244" :path "P31=Q3624078/P580" :year 1966 :why "Independence 1966; the 1623 inception is the colony."}
+  "BRN" {:item "Q921" :path "P571" :year 1984 :why "Independence 1984; a British protectorate before."}
+  "CHE" {:item "Q39" :path "P31=Q3624078/P580" :year 1848 :why "Sovereign throughout; UN admission 2002 was a choice, not entry."}
+  "CZE" {:item "Q213" :path "P31=Q3624078/P580" :year 1993 :why "Established 1993 when Czechoslovakia dissolved; neither successor continues Czechoslovakia, so its history is neither's."}
+  "EGY" {:item "Q79" :path "P571" :year 1922 :why "Independent from 1922 and a UN founding member; the item's UN date (1971) is the renaming after the United Arab Republic."}
+  "FIN" {:item "Q33" :path "P31=Q3624078/P580" :year 1917 :why "Independence 1917; UN admission 1955."}
+  "GEO" {:item "Q230" :path "P31=Q3624078/P580" :year 1991 :why "Independence 1991; the 1918-1921 republic is not continuous with it."}
+  "HUN" {:item "Q28" :path "P571" :year 1000 :why "Sovereign throughout; UN admission 1955."}
+  "IDN" {:item "Q252" :path "P571" :year 1949 :why "The Netherlands transferred sovereignty in December 1949; the 1945 proclamation was contested by war until then."}
+  "IND" {:item "Q668" :path "P31=Q3624078/P580" :year 1947 :why "Independence 1947; British India's UN founding membership (1945) was not sovereignty."}
+  "KAZ" {:item "Q232" :path "P571" :year 1991 :why "Independence 1991; 1936 is the Kazakh SSR."}
+  "LIE" {:item "Q347" :path "P571" :year 1806 :why "Sovereign since 1806; UN admission 1990."}
+  "MCO" {:item "Q235" :path "P571" :year 1297 :why "Sovereign throughout; UN admission 1993."}
+  "POL" {:item "Q36" :path "P31=Q3624078/P580" :year 1918 :why "Sovereign since 1918 and a UN founding member; the 1947 and 1989 inceptions date constitutions."}
+  "QAT" {:item "Q846" :path "P463=Q1065/P580" :year 1971 :why "Independence from the British protectorate in 1971; 1870 is the sheikhdom."}
+  "ROU" {:item "Q218" :path "P31=Q3624078/P580" :year 1877 :why "Independence 1877; UN admission 1955."}
+  "SGP" {:item "Q334" :path "P571" :year 1965 :why "Independence 1965; 1826 is the colony."}
+  "SMR" {:item "Q238" :path "P571" :year 301 :why "Sovereign throughout; UN admission 1992."}
+  "SVK" {:item "Q214" :path "P571" :year 1993 :why "Established 1993 when Czechoslovakia dissolved; the 1939-1945 client state is not continuous with it."}
+  "SVN" {:item "Q215" :path "P571" :year 1991 :why "Independence 1991."}
+  "SYR" {:item "Q858" :path "P31=Q3624078/P580" :year 1946 :why "Independence 1946, after UN founding membership under the French mandate."}
+  "TJK" {:item "Q863" :path "P571" :year 1991 :why "Independence 1991; the earlier dates are the Soviet republic."}
+  "TTO" {:item "Q754" :path "P571" :year 1962 :why "Independence 1962; 1889 is the colony."}
+  "UKR" {:item "Q212" :path "P571" :year 1991 :why "Independence 1991. The Ukrainian SSR's UN seat (1945) was not sovereignty."}
+  "ZAF" {:item "Q258" :path "P31=Q3624078/P580" :year 1931 :why "Sovereign from the Statute of Westminster (1931) and a UN founding member; the item's UN date (1961) is the republic."}
+  "BDI" {:item "Q967" :path "P571" :year 1962 :why "Independence 1962; the item dates UN admission 1966, later than the 1962 admission."}
+  "BEN" {:item "Q962" :path "P571" :year 1960 :why "Independence (Dahomey) 1960; the item's UN date is the 1990 renaming."}
+  "BGD" {:item "Q902" :path "P571" :year 1971 :why "Independence 1971; UN admission 1974 after a Chinese veto."}
+  "BTN" {:item "Q917" :path "P571" :year 1907 :why "A self-governing monarchy since 1907; UN admission 1971."}
+  "CAN" {:item "Q16" :path "P463=Q1065/P580" :year 1945 :why "UN founding member; the sovereign-state start (1982) is patriation."}
+  "CHN" {:item "Q13426199" :path "P463=Q1065/P580" :year 1945 :why "China is one continuing state: the Republic of China was a UN founding member, and the People's Republic (Q148, which replaces Q13426199) took its seat in 1971."}
+  "DEU" {:item "Q183" :path "P571" :year 1949 :why "The Federal Republic, founded 1949; reunification (1990) was accession to it, so it continues. UN admission 1973. The GDR is not this unit."}
+  "DNK" {:item "Q35" :path "P571" :year 800 :why "Sovereign throughout; the item has no UN statement."}
+  "ESP" {:item "Q29" :path "P571" :year 1516 :why "Sovereign throughout; later inceptions and events date constitutions. UN admission 1955."}
+  "EST" {:item "Q191" :path "P463=Q1065/P580" :year 1991 :why "Annexed by the USSR 1940-1991, so not sovereign from 1946 until 1991."}
+  "GUY" {:item "Q734" :path "P571" :year 1966 :why "Independence 1966; the item's UN date (1970) is the republic."}
+  "IRL" {:item "Q27" :path "P571" :year 1922 :why "Sovereign since the Free State (1922); UN admission 1955."}
+  "ITA" {:item "Q38" :path "P571" :year 1861 :why "Sovereign since 1861; UN admission 1955. The 1946 inception is the republic."}
+  "JOR" {:item "Q810" :path "P571" :year 1946 :why "Independence 1946; UN admission 1955 after a Soviet veto."}
+  "JPN" {:item "Q17" :path "P571" :year 660 :why "A continuing state; the occupation (1945-1952) did not end its statehood. UN admission 1956."}
+  "KOR" {:item "Q884" :path "P571" :year 1948 :why "Established 1948; UN admission 1991."}
+  "LBY" {:item "Q1016" :path "P571" :year 1951 :why "Independence 1951; UN admission 1955."}
+  "LKA" {:item "Q2670092" :path "P571" :year 1948 :why "The Dominion of Ceylon (1948), which the Republic (Q854, 1972) continues; UN admission 1955."}
+  "LTU" {:item "Q37" :path "P463=Q1065/P580" :year 1991 :why "Annexed by the USSR 1940-1991, so not sovereign from 1946 until 1991."}
+  "LVA" {:item "Q211" :path "P463=Q1065/P580" :year 1991 :why "Annexed by the USSR 1940-1991, so not sovereign from 1946 until 1991."}
+  "MAR" {:item "Q1028" :path "P463=Q1065/P580" :year 1956 :why "Independence from the French and Spanish protectorates in 1956."}
+  "MDG" {:item "Q1019" :path "P571" :year 1960 :why "Independence 1960; a French colony from 1896."}
+  "MMR" {:item "Q836" :path "P571" :year 1948 :why "Independence 1948."}
+  "MNE" {:item "Q236" :path "P571" :year 2006 :why "Independence from Serbia and Montenegro in 2006; the pre-1918 kingdom is not continuous with it."}
+  "MNG" {:item "Q711" :path "P571" :year 1911 :why "Independence declared 1911 and sovereign by 1946 (China's recognition); UN admission 1961. The 1992 inception is the constitution."}
+  "MYS" {:item "Q1479726" :path "P463=Q1065/P580" :year 1957 :why "The Federation of Malaya (independent 1957), which Malaysia (1963) continues at the UN."}
+  "NPL" {:item "Q837" :path "P571" :year 1768 :why "Sovereign throughout; the sovereign-state start (2008) is the republic. UN admission 1955."}
+  "NZL" {:item "Q664" :path "P463=Q1065/P580" :year 1945 :why "UN founding member; the sovereign-state start (1987) is the Constitution Act."}
+  "OMN" {:item "Q2342282" :path "P571" :year 751 :why "Muscat and Oman, renamed Oman in 1970 (the item's sovereign-state start); a continuing state."}
+  "PRK" {:item "Q423" :path "P571" :year 1948 :why "Established 1948; UN admission 1991."}
+  "PRT" {:item "Q45" :path "P571" :year 1139 :why "Sovereign throughout; UN admission 1955."}
+  "RUS" {:item "Q15180" :path "P463=Q1065/P580" :year 1945 :why "Continuator of the USSR (Q159 replaces Q15180) and its UN seat. Which USSR events are Russia's is decided by the event table, not by this row."}
+  "SRB" {:item "Q838261" :path "P571" :year 1992 :why "Serbia continues Serbia and Montenegro, which continued the Federal Republic of Yugoslavia (1992). The SFRY dissolved with no continuator (UN SC res. 777), so its history is not Serbia's."}
+  "TLS" {:item "Q574" :path "P31=Q3624078/P580" :year 2002 :why "Independence 2002. The 1975 declaration was followed by Indonesian occupation until 1999."}
+  "TWN" {:item "Q865" :path "P571" :year 1912 :why "The Republic of China, a continuing state (UN member until 1971), governing Taiwan from 1949."}
+  "TZA" {:item "Q431731" :path "P571" :year 1961 :why "Tanganyika (independent 1961), which the union with Zanzibar (1964) continues."}
+  "VNM" {:item "Q172640" :path "P31=Q3624078/P580" :year 1954 :why "North Vietnam, sovereign from 1954 (Geneva), which the Socialist Republic (1976) continues. South Vietnam is not this unit."}
+  "XKX" {:item "Q1246" :path "P571" :year 2008 :why "Independence declared 2008 and recognised by a majority of UN members; not a UN member."}
+  "ZWE" {:item "Q954" :path "P571" :year 1980 :why "Recognised independence 1980. The unilateral declaration (Rhodesia, 1965) was not recognised."}}
+ :exclude
+ {"NCL" "New Caledonia: a French territory, not a state."
+  "PSE" "Palestine: not a UN member state, and its conflicts are coded to Israel."
+  "SCG" "Serbia and Montenegro (2003-2006): defunct, and the catalogue cannot end a unit. Serbia continues it."}}

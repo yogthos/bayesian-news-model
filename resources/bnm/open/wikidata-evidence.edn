@@ -1,0 +1,3410 @@
+{"Q1000"
+ {:item "Q1000",
+  :revision 2578625439,
+  :iso ["GAB"],
+  :P571 [{:time "1960-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1960-08-17", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q107783136"],
+  :follows []},
+ "Q1005"
+ {:item "Q1005",
+  :revision 2578625435,
+  :iso ["GMB"],
+  :P571 [{:time "1965-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1965-09-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q7735661"],
+  :follows []},
+ "Q1006"
+ {:item "Q1006",
+  :revision 2578625333,
+  :iso ["GIN"],
+  :P571 [{:time "1958-10-02", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1958-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1958-12-12", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q210682" "Q797433"],
+  :follows ["Q98605707"]},
+ "Q1007"
+ {:item "Q1007",
+  :revision 2578625326,
+  :iso ["GNB"],
+  :P571 [{:time "1974-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1974-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2002279"],
+  :follows []},
+ "Q1008"
+ {:item "Q1008",
+  :revision 2578624677,
+  :iso ["CIV"],
+  :P571 [{:time "1960-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q210682" "Q39074482"],
+  :follows []},
+ "Q1009"
+ {:item "Q1009",
+  :revision 2578625185,
+  :iso ["CMR"],
+  :P571 [{:time "1960-01-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q60023785" "Q668294" "Q129184815"],
+  :follows []},
+ "Q1011"
+ {:item "Q1011",
+  :revision 2578625171,
+  :iso ["CPV"],
+  :P571
+  [{:time "1975-07-05", :precision 11}
+   {:time "1990-09-28", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1975-09-16", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q4393598"],
+  :follows ["Q200464"]},
+ "Q1013"
+ {:item "Q1013",
+  :revision 2578625058,
+  :iso ["LSO"],
+  :P571 [{:time "1966-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1966-10-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2340665"],
+  :follows []},
+ "Q1014"
+ {:item "Q1014",
+  :revision 2578625013,
+  :iso ["LBR"],
+  :P571 [{:time "1822-01-07", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-11-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q104830524" "Q544630"],
+  :follows []},
+ "Q1016"
+ {:item "Q1016",
+  :revision 2578625005,
+  :iso ["LBY"],
+  :P571
+  [{:time "1551-08-15", :precision 11}
+   {:time "1977-03-02", :precision 11}
+   {:time "1969-09-01", :precision 11}
+   {:time "1951-12-24", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q4843701"],
+  :follows ["Q4843701"]},
+ "Q1019"
+ {:item "Q1019",
+  :revision 2578624974,
+  :iso ["MDG"],
+  :P571 [{:time "1960-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q5501842"],
+  :follows []},
+ "Q1020"
+ {:item "Q1020",
+  :revision 2578624935,
+  :iso ["MWI"],
+  :P571 [{:time "1964-07-06", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1964-12-01", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q6741448"],
+  :follows ["Q6741448"]},
+ "Q1025"
+ {:item "Q1025",
+  :revision 2578624878,
+  :iso ["MRT"],
+  :P571 [{:time "1960-11-28", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1961-10-27", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q210682"],
+  :follows []},
+ "Q1027"
+ {:item "Q1027",
+  :revision 2578624886,
+  :iso ["MUS"],
+  :P571 [{:time "1968-03-12", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1968-03-12", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1968-04-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q14759030"],
+  :follows []},
+ "Q1028"
+ {:item "Q1028",
+  :revision 2578624904,
+  :iso ["MAR"],
+  :P571
+  [{:time "1956-04-07", :precision 11}
+   {:time "1956-03-02", :precision 11}
+   {:time "1631-00-00", :precision 9}
+   {:time "1549-00-00", :precision 9}
+   {:time "0789-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1956-11-12", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q457242" "Q907234" "Q689837"],
+  :follows []},
+ "Q1029"
+ {:item "Q1029",
+  :revision 2578624831,
+  :iso ["MOZ"],
+  :P571 [{:time "1975-06-25", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1975-06-25", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1975-09-16", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q617078"],
+  :follows []},
+ "Q1030"
+ {:item "Q1030",
+  :revision 2578624820,
+  :iso ["NAM"],
+  :P571 [{:time "1990-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1990-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1990-04-23", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q953068"],
+  :follows []},
+ "Q1032"
+ {:item "Q1032",
+  :revision 2578624776,
+  :iso ["NER"],
+  :P571 [{:time "1960-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q210682"],
+  :follows []},
+ "Q1033"
+ {:item "Q1033",
+  :revision 2578624770,
+  :iso ["NGA"],
+  :P571 [{:time "1963-10-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-10-07", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q5440850"],
+  :follows ["Q5440850"]},
+ "Q1036"
+ {:item "Q1036",
+  :revision 2578624242,
+  :iso ["UGA"],
+  :P571 [{:time "1962-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1962-10-25", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q7877575"],
+  :follows []},
+ "Q1037"
+ {:item "Q1037",
+  :revision 2578798622,
+  :iso ["RWA"],
+  :P571 [{:time "1962-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1962-09-18", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q1039"
+ {:item "Q1039",
+  :revision 2578624408,
+  :iso ["STP"],
+  :P571 [{:time "1975-07-12", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1975-09-16", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q7232692"],
+  :follows []},
+ "Q1041"
+ {:item "Q1041",
+  :revision 2578624535,
+  :iso ["SEN"],
+  :P571 [{:time "1960-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-28", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q210682" "Q216632" "Q1120363"],
+  :follows []},
+ "Q1042"
+ {:item "Q1042",
+  :revision 2578624530,
+  :iso ["SYC"],
+  :P571 [{:time "1976-06-29", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1976-06-29", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1976-09-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q1044"
+ {:item "Q1044",
+  :revision 2578624520,
+  :iso ["SLE"],
+  :P571 [{:time "1971-04-19", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1961-04-27", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1961-09-27", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q14920623"],
+  :follows ["Q14920623"]},
+ "Q1045"
+ {:item "Q1045",
+  :revision 2578624494,
+  :iso ["SOM"],
+  :P571 [{:time "1960-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1477220"],
+  :follows ["Q1106857"]},
+ "Q1049"
+ {:item "Q1049",
+  :revision 2578624452,
+  :iso ["SDN"],
+  :P571 [{:time "1956-01-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1956-01-01", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1956-11-12", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q541455" "Q5866720"],
+  :follows []},
+ "Q1050"
+ {:item "Q1050",
+  :revision 2578624394,
+  :iso ["SWZ"],
+  :P571 [{:time "1968-09-06", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1968-09-06", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1968-09-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q21815946"],
+  :follows []},
+ "Q114"
+ {:item "Q114",
+  :revision 2578625152,
+  :iso ["KEN"],
+  :P571 [{:time "1963-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1963-12-16", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q6392538"],
+  :follows []},
+ "Q115"
+ {:item "Q115",
+  :revision 2578625498,
+  :iso ["ETH"],
+  :P571
+  [{:time "1995-08-21", :precision 11}
+   {:time "1991-05-28", :precision 11}
+   {:time "1974-09-12", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-11-13", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q117"
+ {:item "Q117",
+  :revision 2578625429,
+  :iso ["GHA"],
+  :P571 [{:time "1957-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1957-03-08", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q5555325" "Q503623" "Q797527"],
+  :follows []},
+ "Q11703"
+ {:item "Q11703",
+  :revision 2578624119,
+  :iso ["VIR"],
+  :P571 [{:time "1917-03-31", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q829655"],
+  :follows []},
+ "Q1183"
+ {:item "Q1183",
+  :revision 2578624010,
+  :iso ["PRI"],
+  :P571 [{:time "1898-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q1246"
+ {:item "Q1246",
+  :revision 2578625093,
+  :iso ["XKX" "UNK" "XKS"],
+  :P571 [{:time "2008-02-17", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q126125"
+ {:item "Q126125",
+  :revision 2578624421,
+  :iso ["MAF"],
+  :P571 [{:time "2007-02-21", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q84594579"],
+  :follows []},
+ "Q129003"
+ {:item "Q129003",
+  :revision 2578625450,
+  :iso ["ATF"],
+  :P571 [{:time "1955-08-06", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q5501842"],
+  :follows []},
+ "Q131198"
+ {:item "Q131198",
+  :revision 2578625307,
+  :iso ["HMD"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q13353"
+ {:item "Q13353",
+  :revision 2578624017,
+  :iso ["MSR"],
+  :P571 [{:time "1632-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q652560"]},
+ "Q13426199"
+ {:item "Q13426199",
+  :revision 2576103871,
+  :iso [],
+  :P571 [{:time "1912-01-01", :precision 11}],
+  :P576
+  [{:time "1949-12-07", :precision 11}
+   {:time "1971-00-00", :precision 9}],
+  :sovereign [],
+  :un
+  [{:P580 {:time "1945-10-24", :precision 11},
+    :P582 {:time "1971-10-25", :precision 11}}],
+  :events [],
+  :replaces ["Q8733" "Q30623" "Q12060881"],
+  :follows []},
+ "Q1410"
+ {:item "Q1410",
+  :revision 2578624075,
+  :iso ["GIB"],
+  :P571 [{:time "1704-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q1796239"]},
+ "Q142"
+ {:item "Q142",
+  :revision 2578625463,
+  :iso ["FRA"],
+  :P571
+  [{:time "1958-10-04", :precision 11}
+   {:time "1792-00-00", :precision 9}
+   {:time "0843-08-00", :precision 10}
+   {:time "0481-00-00", :precision 9}
+   {:time "1804-05-18", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q70972" "Q684430" "Q2313140" "Q3559284" "Q3446152"],
+  :follows []},
+ "Q145"
+ {:item "Q145",
+  :revision 2578624200,
+  :iso ["GBR"],
+  :P571
+  [{:time "1921-12-06", :precision 11}
+   {:time "1927-04-12", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1921-12-06", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q174193"],
+  :follows ["Q174193"]},
+ "Q14773"
+ {:item "Q14773",
+  :revision 2578624975,
+  :iso ["MAC"],
+  :P571
+  [{:time "1999-12-20", :precision 11}
+   {:time "1557-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q3916279"]},
+ "Q1479726"
+ {:item "Q1479726",
+  :revision 2549944165,
+  :iso [],
+  :P571 [{:time "1948-00-00", :precision 9}],
+  :P576 [{:time "1963-01-01", :precision 9}],
+  :sovereign [],
+  :un
+  [{:P580 {:time "1957-09-17", :precision 11},
+    :P582 {:time "1963-09-16", :precision 11}}],
+  :events [],
+  :replaces [],
+  :follows ["Q976099"]},
+ "Q148"
+ {:item "Q148",
+  :revision 2578625558,
+  :iso ["CHN"],
+  :P571 [{:time "1949-10-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1971-10-25", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces
+  ["Q13426199" "Q4120908" "Q15904324" "Q15905301" "Q15909533"],
+  :follows ["Q13426199"]},
+ "Q15180"
+ {:item "Q15180",
+  :revision 2578443511,
+  :iso ["SUN"],
+  :P571
+  [{:time "1922-12-30", :precision 11}
+   {:time "1923-07-06", :precision 11}],
+  :P576 [{:time "1991-12-26", :precision 11}],
+  :sovereign
+  [{:P580 {:time "1922-12-30", :precision 11},
+    :P582 {:time "1991-12-26", :precision 11}}],
+  :un
+  [{:P580 {:time "1945-10-24", :precision 11},
+    :P582 {:time "1991-12-24", :precision 11}}],
+  :events
+  [{:event "Q1443926", :P585 {:time "1922-12-30", :precision 11}}
+   {:event "Q5167679", :P585 {:time "1991-12-26", :precision 11}}
+   {:event "Q76986", :P585 {:time "1991-12-08", :precision 11}}],
+  :replaces ["Q2305208" "Q2369784"],
+  :follows ["Q2184" "Q133356" "Q2895" "Q545205" "Q207272"]},
+ "Q155"
+ {:item "Q155",
+  :revision 2578625625,
+  :iso ["BRA"],
+  :P571
+  [{:time "1822-09-07", :precision 11}
+   {:time "1549-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q217230" "Q5848654" "Q2088324"],
+  :follows []},
+ "Q159"
+ {:item "Q159",
+  :revision 2578624586,
+  :iso ["RUS"],
+  :P571
+  [{:time "1991-12-25", :precision 11}
+   {:time "0880-00-00", :precision 9}
+   {:time "1125-00-00", :precision 9}
+   {:time "1263-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1990-06-12", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1991-12-24", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q15920546", :P585 {:time "2014-03-18", :precision 11}}
+   {:event "Q4157877", :P585 {:time "1998-01-01", :precision 11}}
+   {:event "Q1142572", :P585 {:time "1998-00-00", :precision 9}}
+   {:event "Q702362", :P585 {:time "1998-08-17", :precision 11}}],
+  :replaces ["Q2184" "Q15180"],
+  :follows ["Q2184"]},
+ "Q16"
+ {:item "Q16",
+  :revision 2578625177,
+  :iso ["CAN"],
+  :P571 [{:time "1867-07-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1982-04-17", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1945-11-09", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1121436"],
+  :follows []},
+ "Q16635"
+ {:item "Q16635",
+  :revision 2578624072,
+  :iso ["GUM"],
+  :P571 [{:time "1898-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q16641"
+ {:item "Q16641",
+  :revision 2578624126,
+  :iso ["ASM"],
+  :P571 [{:time "1899-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q136527950"],
+  :follows []},
+ "Q16644"
+ {:item "Q16644",
+  :revision 2578623995,
+  :iso ["MNP"],
+  :P571 [{:time "1898-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q16645"
+ {:item "Q16645",
+  :revision 2578624020,
+  :iso ["UMI"],
+  :P571 [{:time "1986-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q17"
+ {:item "Q17",
+  :revision 2578625214,
+  :iso ["JPN"],
+  :P571
+  [{:time "0660-02-11", :precision 11}
+   {:time "1890-11-29", :precision 11}
+   {:time "1947-05-03", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1956-12-18", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q171178", :P585 {:time "2011-03-00", :precision 10}}
+   {:event "Q181278", :P585 {:time "2021-00-00", :precision 9}}],
+  :replaces ["Q11602290" "Q188712"],
+  :follows []},
+ "Q17012"
+ {:item "Q17012",
+  :revision 2578625356,
+  :iso ["GLP"],
+  :P571 [{:time "1946-03-21", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q17054"
+ {:item "Q17054",
+  :revision 2578624894,
+  :iso ["MTQ"],
+  :P571 [{:time "1946-03-21", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q17063"
+ {:item "Q17063",
+  :revision 2578624871,
+  :iso ["MYT"],
+  :P571 [{:time "1974-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q17070"
+ {:item "Q17070",
+  :revision 2578624610,
+  :iso ["REU"],
+  :P571
+  [{:time "1946-03-21", :precision 11}
+   {:time "1973-03-08", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q172640"
+ {:item "Q172640",
+  :revision 2566442503,
+  :iso [],
+  :P571 [{:time "1945-09-02", :precision 11}],
+  :P576 [{:time "1976-07-02", :precision 11}],
+  :sovereign
+  [{:P580 {:time "1954-00-00", :precision 9},
+    :P582 {:time "1976-00-00", :precision 9}}],
+  :un [],
+  :events [],
+  :replaces ["Q701337"],
+  :follows ["Q185682" "Q701337"]},
+ "Q18221"
+ {:item "Q18221",
+  :revision 2578623977,
+  :iso ["TCA"],
+  :P571 [{:time "1973-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q652560"]},
+ "Q183"
+ {:item "Q183",
+  :revision 2578624802,
+  :iso ["DEU"],
+  :P571
+  [{:time "1949-05-23", :precision 11}
+   {:time "1933-00-00", :precision 9}
+   {:time "1918-00-00", :precision 9}
+   {:time "1871-01-01", :precision 11}
+   {:time "1867-07-01", :precision 11}
+   {:time "0641-00-00", :precision 9}
+   {:time "0800-12-25", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1973-09-18", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q713750" "Q16957" "Q1206012" "Q569998" "Q1206012"],
+  :follows []},
+ "Q184"
+ {:item "Q184",
+  :revision 2578625668,
+  :iso ["BLR"],
+  :P571
+  [{:time "1991-08-25", :precision 11}
+   {:time "1991-09-19", :precision 11}
+   {:time "0882-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1991-08-25", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1991-08-25", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2895" "Q15180"],
+  :follows []},
+ "Q189"
+ {:item "Q189",
+  :revision 2578625244,
+  :iso ["ISL"],
+  :P571
+  [{:time "1918-12-01", :precision 11}
+   {:time "1944-06-17", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1918-12-01", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1946-11-19", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q62567"]},
+ "Q191"
+ {:item "Q191",
+  :revision 2578625503,
+  :iso ["EST"],
+  :P571 [{:time "1918-02-24", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1918-02-24", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1991-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1419584" "Q720496" "Q1458686" "Q15180" "Q130280"],
+  :follows []},
+ "Q192184"
+ {:item "Q192184",
+  :revision 2578623980,
+  :iso ["SHN"],
+  :P571 [{:time "1833-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q20"
+ {:item "Q20",
+  :revision 2578624739,
+  :iso ["NOR"],
+  :P571
+  [{:time "1905-10-26", :precision 11}
+   {:time "1814-05-17", :precision 11}
+   {:time "0900-00-00", :precision 7}
+   {:time "1905-06-07", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1905-06-07", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1945-11-27", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q211"
+ {:item "Q211",
+  :revision 2578624985,
+  :iso ["LVA"],
+  :P571 [{:time "1918-11-18", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1991-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2300296" "Q1458686"],
+  :follows []},
+ "Q212"
+ {:item "Q212",
+  :revision 2578624233,
+  :iso ["UKR"],
+  :P571
+  [{:time "1991-08-24", :precision 11}
+   {:time "1917-11-07", :precision 11}
+   {:time "1919-03-10", :precision 11}
+   {:time "1648-00-00", :precision 9}
+   {:time "0900-00-00", :precision 7}
+   {:time "1199-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1991-12-26", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1991-09-17", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q277182", :P585 {:time "1991-08-24", :precision 11}}
+   {:event "Q5249449", :P585 {:time "1990-07-16", :precision 11}}],
+  :replaces ["Q133356" "Q243610" "Q15180"],
+  :follows ["Q133356" "Q243610"]},
+ "Q21203"
+ {:item "Q21203",
+  :revision 2578624096,
+  :iso ["ABW"],
+  :P571 [{:time "1986-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q25227"]},
+ "Q213"
+ {:item "Q213",
+  :revision 2578625563,
+  :iso ["CZE"],
+  :P571
+  [{:time "1993-01-01", :precision 11}
+   {:time "1198-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1993-01-01", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1993-01-19", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1998866" "Q3496079"],
+  :follows ["Q3496079" "Q1998866"]},
+ "Q214"
+ {:item "Q214",
+  :revision 2578624508,
+  :iso ["SVK"],
+  :P571
+  [{:time "1939-03-14", :precision 11}
+   {:time "1993-01-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1993-01-19", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1998866" "Q3496420"],
+  :follows ["Q1998866" "Q3496420"]},
+ "Q215"
+ {:item "Q215",
+  :revision 2578624500,
+  :iso ["SVN"],
+  :P571
+  [{:time "1991-06-25", :precision 11}
+   {:time "0700-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1992-05-22", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q83286" "Q211092"],
+  :follows ["Q211092"]},
+ "Q217"
+ {:item "Q217",
+  :revision 2578624845,
+  :iso ["MDA"],
+  :P571 [{:time "1991-08-27", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1992-03-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q170895" "Q15180"],
+  :follows ["Q170895" "Q2504040"]},
+ "Q218"
+ {:item "Q218",
+  :revision 2578624597,
+  :iso ["ROU"],
+  :P571 [{:time "1330-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1877-05-10", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q2031312", :P585 {:time "1859-01-24", :precision 11}}
+   {:event "Q174205", :P585 {:time "1877-05-10", :precision 11}}
+   {:event "Q1989779", :P585 {:time "1918-12-01", :precision 11}}
+   {:event "Q204213", :P585 {:time "1989-12-22", :precision 11}}
+   {:event "Q1048169", :P585 {:time "1878-07-13", :precision 11}}],
+  :replaces ["Q958291" "Q842794"],
+  :follows []},
+ "Q219"
+ {:item "Q219",
+  :revision 2578625614,
+  :iso ["BGR"],
+  :P571
+  [{:time "0681-00-00", :precision 9}
+   {:time "1878-07-13", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q121932"],
+  :follows []},
+ "Q219060"
+ {:item "Q219060",
+  :revision 2577080562,
+  :iso ["PSE"],
+  :P571 [{:time "1988-11-15", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q221"
+ {:item "Q221",
+  :revision 2578624951,
+  :iso ["MKD"],
+  :P571 [{:time "1991-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1991-09-08", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1993-04-08", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q83286" "Q240592"],
+  :follows []},
+ "Q222"
+ {:item "Q222",
+  :revision 2578625781,
+  :iso ["ALB"],
+  :P571 [{:time "1912-11-28", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q467864"],
+  :follows []},
+ "Q223"
+ {:item "Q223",
+  :revision 2578735859,
+  :iso ["GRL"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q17511516"],
+  :follows []},
+ "Q224"
+ {:item "Q224",
+  :revision 2578625290,
+  :iso ["HRV"],
+  :P571 [{:time "1991-06-25", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1992-05-22", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q83286" "Q209062" "Q5330471"],
+  :follows []},
+ "Q225"
+ {:item "Q225",
+  :revision 2578625644,
+  :iso ["BIH"],
+  :P571 [{:time "1992-03-06", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1992-03-06", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1992-05-22", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q83286"],
+  :follows []},
+ "Q227"
+ {:item "Q227",
+  :revision 2578643128,
+  :iso ["AZE"],
+  :P571 [{:time "1991-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1991-08-30", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1991-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q131337"],
+  :follows ["Q131337"]},
+ "Q228"
+ {:item "Q228",
+  :revision 2578625768,
+  :iso ["AND"],
+  :P571
+  [{:time "1278-00-00", :precision 9}
+   {:time "1715-00-00", :precision 9}
+   {:time "1993-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1278-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1993-07-28", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1514510" "Q15581"],
+  :follows []},
+ "Q229"
+ {:item "Q229",
+  :revision 2578625071,
+  :iso ["CYP"],
+  :P571 [{:time "1960-08-16", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q15240466"],
+  :follows ["Q15240466"]},
+ "Q230"
+ {:item "Q230",
+  :revision 2578625361,
+  :iso ["GEO"],
+  :P571
+  [{:time "1008-00-00", :precision 9}
+   {:time "1991-12-25", :precision 11}
+   {:time "1921-02-25", :precision 11}
+   {:time "1918-05-26", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1991-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1992-07-31", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q130229"],
+  :follows ["Q130229"]},
+ "Q232"
+ {:item "Q232",
+  :revision 2578625159,
+  :iso ["KAZ"],
+  :P571
+  [{:time "1991-00-00", :precision 9}
+   {:time "1936-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1992-03-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q168811" "Q15180"],
+  :follows []},
+ "Q233"
+ {:item "Q233",
+  :revision 2578624909,
+  :iso ["MLT"],
+  :P571 [{:time "1964-09-21", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1964-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1964-12-01", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q7603765" "Q6744657"],
+  :follows []},
+ "Q23408"
+ {:item "Q23408",
+  :revision 2578625631,
+  :iso ["BVT"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events
+  [{:event "Q12772819", :P585 {:time "1739-00-00", :precision 9}}
+   {:event "Q783953", :P585 {:time "1927-12-01", :precision 11}}
+   {:event "Q194465", :P585 {:time "1928-01-23", :precision 11}}
+   {:event "Q5260616", :P585 {:time "1930-02-27", :precision 11}}],
+  :replaces [],
+  :follows []},
+ "Q2342282"
+ {:item "Q2342282",
+  :revision 2575586971,
+  :iso [],
+  :P571 [{:time "0751-00-00", :precision 9}],
+  :P576 [{:time "1970-07-23", :precision 11}],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q235"
+ {:item "Q235",
+  :revision 2578624843,
+  :iso ["MCO"],
+  :P571 [{:time "1297-01-08", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1993-05-28", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q12898672"],
+  :follows []},
+ "Q236"
+ {:item "Q236",
+  :revision 2577586904,
+  :iso ["MNE"],
+  :P571 [{:time "2006-06-03", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "2006-06-28", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1150680" "Q37024"],
+  :follows []},
+ "Q23635"
+ {:item "Q23635",
+  :revision 2578624088,
+  :iso ["BMU"],
+  :P571 [{:time "1612-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q237"
+ {:item "Q237",
+  :revision 2578624205,
+  :iso ["VAT"],
+  :P571 [{:time "1929-02-11", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [],
+  :events [],
+  :replaces ["Q170174"],
+  :follows []},
+ "Q238"
+ {:item "Q238",
+  :revision 2578624550,
+  :iso ["SMR"],
+  :P571 [{:time "0301-09-03", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1992-03-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q241"
+ {:item "Q241",
+  :revision 2578625082,
+  :iso ["CUB"],
+  :P571 [{:time "1898-12-10", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q14905932"],
+  :follows ["Q2039931"]},
+ "Q242"
+ {:item "Q242",
+  :revision 2578625671,
+  :iso ["BLZ"],
+  :P571 [{:time "1981-09-21", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1981-09-25", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q1643555"]},
+ "Q244"
+ {:item "Q244",
+  :revision 2578625688,
+  :iso ["BRB"],
+  :P571 [{:time "1623-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1966-11-30", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1966-12-09", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q63973349"],
+  :follows ["Q652560"]},
+ "Q252"
+ {:item "Q252",
+  :revision 2578625275,
+  :iso ["IDN"],
+  :P571
+  [{:time "1945-08-17", :precision 11}
+   {:time "1949-12-27", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un
+  [{:P580 {:time "1950-09-28", :precision 11},
+    :P582 {:time "1965-01-07", :precision 11}}
+   {:P580 {:time "1966-09-28", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces
+  ["Q188161"
+   "Q523435"
+   "Q892292"
+   "Q11950939"
+   "Q15788609"
+   "Q3403538"
+   "Q2988765"
+   "Q19746028"
+   "Q2030015"],
+  :follows []},
+ "Q25227"
+ {:item "Q25227",
+  :revision 2577752973,
+  :iso ["ANT"],
+  :P571 [{:time "1954-12-15", :precision 11}],
+  :P576 [{:time "2010-10-10", :precision 11}],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q1953333"]},
+ "Q25228"
+ {:item "Q25228",
+  :revision 2578624111,
+  :iso ["AIA"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q25230"
+ {:item "Q25230",
+  :revision 2578624067,
+  :iso ["GGY"],
+  :P571 [{:time "1204-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q25279"
+ {:item "Q25279",
+  :revision 2578625576,
+  :iso ["CUW"],
+  :P571 [{:time "1954-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q25227"]},
+ "Q25305"
+ {:item "Q25305",
+  :revision 2578624082,
+  :iso ["VGB"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q1796551"]},
+ "Q25362"
+ {:item "Q25362",
+  :revision 2578624434,
+  :iso ["BLM"],
+  :P571 [{:time "2007-07-15", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q84594342"],
+  :follows []},
+ "Q258"
+ {:item "Q258",
+  :revision 2578625205,
+  :iso ["ZAF"],
+  :P571 [{:time "1910-05-31", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1931-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1961-05-31", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q3456382"],
+  :follows []},
+ "Q262"
+ {:item "Q262",
+  :revision 2578809598,
+  :iso ["DZA"],
+  :P571
+  [{:time "1962-07-05", :precision 11}
+   {:time "1962-07-03", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1962-07-05", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1962-10-08", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q26273"
+ {:item "Q26273",
+  :revision 2578624416,
+  :iso ["SXM"],
+  :P571 [{:time "2010-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q25227"],
+  :follows ["Q25227"]},
+ "Q265"
+ {:item "Q265",
+  :revision 2578624221,
+  :iso ["UZB"],
+  :P571 [{:time "1991-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1992-03-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q484578" "Q15180"],
+  :follows []},
+ "Q2670092"
+ {:item "Q2670092",
+  :revision 2561802714,
+  :iso [],
+  :P571 [{:time "1948-02-04", :precision 11}],
+  :P576 [{:time "1972-05-22", :precision 11}],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q918153"],
+  :follows []},
+ "Q26988"
+ {:item "Q26988",
+  :revision 2578625585,
+  :iso ["COK"],
+  :P571 [{:time "1965-08-04", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q27"
+ {:item "Q27",
+  :revision 2578625252,
+  :iso ["IRL"],
+  :P571
+  [{:time "1937-12-29", :precision 11}
+   {:time "1922-00-00", :precision 9}
+   {:time "1177-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q31747"],
+  :follows ["Q174193"]},
+ "Q27561"
+ {:item "Q27561",
+  :revision 2568773678,
+  :iso ["BES"],
+  :P571 [{:time "2010-10-10", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q25227"]},
+ "Q28"
+ {:item "Q28",
+  :revision 2578624966,
+  :iso ["HUN"],
+  :P571 [{:time "1000-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q181902", :P585 {:time "1920-06-04", :precision 11}}],
+  :replaces ["Q16410"],
+  :follows []},
+ "Q29"
+ {:item "Q29",
+  :revision 2578624374,
+  :iso ["ESP"],
+  :P571
+  [{:time "1715-00-00", :precision 9}
+   {:time "1812-03-19", :precision 11}
+   {:time "1931-12-09", :precision 11}
+   {:time "1978-12-29", :precision 11}
+   {:time "1516-03-14", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q1990620", :P585 {:time "1707-00-00", :precision 9}}
+   {:event "Q1421412", :P585 {:time "1812-00-00", :precision 9}}
+   {:event "Q2745432", :P585 {:time "1931-00-00", :precision 9}}
+   {:event "Q847664", :P585 {:time "1978-12-29", :precision 11}}],
+  :replaces ["Q766543" "Q204920" "Q80702" "Q199442" "Q497777"],
+  :follows []},
+ "Q298"
+ {:item "Q298",
+  :revision 2578625294,
+  :iso ["CHL"],
+  :P571 [{:time "1810-09-18", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q763808"]},
+ "Q29999"
+ {:item "Q29999",
+  :revision 2578285319,
+  :iso ["NLD"],
+  :P571
+  [{:time "1815-03-16", :precision 11}
+   {:time "1954-12-29", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1815-03-16", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1945-12-10", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q30"
+ {:item "Q30",
+  :revision 2578624478,
+  :iso ["USA"],
+  :P571
+  [{:time "1776-07-04", :precision 11}
+   {:time "1784-05-12", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q7887623" "Q81931"],
+  :follows []},
+ "Q30971"
+ {:item "Q30971",
+  :revision 2578625447,
+  :iso ["PYF"],
+  :P571 [{:time "1842-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q31"
+ {:item "Q31",
+  :revision 2578625683,
+  :iso ["BEL"],
+  :P571 [{:time "1830-10-04", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-12-27", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q223933", :P585 {:time "1830-10-04", :precision 11}}
+   {:event "Q1160895", :P585 {:time "1839-04-19", :precision 11}}],
+  :replaces ["Q15864"],
+  :follows []},
+ "Q31057"
+ {:item "Q31057",
+  :revision 2578624744,
+  :iso ["NFK"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q31063"
+ {:item "Q31063",
+  :revision 2578624214,
+  :iso ["CXR"],
+  :P571 [{:time "1958-10-01", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q32"
+ {:item "Q32",
+  :revision 2578624980,
+  :iso ["LUX"],
+  :P571 [{:time "1815-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q151624"],
+  :follows []},
+ "Q33"
+ {:item "Q33",
+  :revision 2578796862,
+  :iso ["FIN"],
+  :P571 [{:time "1917-12-06", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1917-12-06", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q615902"],
+  :follows []},
+ "Q334"
+ {:item "Q334",
+  :revision 2578624513,
+  :iso ["SGP"],
+  :P571
+  [{:time "1965-08-09", :precision 11}
+   {:time "1826-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1965-09-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q4420038"],
+  :follows []},
+ "Q33788"
+ {:item "Q33788",
+  :revision 2578624734,
+  :iso ["NCL"],
+  :P571 [{:time "1853-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q34"
+ {:item "Q34",
+  :revision 2578624360,
+  :iso ["SWE"],
+  :P571 [{:time "0900-00-00", :precision 8}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1523-06-06", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1946-11-19", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q34020"
+ {:item "Q34020",
+  :revision 2578624014,
+  :iso ["NIU"],
+  :P571 [{:time "1974-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q15268575"]},
+ "Q34617"
+ {:item "Q34617",
+  :revision 2578624567,
+  :iso ["SPM"],
+  :P571 [{:time "1700-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q124285017"],
+  :follows []},
+ "Q347"
+ {:item "Q347",
+  :revision 2578624999,
+  :iso ["LIE"],
+  :P571 [{:time "1806-07-12", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1990-09-18", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q66087897" "Q151624"],
+  :follows ["Q66087897"]},
+ "Q35"
+ {:item "Q35",
+  :revision 2578625553,
+  :iso ["DNK"],
+  :P571 [{:time "0800-00-00", :precision 7}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q35086"
+ {:item "Q35086",
+  :revision 2578624034,
+  :iso ["SGS"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q5431953"],
+  :follows []},
+ "Q35555"
+ {:item "Q35555",
+  :revision 2578624154,
+  :iso ["WLF"],
+  :P571 [{:time "1961-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q35672"
+ {:item "Q35672",
+  :revision 2578624012,
+  :iso ["PCN"],
+  :P571 [{:time "1838-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q36"
+ {:item "Q36",
+  :revision 2578624629,
+  :iso ["POL"],
+  :P571
+  [{:time "1000-00-00", :precision 7}
+   {:time "1918-11-11", :precision 11}
+   {:time "0960-00-00", :precision 8}
+   {:time "1025-00-00", :precision 9}
+   {:time "1807-00-00", :precision 9}
+   {:time "1815-00-00", :precision 9}
+   {:time "1917-01-14", :precision 11}
+   {:time "1918-11-00", :precision 10}
+   {:time "1947-07-22", :precision 11}
+   {:time "1989-12-31", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1918-11-11", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q221457" "Q7308003" "Q303836" "Q9301958" "Q211274"],
+  :follows []},
+ "Q36004"
+ {:item "Q36004",
+  :revision 2578625144,
+  :iso ["CCK"],
+  :P571 [{:time "1955-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q15271645"]},
+ "Q36823"
+ {:item "Q36823",
+  :revision 2578624313,
+  :iso ["TKL"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q37"
+ {:item "Q37",
+  :revision 2578624992,
+  :iso ["LTU"],
+  :P571
+  [{:time "1990-03-11", :precision 11}
+   {:time "1918-02-16", :precision 11}
+   {:time "1991-09-06", :precision 11}
+   {:time "1236-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1991-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q173761" "Q15180"],
+  :follows []},
+ "Q37024"
+ {:item "Q37024",
+  :revision 2576814950,
+  :iso ["SCG"],
+  :P571 [{:time "2003-00-00", :precision 9}],
+  :P576 [{:time "2006-06-04", :precision 11}],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q838261" "Q934644" "Q1150680"],
+  :follows []},
+ "Q3769"
+ {:item "Q3769",
+  :revision 2578625456,
+  :iso ["GUF"],
+  :P571 [{:time "1946-03-21", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces ["Q1440788"],
+  :follows []},
+ "Q38"
+ {:item "Q38",
+  :revision 2578625235,
+  :iso ["ITA"],
+  :P571
+  [{:time "1946-06-18", :precision 11}
+   {:time "1861-03-17", :precision 11}
+   {:time "0476-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q172579"],
+  :follows ["Q172579"]},
+ "Q39"
+ {:item "Q39",
+  :revision 2578624346,
+  :iso ["CHE"],
+  :P571
+  [{:time "1291-08-01", :precision 11}
+   {:time "1848-09-12", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1848-11-16", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "2002-09-10", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q398"
+ {:item "Q398",
+  :revision 2578625701,
+  :iso ["BHR"],
+  :P571 [{:time "1971-08-14", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1971-09-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q16826607"],
+  :follows []},
+ "Q399"
+ {:item "Q399",
+  :revision 2578625725,
+  :iso ["ARM"],
+  :P571 [{:time "1991-09-23", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1992-03-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q132856"],
+  :follows ["Q132856"]},
+ "Q40"
+ {:item "Q40",
+  :revision 2578624616,
+  :iso ["AUT"],
+  :P571
+  [{:time "1918-11-12", :precision 11}
+   {:time "0996-11-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1918-11-12", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q28513"],
+  :follows []},
+ "Q403"
+ {:item "Q403",
+  :revision 2577444900,
+  :iso ["SRB"],
+  :P571
+  [{:time "0780-00-00", :precision 9}
+   {:time "1459-00-00", :precision 9}
+   {:time "1817-00-00", :precision 9}
+   {:time "1918-00-00", :precision 9}
+   {:time "2006-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "2000-11-01", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q37024"],
+  :follows []},
+ "Q407199"
+ {:item "Q407199",
+  :revision 2560301566,
+  :iso ["PSE"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q408"
+ {:item "Q408",
+  :revision 2578625717,
+  :iso ["AUS"],
+  :P571 [{:time "1901-01-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1901-01-01", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1945-11-01", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q719883", :P585 {:time "1931-00-00", :precision 9}}],
+  :replaces [],
+  :follows ["Q174193"]},
+ "Q41"
+ {:item "Q41",
+  :revision 2578624573,
+  :iso ["GRC"],
+  :P571 [{:time "1821-03-25", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-25", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q17765809"],
+  :follows []},
+ "Q414"
+ {:item "Q414",
+  :revision 2578625731,
+  :iso ["ARG"],
+  :P571 [{:time "1816-07-09", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q596823" "Q738144"],
+  :follows []},
+ "Q419"
+ {:item "Q419",
+  :revision 2578624683,
+  :iso ["PER"],
+  :P571 [{:time "1821-07-28", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-31", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q7251405"]},
+ "Q423"
+ {:item "Q423",
+  :revision 2578625117,
+  :iso ["PRK"],
+  :P571 [{:time "1948-09-09", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1991-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q705044" "Q18097"],
+  :follows []},
+ "Q424"
+ {:item "Q424",
+  :revision 2578625191,
+  :iso ["KHM"],
+  :P571 [{:time "1953-11-09", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1953-11-09", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q43"
+ {:item "Q43",
+  :revision 2578624264,
+  :iso ["TUR"],
+  :P571 [{:time "1923-10-29", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q12560"],
+  :follows []},
+ "Q431731"
+ {:item "Q431731",
+  :revision 2536133421,
+  :iso [],
+  :P571 [{:time "1961-12-09", :precision 11}],
+  :P576 [{:time "1964-04-26", :precision 11}],
+  :sovereign
+  [{:P580 {:time "1961-12-09", :precision 11},
+    :P582 {:time "1964-04-26", :precision 11}}],
+  :un
+  [{:P580 {:time "1961-12-14", :precision 11},
+    :P582 {:time "1964-04-26", :precision 11}}],
+  :events [],
+  :replaces ["Q19929935"],
+  :follows []},
+ "Q43448"
+ {:item "Q43448",
+  :revision 2578624084,
+  :iso ["IOT"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q45"
+ {:item "Q45",
+  :revision 2578624624,
+  :iso ["PRT"],
+  :P571
+  [{:time "1139-07-25", :precision 11}
+   {:time "1143-10-05", :precision 11}
+   {:time "1128-06-24", :precision 11}
+   {:time "1179-05-23", :precision 11}
+   {:time "0868-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q200464" "Q45670"],
+  :follows ["Q45670"]},
+ "Q4628"
+ {:item "Q4628",
+  :revision 2578625493,
+  :iso ["FRO"],
+  :P571 [{:time "1948-04-01", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q5689"
+ {:item "Q5689",
+  :revision 2579014065,
+  :iso ["ALA"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events
+  [{:event "Q1130792", :P585 {:time "1809-09-17", :precision 11}}
+   {:event "Q319260", :P585 {:time "1856-03-30", :precision 11}}],
+  :replaces [],
+  :follows []},
+ "Q574"
+ {:item "Q574",
+  :revision 2578624161,
+  :iso ["TLS" "TMP"],
+  :P571 [{:time "1975-11-28", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "2002-05-20", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "2002-09-27", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1732464" "Q142965"],
+  :follows []},
+ "Q5785"
+ {:item "Q5785",
+  :revision 2578624031,
+  :iso ["CYM"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q652560"]},
+ "Q6250"
+ {:item "Q6250",
+  :revision 2578624143,
+  :iso ["ESH"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q657"
+ {:item "Q657",
+  :revision 2578625571,
+  :iso ["TCD"],
+  :P571 [{:time "1960-08-11", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q5501708"],
+  :follows []},
+ "Q664"
+ {:item "Q664",
+  :revision 2578624731,
+  :iso ["NZL"],
+  :P571
+  [{:time "1986-12-13", :precision 11}
+   {:time "1907-09-26", :precision 11}
+   {:time "1841-05-03", :precision 11}
+   {:time "1947-11-25", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1987-01-01", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q719883", :P585 {:time "1931-00-00", :precision 9}}],
+  :replaces ["Q5148518" "Q2594990"],
+  :follows ["Q5148518"]},
+ "Q668"
+ {:item "Q668",
+  :revision 2578625284,
+  :iso ["IND"],
+  :P571 [{:time "1947-08-15", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1947-08-15", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1945-10-30", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q124728912", :P585 {:time "1947-08-15", :precision 11}}],
+  :replaces
+  ["Q129286"
+   "Q917553"
+   "Q932370"
+   "Q1588594"
+   "Q14491604"
+   "Q16829581"
+   "Q16852121"
+   "Q922317"
+   "Q649310"
+   "Q11946883"
+   "Q85774522"
+   "Q2056970"
+   "Q14552167"
+   "Q914031"
+   "Q17342164"
+   "Q5301066"
+   "Q3963975"
+   "Q4726842"
+   "Q4726858"
+   "Q1553143"
+   "Q11905286"
+   "Q104151568"
+   "Q2869051"
+   "Q17513838"
+   "Q2871819"
+   "Q4837532"
+   "Q2879034"
+   "Q520403"
+   "Q17514653"
+   "Q104152096"
+   "Q806019"
+   "Q13389050"
+   "Q4857117"
+   "Q806963"
+   "Q918500"
+   "Q807069"
+   "Q807288"
+   "Q2884562"
+   "Q808575"
+   "Q809652"
+   "Q809955"
+   "Q810432"
+   "Q810557"
+   "Q894995"
+   "Q2902467"
+   "Q1375154"
+   "Q11909106"
+   "Q11909259"
+   "Q642037"
+   "Q854850"
+   "Q854917"
+   "Q855044"
+   "Q855058"
+   "Q104152097"
+   "Q7905915"
+   "Q859966"
+   "Q892061"
+   "Q4997536"
+   "Q1028095"
+   "Q3277580"
+   "Q1060520"
+   "Q2624304"
+   "Q11927113"
+   "Q1071493"
+   "Q17986421"
+   "Q2963204"
+   "Q5105376"
+   "Q17318475"
+   "Q509572"
+   "Q1720882"
+   "Q17513023"
+   "Q3016348"
+   "Q11916643"
+   "Q11916665"
+   "Q1172600"
+   "Q11916768"
+   "Q1207105"
+   "Q3025690"
+   "Q1207561"
+   "Q5269129"
+   "Q1207641"
+   "Q657861"
+   "Q18111824"
+   "Q11917045"
+   "Q973433"
+   "Q1396700"
+   "Q16838406"
+   "Q1381495"
+   "Q11923882"
+   "Q16839606"
+   "Q17311418"
+   "Q1557792"
+   "Q17297442"
+   "Q11925661"
+   "Q1240096"
+   "Q716890"
+   "Q16849282"
+   "Q6124144"
+   "Q1678784"
+   "Q1678787"
+   "Q18126183"
+   "Q11927151"
+   "Q1681450"
+   "Q2571484"
+   "Q18126222"
+   "Q6156427"
+   "Q1683106"
+   "Q1683780"
+   "Q11927206"
+   "Q104151575"
+   "Q6164350"
+   "Q933413"
+   "Q11927430"
+   "Q65063637"
+   "Q1688822"
+   "Q1261339"
+   "Q11927544"
+   "Q11927549"
+   "Q1252744"
+   "Q6206774"
+   "Q6207845"
+   "Q860407"
+   "Q1535236"
+   "Q932359"
+   "Q11929623"
+   "Q3192661"
+   "Q12816977"
+   "Q11929645"
+   "Q1728782"
+   "Q6368814"
+   "Q18126687"
+   "Q19792051"
+   "Q3195357"
+   "Q11929746"
+   "Q11929762"
+   "Q18126780"
+   "Q6401617"
+   "Q6416549"
+   "Q150056"
+   "Q657946"
+   "Q1784316"
+   "Q1785349"
+   "Q104152099"
+   "Q104152100"
+   "Q23136942"
+   "Q104152101"
+   "Q104152102"
+   "Q18127026"
+   "Q18127028"
+   "Q3200690"
+   "Q6448442"
+   "Q11931118"
+   "Q104152103"
+   "Q6503547"
+   "Q21075471"
+   "Q3241025"
+   "Q3258086"
+   "Q18127558"
+   "Q104152104"
+   "Q999297"
+   "Q18127719"
+   "Q11934705"
+   "Q17618911"
+   "Q6747689"
+   "Q6748050"
+   "Q889030"
+   "Q104151601"
+   "Q18127928"
+   "Q3315863"
+   "Q932487"
+   "Q1951905"
+   "Q11937172"
+   "Q104152105"
+   "Q1951726"
+   "Q11937876"
+   "Q104152106"
+   "Q266923"
+   "Q929357"
+   "Q1963593"
+   "Q1964552"
+   "Q976913"
+   "Q19669126"
+   "Q122955960"
+   "Q1545942"
+   "Q10797411"
+   "Q16932578"
+   "Q7037080"
+   "Q668415"
+   "Q15630982"
+   "Q18129046"
+   "Q11939770"
+   "Q7126114"
+   "Q7126720"
+   "Q7127047"
+   "Q7127625"
+   "Q11940483"
+   "Q104152107"
+   "Q17991935"
+   "Q104152108"
+   "Q19605411"
+   "Q7180358"
+   "Q7197455"
+   "Q175934"
+   "Q3535371"
+   "Q18164260"
+   "Q11944481"
+   "Q932393"
+   "Q2128542"
+   "Q2128715"
+   "Q2128743"
+   "Q7286362"
+   "Q918204"
+   "Q104152109"
+   "Q28179897"
+   "Q1776972"
+   "Q3454186"
+   "Q11944704"
+   "Q17399594"
+   "Q1604981"
+   "Q176466"
+   "Q1476723"
+   "Q1400780"
+   "Q7403120"
+   "Q17315177"
+   "Q1261743"
+   "Q532048"
+   "Q2221701"
+   "Q17198610"
+   "Q7422962"
+   "Q1778255"
+   "Q7423761"
+   "Q1607154"
+   "Q18164343"
+   "Q2276431"
+   "Q11949691"
+   "Q1541353"
+   "Q104152110"
+   "Q7530545"
+   "Q2290502"
+   "Q3488924"
+   "Q104152111"
+   "Q1798703"
+   "Q3503368"
+   "Q65085646"
+   "Q17298275"
+   "Q2368545"
+   "Q17244162"
+   "Q18008280"
+   "Q3530610"
+   "Q11951827"
+   "Q7825423"
+   "Q11952191"
+   "Q150058"
+   "Q1620265"
+   "Q5915498"
+   "Q17319155"
+   "Q1457519"
+   "Q1534153"
+   "Q101242375"
+   "Q17267634"
+   "Q104152343"
+   "Q104152246"
+   "Q11954352"
+   "Q180235"
+   "Q2548416"
+   "Q11953949"
+   "Q1775277"
+   "Q11944509"],
+  :follows ["Q129286"]},
+ "Q672"
+ {:item "Q672",
+  :revision 2578624249,
+  :iso ["TUV"],
+  :P571 [{:time "1978-10-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "2000-09-05", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q21815222" "Q3593530"],
+  :follows ["Q21815222" "Q109039320"]},
+ "Q678"
+ {:item "Q678",
+  :revision 2578624308,
+  :iso ["TON"],
+  :P571 [{:time "1970-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1970-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1999-09-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q17197946"]},
+ "Q683"
+ {:item "Q683",
+  :revision 2578624556,
+  :iso ["WSM"],
+  :P571 [{:time "1962-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1976-12-15", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q685"
+ {:item "Q685",
+  :revision 2578624380,
+  :iso ["SLB"],
+  :P571 [{:time "1978-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1978-09-19", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q13410267"],
+  :follows []},
+ "Q686"
+ {:item "Q686",
+  :revision 2578624210,
+  :iso ["VUT"],
+  :P571 [{:time "1980-07-30", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1981-09-15", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q99868017" "Q752431"],
+  :follows ["Q752431"]},
+ "Q691"
+ {:item "Q691",
+  :revision 2578624693,
+  :iso ["PNG"],
+  :P571 [{:time "1975-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1975-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1975-10-10", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q4393602" "Q2301972"],
+  :follows ["Q2301972"]},
+ "Q695"
+ {:item "Q695",
+  :revision 2578624707,
+  :iso ["PLW"],
+  :P571
+  [{:time "1994-10-01", :precision 11}
+   {:time "1981-01-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1994-12-15", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q697"
+ {:item "Q697",
+  :revision 2578624813,
+  :iso ["NRU"],
+  :P571 [{:time "1968-01-31", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1999-09-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q21816219"],
+  :follows []},
+ "Q702"
+ {:item "Q702",
+  :revision 2578624850,
+  :iso ["FSM"],
+  :P571
+  [{:time "1947-00-00", :precision 9}
+   {:time "1979-05-10", :precision 11}
+   {:time "1986-11-03", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1986-11-03", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1991-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q709"
+ {:item "Q709",
+  :revision 2578624898,
+  :iso ["MHL"],
+  :P571
+  [{:time "1979-05-01", :precision 11}
+   {:time "1986-10-21", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1991-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q710"
+ {:item "Q710",
+  :revision 2578625146,
+  :iso ["KIR"],
+  :P571 [{:time "1979-07-12", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1999-09-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q109039323"]},
+ "Q711"
+ {:item "Q711",
+  :revision 2578624836,
+  :iso ["MNG"],
+  :P571
+  [{:time "1911-01-01", :precision 9}
+   {:time "1992-02-12", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1961-10-27", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q12060881"],
+  :follows []},
+ "Q712"
+ {:item "Q712",
+  :revision 2578625490,
+  :iso ["FJI"],
+  :P571 [{:time "1970-10-10", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1970-10-13", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q5291089" "Q5148320"],
+  :follows []},
+ "Q717"
+ {:item "Q717",
+  :revision 2578624190,
+  :iso ["VEN"],
+  :P571
+  [{:time "1811-07-05", :precision 11}
+   {:time "1845-03-30", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-11-15", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q199821" "Q21296156"],
+  :follows []},
+ "Q730"
+ {:item "Q730",
+  :revision 2578624444,
+  :iso ["SUR"],
+  :P571 [{:time "1975-11-25", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1975-11-25", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1975-12-04", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q19901436"],
+  :follows []},
+ "Q733"
+ {:item "Q733",
+  :revision 2578624687,
+  :iso ["PRY"],
+  :P571 [{:time "1811-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q734"
+ {:item "Q734",
+  :revision 2578625317,
+  :iso ["GUY"],
+  :P571 [{:time "1966-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1970-02-23", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q5622720" "Q918126"],
+  :follows []},
+ "Q736"
+ {:item "Q736",
+  :revision 2578625514,
+  :iso ["ECU"],
+  :P571
+  [{:time "1809-08-10", :precision 11}
+   {:time "1822-05-24", :precision 11}
+   {:time "1811-10-11", :precision 11}
+   {:time "1840-02-16", :precision 11}
+   {:time "1830-05-13", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-12-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q199821"],
+  :follows []},
+ "Q739"
+ {:item "Q739",
+  :revision 2578625137,
+  :iso ["COL"],
+  :P571 [{:time "1810-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-11-05", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1061488" "Q6037274"],
+  :follows []},
+ "Q750"
+ {:item "Q750",
+  :revision 2578625650,
+  :iso ["BOL"],
+  :P571 [{:time "1825-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-11-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q754"
+ {:item "Q754",
+  :revision 2578624306,
+  :iso ["TTO"],
+  :P571
+  [{:time "1962-08-31", :precision 11}
+   {:time "1976-08-01", :precision 11}
+   {:time "1889-01-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1962-09-18", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q7842409"],
+  :follows ["Q2660774" "Q652560"]},
+ "Q757"
+ {:item "Q757",
+  :revision 2578624399,
+  :iso ["VCT"],
+  :P571 [{:time "1979-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1980-09-16", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q15240384" "Q652560"]},
+ "Q760"
+ {:item "Q760",
+  :revision 2578624442,
+  :iso ["LCA"],
+  :P571
+  [{:time "1979-02-22", :precision 11}
+   {:time "1967-03-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1979-09-18", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q15238409" "Q652560"]},
+ "Q763"
+ {:item "Q763",
+  :revision 2578624429,
+  :iso ["KNA"],
+  :P571 [{:time "1967-02-27", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1983-09-23", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q766"
+ {:item "Q766",
+  :revision 2578625219,
+  :iso ["JAM"],
+  :P571 [{:time "1962-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1962-08-06", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1962-09-18", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2526023"],
+  :follows ["Q652560"]},
+ "Q769"
+ {:item "Q769",
+  :revision 2578625373,
+  :iso ["GRD"],
+  :P571 [{:time "1974-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1974-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q652560"]},
+ "Q77"
+ {:item "Q77",
+  :revision 2578624227,
+  :iso ["URY"],
+  :P571 [{:time "1825-08-25", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-12-18", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q616523" "Q2357000"],
+  :follows ["Q8842946"]},
+ "Q774"
+ {:item "Q774",
+  :revision 2578625352,
+  :iso ["GTM"],
+  :P571 [{:time "1821-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-11-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q68257522"],
+  :follows []},
+ "Q778"
+ {:item "Q778",
+  :revision 2578625705,
+  :iso ["BHS"],
+  :P571 [{:time "1973-07-10", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1973-09-18", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q920396"],
+  :follows []},
+ "Q781"
+ {:item "Q781",
+  :revision 2578625738,
+  :iso ["ATG"],
+  :P571 [{:time "1981-11-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1981-11-01", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1981-11-11", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q111939938"],
+  :follows []},
+ "Q783"
+ {:item "Q783",
+  :revision 2578625304,
+  :iso ["HND"],
+  :P571 [{:time "1821-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-12-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q68253870" "Q6037274"],
+  :follows []},
+ "Q784"
+ {:item "Q784",
+  :revision 2578625546,
+  :iso ["DMA"],
+  :P571 [{:time "1978-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1978-12-18", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q652560"]},
+ "Q785"
+ {:item "Q785",
+  :revision 2578624040,
+  :iso ["JEY"],
+  :P571 [{:time "1651-12-12", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q786"
+ {:item "Q786",
+  :revision 2578625537,
+  :iso ["DOM"],
+  :P571 [{:time "1844-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q79"
+ {:item "Q79",
+  :revision 2578625520,
+  :iso ["EGY"],
+  :P571 [{:time "1922-02-28", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1971-09-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q124943" "Q2051582"],
+  :follows []},
+ "Q790"
+ {:item "Q790",
+  :revision 2578625313,
+  :iso ["HTI"],
+  :P571 [{:time "1804-01-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2979717"],
+  :follows ["Q861551"]},
+ "Q792"
+ {:item "Q792",
+  :revision 2578624563,
+  :iso ["SLV"],
+  :P571 [{:time "1841-02-02", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q65182752"],
+  :follows []},
+ "Q794"
+ {:item "Q794",
+  :revision 2578625258,
+  :iso ["IRN"],
+  :P571
+  [{:time "1979-04-01", :precision 11}
+   {:time "0550-00-00", :precision 9}
+   {:time "0247-00-00", :precision 9}
+   {:time "0224-00-00", :precision 9}
+   {:time "1925-12-15", :precision 11}
+   {:time "1785-00-00", :precision 9}
+   {:time "1501-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q107258515"],
+  :follows []},
+ "Q796"
+ {:item "Q796",
+  :revision 2578625265,
+  :iso ["IRQ"],
+  :P571 [{:time "1932-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-12-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q965174"],
+  :follows ["Q149805"]},
+ "Q800"
+ {:item "Q800",
+  :revision 2578625086,
+  :iso ["CRI"],
+  :P571 [{:time "1821-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-11-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q6037274"],
+  :follows []},
+ "Q801"
+ {:item "Q801",
+  :revision 2579040579,
+  :iso ["ISR"],
+  :P571 [{:time "1948-05-14", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1948-05-14", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1949-05-11", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q193714"],
+  :follows []},
+ "Q804"
+ {:item "Q804",
+  :revision 2578624697,
+  :iso ["PAN"],
+  :P571 [{:time "1903-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-11-13", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q431036" "Q1061488"],
+  :follows []},
+ "Q805"
+ {:item "Q805",
+  :revision 2578625209,
+  :iso ["YEM"],
+  :P571 [{:time "1990-05-22", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1990-05-22", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1990-05-22", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q267584" "Q199841"],
+  :follows []},
+ "Q810"
+ {:item "Q810",
+  :revision 2578625195,
+  :iso ["JOR"],
+  :P571 [{:time "1946-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q193714"],
+  :follows []},
+ "Q811"
+ {:item "Q811",
+  :revision 2578624759,
+  :iso ["NIC"],
+  :P571 [{:time "1821-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q68257039" "Q1165546" "Q6037274"],
+  :follows []},
+ "Q813"
+ {:item "Q813",
+  :revision 2578625065,
+  :iso ["KGZ"],
+  :P571 [{:time "1991-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1991-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1992-03-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q130276" "Q15180"],
+  :follows ["Q130276"]},
+ "Q817"
+ {:item "Q817",
+  :revision 2578625076,
+  :iso ["KWT"],
+  :P571 [{:time "1991-02-26", :precision 11}],
+  :P576 [],
+  :sovereign
+  [{:P580 {:time "1991-02-26", :precision 11}, :P582 nil}
+   {:P580 {:time "1961-06-19", :precision 11},
+    :P582 {:time "1990-08-02", :precision 11}}],
+  :un [{:P580 {:time "1963-05-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q868942" "Q21479969"],
+  :follows []},
+ "Q819"
+ {:item "Q819",
+  :revision 2578625062,
+  :iso ["LAO"],
+  :P571 [{:time "1949-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q822"
+ {:item "Q822",
+  :revision 2578625019,
+  :iso ["LBN"],
+  :P571 [{:time "1943-11-22", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q108865218"],
+  :follows []},
+ "Q826"
+ {:item "Q826",
+  :revision 2578624921,
+  :iso ["MDV"],
+  :P571
+  [{:time "1965-07-26", :precision 11}
+   {:time "1968-11-11", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1965-09-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q11344632" "Q150069"],
+  :follows []},
+ "Q833"
+ {:item "Q833",
+  :revision 2578950806,
+  :iso ["MYS"],
+  :P571 [{:time "1963-09-16", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1963-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1963-09-16", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1479726" "Q16933920" "Q5589708"],
+  :follows []},
+ "Q836"
+ {:item "Q836",
+  :revision 2578624826,
+  :iso ["MMR" "BUR"],
+  :P571 [{:time "1948-01-04", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1948-04-19", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2376315"],
+  :follows ["Q13072974" "Q15266926"]},
+ "Q837"
+ {:item "Q837",
+  :revision 2578624786,
+  :iso ["NPL"],
+  :P571
+  [{:time "1768-09-25", :precision 11}
+   {:time "2008-05-28", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "2008-05-28", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1078602"],
+  :follows []},
+ "Q838261"
+ {:item "Q838261",
+  :revision 2561665723,
+  :iso ["YUG"],
+  :P571 [{:time "1992-04-27", :precision 11}],
+  :P576 [{:time "2003-02-04", :precision 11}],
+  :sovereign
+  [{:P580 {:time "1992-04-27", :precision 11},
+    :P582 {:time "2003-02-04", :precision 11}}],
+  :un [],
+  :events [],
+  :replaces ["Q83286"],
+  :follows []},
+ "Q842"
+ {:item "Q842",
+  :revision 2578624719,
+  :iso ["OMN"],
+  :P571 [{:time "1970-07-23", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1970-07-23", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1971-10-07", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2342282"],
+  :follows []},
+ "Q842829"
+ {:item "Q842829",
+  :revision 2578624370,
+  :iso ["SJM"],
+  :P571 [],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q843"
+ {:item "Q843",
+  :revision 2578681524,
+  :iso ["PAK"],
+  :P571 [{:time "1947-08-14", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1947-09-30", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q129286" "Q2385925" "Q2006542"],
+  :follows ["Q2006542"]},
+ "Q846"
+ {:item "Q846",
+  :revision 2578625162,
+  :iso ["QAT"],
+  :P571 [{:time "1870-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1971-09-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q851"
+ {:item "Q851",
+  :revision 2578624539,
+  :iso ["SAU"],
+  :P571
+  [{:time "1727-00-00", :precision 9}
+   {:time "1447-00-00", :precision 9}
+   {:time "0622-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q146871", :P585 {:time "1745-00-00", :precision 9}}
+   {:event "Q146862", :P585 {:time "1818-00-00", :precision 9}}
+   {:event "Q2011891", :P585 {:time "1902-00-00", :precision 9}}],
+  :replaces ["Q1756546"],
+  :follows ["Q56885910"]},
+ "Q854"
+ {:item "Q854",
+  :revision 2578624367,
+  :iso ["LKA"],
+  :P571 [{:time "1972-05-22", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1955-12-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2670092"],
+  :follows []},
+ "Q858"
+ {:item "Q858",
+  :revision 2578624389,
+  :iso ["SYR"],
+  :P571 [{:time "1920-03-08", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1946-04-17", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1945-10-24", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q131404661"],
+  :follows []},
+ "Q863"
+ {:item "Q863",
+  :revision 2578624340,
+  :iso ["TJK"],
+  :P571
+  [{:time "1991-09-09", :precision 11}
+   {:time "1929-10-16", :precision 11}
+   {:time "1924-10-27", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1992-03-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q199711" "Q15180"],
+  :follows []},
+ "Q8646"
+ {:item "Q8646",
+  :revision 2578625299,
+  :iso ["HKG"],
+  :P571
+  [{:time "1997-07-01", :precision 11}
+   {:time "1841-01-26", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows ["Q1054923"]},
+ "Q865"
+ {:item "Q865",
+  :revision 2578960302,
+  :iso ["TWN"],
+  :P571 [{:time "1912-01-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un
+  [{:P580 {:time "1945-10-24", :precision 11},
+    :P582 {:time "1971-10-25", :precision 11}}],
+  :events
+  [{:event "Q15898869", :P585 {:time "1947-12-25", :precision 11}}
+   {:event "Q2427430", :P585 {:time "1928-12-29", :precision 11}}
+   {:event "Q13578439", :P585 {:time "1945-10-25", :precision 11}}
+   {:event "Q1334327", :P585 {:time "1971-10-25", :precision 11}}],
+  :replaces ["Q13426199" "Q137816" "Q8733"],
+  :follows ["Q8733"]},
+ "Q869"
+ {:item "Q869",
+  :revision 2578624331,
+  :iso ["THA"],
+  :P571
+  [{:time "1768-12-28", :precision 11}
+   {:time "1238-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1946-12-16", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1155700"],
+  :follows []},
+ "Q874"
+ {:item "Q874",
+  :revision 2578624256,
+  :iso ["TKM"],
+  :P571 [{:time "1991-10-27", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1992-03-02", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q15180"],
+  :follows []},
+ "Q878"
+ {:item "Q878",
+  :revision 2578624487,
+  :iso ["ARE"],
+  :P571 [{:time "1971-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1971-12-09", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1852345"],
+  :follows []},
+ "Q881"
+ {:item "Q881",
+  :revision 2578624183,
+  :iso ["VNM"],
+  :P571
+  [{:time "1976-07-02", :precision 11}
+   {:time "1945-09-02", :precision 11}
+   {:time "1804-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1977-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q430309"],
+  :follows ["Q1072362" "Q172640"]},
+ "Q884"
+ {:item "Q884",
+  :revision 2578625096,
+  :iso ["KOR"],
+  :P571 [{:time "1948-08-15", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1991-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q18097"],
+  :follows []},
+ "Q889"
+ {:item "Q889",
+  :revision 2578625786,
+  :iso ["AFG"],
+  :P571
+  [{:time "1709-01-01", :precision 9}
+   {:time "1747-06-19", :precision 11}
+   {:time "1823-01-01", :precision 9}
+   {:time "1926-00-00", :precision 9}
+   {:time "1973-00-00", :precision 9}
+   {:time "1978-00-00", :precision 9}
+   {:time "1992-00-00", :precision 9}
+   {:time "1996-00-00", :precision 9}
+   {:time "2002-00-00", :precision 9}
+   {:time "2004-00-00", :precision 9}
+   {:time "2021-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1919-08-19", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1946-11-19", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q902"
+ {:item "Q902",
+  :revision 2578625694,
+  :iso ["BGD"],
+  :P571 [{:time "1971-03-26", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1974-09-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q912"
+ {:item "Q912",
+  :revision 2578624915,
+  :iso ["MLI"],
+  :P571 [{:time "1960-09-22", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-28", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q216632" "Q508014" "Q210682"],
+  :follows []},
+ "Q916"
+ {:item "Q916",
+  :revision 2578625761,
+  :iso ["AGO"],
+  :P571
+  [{:time "1975-11-11", :precision 11}
+   {:time "1992-08-25", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1975-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1976-12-01", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2208280"],
+  :follows []},
+ "Q917"
+ {:item "Q917",
+  :revision 2578625657,
+  :iso ["BTN"],
+  :P571
+  [{:time "1907-12-17", :precision 11}
+   {:time "1949-08-08", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1971-09-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1336152"],
+  :follows []},
+ "Q921"
+ {:item "Q921",
+  :revision 2578625620,
+  :iso ["BRN"],
+  :P571
+  [{:time "1984-01-01", :precision 11}
+   {:time "1888-09-17", :precision 11}
+   {:time "1368-00-00", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1984-01-01", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1984-09-21", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q924"
+ {:item "Q924",
+  :revision 2578624336,
+  :iso ["TZA"],
+  :P571 [{:time "1964-04-26", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1964-04-26", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1964-04-26", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q431731" "Q157535"],
+  :follows []},
+ "Q928"
+ {:item "Q928",
+  :revision 2578625484,
+  :iso ["PHL"],
+  :P571
+  [{:time "1565-00-00", :precision 9}
+   {:time "1901-07-04", :precision 11}
+   {:time "1935-11-15", :precision 11}
+   {:time "1946-07-04", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1946-07-04", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q146328"],
+  :follows []},
+ "Q929"
+ {:item "Q929",
+  :revision 2578624459,
+  :iso ["CAF"],
+  :P571 [{:time "1960-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1960-08-13", :precision 11}, :P582 nil}],
+  :un
+  [{:P580 {:time "1979-09-20", :precision 11}, :P582 nil}
+   {:P580 {:time "1960-09-20", :precision 11},
+    :P582 {:time "1976-12-20", :precision 11}}],
+  :events [],
+  :replaces ["Q189988"],
+  :follows []},
+ "Q945"
+ {:item "Q945",
+  :revision 2578624317,
+  :iso ["TGO"],
+  :P571 [{:time "1960-04-27", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows ["Q797214"]},
+ "Q948"
+ {:item "Q948",
+  :revision 2578624270,
+  :iso ["TUN"],
+  :P571 [{:time "1956-03-20", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1956-03-20", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1956-11-12", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q2017684"],
+  :follows ["Q4899891"]},
+ "Q953"
+ {:item "Q953",
+  :revision 2578624148,
+  :iso ["ZMB"],
+  :P571 [{:time "1964-10-24", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1964-12-01", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q953903"],
+  :follows []},
+ "Q954"
+ {:item "Q954",
+  :revision 2578624139,
+  :iso ["ZWE"],
+  :P571 [{:time "1980-04-18", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1980-08-25", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q750583"],
+  :follows []},
+ "Q958"
+ {:item "Q958",
+  :revision 2578625199,
+  :iso ["SSD"],
+  :P571 [{:time "2011-07-09", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "2011-07-14", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q96"
+ {:item "Q96",
+  :revision 2578624860,
+  :iso ["MEX"],
+  :P571
+  [{:time "1821-08-24", :precision 11}
+   {:time "1836-12-00", :precision 10}
+   {:time "1821-09-28", :precision 11}
+   {:time "1810-09-16", :precision 11}
+   {:time "1820-00-00", :precision 8}
+   {:time "1821-09-27", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1945-11-07", :precision 11}, :P582 nil}],
+  :events
+  [{:event "Q68750", :P585 {:time "1821-09-27", :precision 11}}],
+  :replaces ["Q671658" "Q170603" "Q285658" "Q5788450"],
+  :follows []},
+ "Q962"
+ {:item "Q962",
+  :revision 2578625662,
+  :iso ["BEN"],
+  :P571 [{:time "1960-08-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1990-03-01", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q210682"],
+  :follows []},
+ "Q963"
+ {:item "Q963",
+  :revision 2578625639,
+  :iso ["BWA"],
+  :P571 [{:time "1966-09-30", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1966-10-17", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q747314"],
+  :follows ["Q747314"]},
+ "Q9648"
+ {:item "Q9648",
+  :revision 2578624078,
+  :iso ["FLK"],
+  :P571 [{:time "1833-01-03", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q965"
+ {:item "Q965",
+  :revision 2578625609,
+  :iso ["BFA"],
+  :P571 [{:time "1960-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q797422" "Q210682" "Q58053082"],
+  :follows []},
+ "Q967"
+ {:item "Q967",
+  :revision 2578625601,
+  :iso ["BDI"],
+  :P571 [{:time "1962-07-01", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1966-11-28", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1192936"],
+  :follows ["Q1192936"]},
+ "Q9676"
+ {:item "Q9676",
+  :revision 2578624026,
+  :iso ["IMN"],
+  :P571 [{:time "1765-05-10", :precision 11}],
+  :P576 [],
+  :sovereign [],
+  :un [],
+  :events [],
+  :replaces [],
+  :follows []},
+ "Q970"
+ {:item "Q970",
+  :revision 2578625131,
+  :iso ["COM"],
+  :P571
+  [{:time "2001-12-23", :precision 11}
+   {:time "1975-07-06", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1975-07-06", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1975-11-12", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q16674377"],
+  :follows ["Q5501842"]},
+ "Q971"
+ {:item "Q971",
+  :revision 2578625125,
+  :iso ["COG"],
+  :P571 [{:time "1960-01-01", :precision 9}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1152126"],
+  :follows ["Q1152126"]},
+ "Q974"
+ {:item "Q974",
+  :revision 2578625550,
+  :iso ["COD"],
+  :P571 [{:time "1960-06-30", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 nil, :P582 nil}],
+  :un [{:P580 {:time "1960-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q6500954"],
+  :follows []},
+ "Q977"
+ {:item "Q977",
+  :revision 2578625527,
+  :iso ["DJI"],
+  :P571 [{:time "1977-06-23", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1977-06-23", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1977-09-20", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1450765"],
+  :follows []},
+ "Q983"
+ {:item "Q983",
+  :revision 2578624608,
+  :iso ["GNQ"],
+  :P571 [{:time "1968-10-12", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1968-10-12", :precision 11}, :P582 nil}],
+  :un [{:P580 {:time "1968-11-12", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces ["Q1232509"],
+  :follows []},
+ "Q986"
+ {:item "Q986",
+  :revision 2578625508,
+  :iso ["ERI"],
+  :P571 [{:time "1993-05-24", :precision 11}],
+  :P576 [],
+  :sovereign [{:P580 {:time "1993-00-00", :precision 9}, :P582 nil}],
+  :un [{:P580 {:time "1993-05-28", :precision 11}, :P582 nil}],
+  :events [],
+  :replaces [],
+  :follows []}}
