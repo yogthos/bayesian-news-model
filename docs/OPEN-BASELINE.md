@@ -83,3 +83,20 @@ the open world is compared with, never a baseline relabelled.
 4. **What passing means.** Origins 2003-2022 are development data the modelling programme has already used. Passing makes a kind *development-eligible* for a registered forward issue, not forward-validated. Its prospective scoring starts at its first issue, and the briefing and UI show that status ("development-eligible, scored forward since <date>"); nothing says out-of-sample proof.
 
 **8 December 2026, review, still before any score.** A kind graded "history does as well" (the persistence difference's lower bound at or below 0) stays research: it is not headline-eligible, whatever its other grades.
+
+## Candidates: conflict data (recorded 8 December 2026, before any refit)
+
+The search is in docs/open/conflict-candidates.md. It quotes publisher terms; anything unfetchable is unclear. Spot-checked against DataCite: Cline v10 is CC BY 4.0, and Clio Infra's internal armed conflicts are CC0. Proposed, for review, with no refit run:
+
+| COW / restricted input | Role | Proposal | Status of the replacement |
+|---|---|---|---|
+| COW Intra-State Wars, conflict onsets 1816-1945 | long catalogue before UCDP | Clio Infra "Armed conflicts (Internal)" (doi:10.34894/ZWKAH6): 32+ deaths, country-year yes/no, onset = a 0 to 1 change. Close to UCDP's 25-death threshold. | CC0 |
+| COW Intra-State Wars, war onsets 1816-1945 | long catalogue before UCDP | **Dropped.** No open war-level (1,000+ deaths) source; Brecke states no licence, and the others derive from COW. war_onset's catalogue starts 1946. | none open |
+| Archigos 4.1, coups 1875-1944 | long catalogue before Cline | **Dropped.** No licence stated, no open event-level replacement. coup starts 1945. | none open |
+| Cline coups 1945- | modern catalogue | Kept; the audit row moves from unclear to yes-attr once the held file is confirmed to be the CC BY edition (fetch-slow.sh cites IDB-7095878, not 9651987_V10). | CC BY 4.0 |
+| NMC tpop | denominator of urban share and soldiers per head | WDI SP.POP.TOTL (1960-), Maddison 2023 population before (already an input) | CC BY 4.0 |
+| NMC upop | 5-year urbanisation change | WDI SP.URB.TOTL.IN.ZS (1960-), already the gauge's fallback; before 1960 missing. HYDE 3.3 is CC BY 4.0 but gridded, deferred. | CC BY 4.0 |
+| NMC milex, milper | soldiers per head; change in spending per soldier | **Both gauges dropped.** SIPRI and its WDI codes are "no"; WDI's milper is 1985- only; WMEAT's terms unverified. | none open |
+| the 3 COW NMC vintages | as-of editions of tpop/upop/milex/milper | Dropped with the variables; WDI's editions (wdi-editions.tsv) date the replacements. | - |
+
+What follows from this (to be measured, not assumed): conflict_onset keeps a long history through Clio Infra; war_onset and coup learn from 1946 and 1945. The others-counts every kind reads take their pre-1946 war and coup counts from the same catalogues, so they lose that history.
