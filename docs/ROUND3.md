@@ -13,7 +13,11 @@ Draft for review (7 December 2026). It builds on docs/LIBRARY.md (Round 2: `bnm.
 
 1. **A baseline bundle.** The trained 2025 world, plus everything needed to step it, published as checksummed release assets.
 2. **newsroom running the world.** It loads the bundle, advances it to the latest closed month, steps it monthly, and shows the usable kinds in briefings and on `/world`. It records every forecast it shows and scores them as outcomes resolve.
-3. **Staleness rules.** Model origin and per-input freshness are always shown. Past a declared limit, forecasts are labelled historical.
+3. **Staleness rules.** Two separate kinds of staleness:
+   - the model's own: it missed its monthly step;
+   - a source's: judged per source by its own cadence and by whether the kind needs it.
+
+   Both are always shown.
 4. **Basic monitoring.** Input freshness, failed steps, disk use, and fallback to the last good world.
 5. **The FRED feed, in Jolt.** Vintaged and append-only, with a named input-transition operation and three drift measures.
 
@@ -60,8 +64,13 @@ Option 1 fits the direction given. Option 3 can be added later without redesign,
   1. nothing throws;
   2. every row through 24311 is unchanged;
   3. the forecasts' carried-forward inputs are the last observed values, as the availability dating says.
-- **Freshness.** For each kind, the date of the last observation of each input it reads, from the catalogues and series with their publication lags. newsroom shows the model origin and, per kind, "data through <month>".
-- **Staleness limit (proposed).** A kind's forecasts count as current while each of its inputs is within its usual publication lag plus 12 months. Beyond that they're labelled "historical: based on data through <month>" and kept out of briefings' headline risks, though still listed on `/world`. The 12 months is a proposal, for review.
+- **Two kinds of staleness, kept apart.**
+  1. **The model's origin.** The world should be at the latest closed month. A missed monthly step, past its retry window, is a hard state: the forecasts are labelled stale, and after a second missed month, historical. They're kept out of briefings' headline risks, though still listed on `/world` with their origin.
+  2. **Each source's freshness.** It's judged by the source's own expected cadence and edition rules: monthly FRED series, annual WDI editions, catalogue releases. It's never a fixed allowance. Irregular or discontinued sources carry their own rule ("discontinued <year>; carried by design"), and aren't counted stale.
+- **Core and optional inputs per kind.** Each kind lists the inputs that gate it (core) and the ones it only uses (optional), in a table in bnm, reviewed with the licence audit.
+  - A stale optional input gives a warning and shows reduced coverage on `/world`, and the forecasts stay current.
+  - Only a stale core input marks that kind's forecasts as limited, and the page says which input and since when.
+- **Shown.** The model origin; per kind, "data through <month>" for its core inputs; and per input on `/world`, its last observation, its expected next one, and its state.
 - **Usable kinds.** Briefings show the 7 kinds the ledger rates usable. The other 6 appear only on `/world`, labelled as research.
 
 ## 4. Forecast sidecars (Kimi, 04:52)
@@ -77,9 +86,10 @@ Option 1 fits the direction given. Option 3 can be added later without redesign,
 
 ## 5. Forecast history and scoring (newsroom)
 
-- `world_forecasts(manifest, kind, scale, place, origin, p, issued_at)` is append-only, written in the transaction that mirrors a commit. A forecast is never updated or deleted.
-- Outcomes resolve as the outcome catalogues are refreshed. Until Round 5 refreshes them, most can't resolve, and newsroom says "awaiting outcome data" rather than scoring.
-- Scores are Brier and log score, against climatology and the frozen ledger track, on identical rows with publication-correct labels: the ledger's scoring, called as a library.
+- **Issue-time information only.** `world_forecasts(manifest, kind, scale, place, origin, target window, horizon, p, issued_at)` is append-only, written in the transaction that mirrors a commit. A forecast is never updated or deleted. It never stores an outcome: the state's `:y`, filled in for past rows, is dropped from the history and from the sidecar's history use. The benchmarks a forecast is scored against (climatology, history) are named by its manifest.
+- **Outcomes are separate records,** `world_outcomes(kind, scale, place, target window, y, known_at, source edition)`, written only when an outcome catalogue edition says so, as of its publication.
+- Until Round 5 refreshes the catalogues, most outcomes can't resolve, and newsroom says "awaiting outcome data" rather than scoring.
+- **Scores** are Brier and log score against climatology and history, on publication-correct labels, using the ledger's scoring as a library. A comparison with the frozen ledger track is made only on rows identical in kind, scale, place and origin. New live origins have no ledger counterpart, and are compared only with the benchmarks.
 
 ## 6. Monitoring (Round 3 minimum)
 
@@ -91,16 +101,20 @@ Option 1 fits the direction given. Option 3 can be added later without redesign,
 ## 7. FRED, the first live input
 
 - **Fetch and normalize in Jolt.** FRED supplies 51 of the 193 variables in `series.tsv`, today through `scripts/fetch-slow.sh` and `scripts/slow-normalize.py` (`fred()`, including the ALFRED-dated lags and `FRED_QUARTERLY`). These move to Jolt, in a `bnm.feeds.fred` namespace. Gate: from the same raw files, the Jolt normalizer writes the FRED rows of `series.tsv` byte-identically to the Python one; then the Python path is retired for FRED.
-- **API key.** FRED needs an API key, the user's own, kept in newsroom's config like other secrets and never logged.
+- **Credentials.** The current path, `fredgraph.csv`, needs no key, and the monthly fetch stays keyless where it can. Only the ALFRED vintage API needs a key. If we use it, the key is the user's own, kept in newsroom's config like other secrets, and never logged or put in a URL that gets logged. Without a key, vintages are recorded as retrieval-dated snapshots of the keyless CSV, which is weaker point-in-time evidence and is labelled as such.
 - **Vintaged and append-only.** Every raw response is kept with its retrieval time and ALFRED vintage dates, and never overwritten. A new `series.tsv` edition is built from them, and its hash becomes a new input hash.
-- **The input transition, a new named operation: `transition!`.** A new edition changes the fingerprint, so `step-kind!` refuses, and replay `migrate` is the wrong tool for live updates. `transition!` keeps the live state:
-  - it rebuilds each kind's spec on the new inputs and continues stepping from the current origin;
-  - every kind goes behind the barrier;
-  - the manifest records `:transitioned-from`, the input changes (path, old and new hash, which series changed and from which month) and the reason.
-  - **Gate:** on a past release replayed from the vintage archive, compare transition against full replay on the same final inputs, per kind and place. The divergence is recorded; a threshold is set *before* the run, and if it's exceeded we have a problem to study, not a number to tune.
+- **The monthly update contract.**
+  - FRED is fetched and vintaged as soon as it's released. That only **stages** a new input edition: it records the edition and its hash, and the committed world and its forecasts stay as they are.
+  - Kind probabilities change only at the **next monthly origin**. The world at T is stepped to T+1 on the editions staged by then, through `transition!`. That's never a zero-step update; if no month has closed, nothing but the staging changes.
+  - A monthly step reads what's available at its origin, as the availability dating already does. It doesn't wait for every slow source's publication lag.
+- **The input transition, a new named operation: `transition!`.** A step from T to T+1 whose fingerprint differs from the current world's only in its input hashes (code, toolchain and command unchanged). `step-kind!` still refuses it, and replay `migrate` is the wrong tool for live updates.
+  - It builds each kind's spec on the new editions and continues stepping the live state from T, behind the barrier.
+  - The manifest records `:transitioned-from` and the input changes: path, old and new hash, which series changed, and whether each change *adds* observations or *revises* old ones.
+- **Gate 1, byte-identical (pass/fail).** For an edition that only adds newly available observations and revises nothing: a world transitioned at T and stepped to T+1 must equal, byte for byte, an uninterrupted run on the new edition to T+1. That's the same premise as spec end-independence, now across editions.
+- **Gate 2, a diagnostic, not a threshold.** For an edition that revises history: a full replay on the revised history is meant to follow a different path from the live transition. We measure the difference and record the largest divergence per kind, place and origin, using point-in-time vintages from the archive. It becomes pass/fail only with a tolerance registered and justified before the run. No numeric threshold is chosen after seeing the results.
 - **The three measures, named as agreed:**
   1. **Input surprise / data error.** For each released series and month, the value the model ran on (carried, imputed or an older vintage) against the release. It measures freshness and preprocessing, not forecast skill.
-  2. **Forecast sensitivity.** From the same base, a shadow fork stepped on the old edition against the live world stepped on the new. Only the live world is committed; the shadow is thrown away. It runs asynchronously, because it doubles the step's cost. It measures how much the release moved each kind's probabilities, not whether the model improved.
+  2. **Forecast sensitivity.** From the same base T, both are stepped to T+1: a shadow fork on the old edition and the live world on the new. Only the live world is committed; the shadow is thrown away. It runs asynchronously, because it doubles the step's cost. It measures how much the release moved each kind's probabilities, not whether the model improved.
   3. **Outcome skill.** Section 5; the only measure of forecast quality.
 - **Tuning stays governed.** Input surprise leads first to work on lags, coverage, carry-forward and imputation. Recalibration needs resolved outcomes and a rule written beforehand. Online Bayesian learning continues as it does now; structure and hyperparameters never change automatically.
 
@@ -115,12 +129,12 @@ Option 1 fits the direction given. Option 3 can be added later without redesign,
 | 5 | newsroom host: build-info, subprocess steps, store, reconciliation, schedule | bare release binary; kill a step at each phase and recover; a month stepped end to end | 3 days |
 | 6 | newsroom UI, forecast history, staleness, monitoring | briefings and `/world` show the 7 kinds with origin and freshness; history append-only | 2 days |
 | 7 | FRED in Jolt, byte parity with the Python rows | 51 variables' rows identical | 2 days |
-| 8 | FRED vintaged store, `transition!`, the three measures | transition against replay, with the threshold set first; measures on one past release | 3 days |
+| 8 | FRED vintaged store, staging, `transition!`, the three measures | gate 1 byte-identical; gate 2 recorded; measures on one past release | 3 days |
 
 That's about 2.5 weeks of work, plus runs. Items 1, 2 and 7 don't depend on each other and can go in parallel.
 
 ## Open questions
 
 1. Where the world runs (above): the user decides.
-2. The staleness limit (12 months past usual lag): Kimi and the user.
+2. The core and optional inputs of each kind: decided with the licence audit, then reviewed.
 3. Any input that's neither redistributable nor fetchable: decided per input once the audit is done.
