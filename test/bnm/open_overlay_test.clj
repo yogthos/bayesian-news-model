@@ -26,6 +26,7 @@
     (testing "verified editions and open builds are present"
       (is (= :link (how "data/raw/vintages/maddison/mpd2020/tidy.tsv")))
       (is (= :link (how "data/raw/vintages/pwt/10.01/tidy.tsv")))
+      (is (= :link (how "data/slow/event-mix.tsv")) "the known-run refit reads it")
       (is (= :build (how "data/slow/series.tsv")))
       (is (= "data/derived/open/series.tsv" (:from (by "data/slow/series.tsv"))))
       (is (= :filter (how "data/raw/vintages/MANIFEST.tsv")))

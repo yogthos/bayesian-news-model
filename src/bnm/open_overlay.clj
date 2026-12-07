@@ -30,7 +30,8 @@
 (def extras
   "Files the code reads that bnm.base/inputs does not list."
   [{:path "data/derived/econ-gaps.csv"}
-   {:path "data/ref/countryInfo.txt" :how :link :why "GeoNames country table, CC BY 4.0"}])
+   {:path "data/ref/countryInfo.txt" :how :link :why "GeoNames country table, CC BY 4.0"}
+   {:path "data/slow/event-mix.tsv" :how :link :why "GDELT 1.0 event counts (yes-attr); read by the known-run refit (bnm.onsets)"}])
 
 (def ^:private linked-editions
   "Vintage editions whose licence is verified per edition (INPUT-LICENCES
