@@ -1503,6 +1503,51 @@
   [spec scale place t]
   (if (:deferred-labels spec) ((:deferred-target spec) scale place t) ((:target spec) scale place t)))
 
+(defn- resolve-row
+  "A pending row resolved under the edition held now, with the label
+  :resolve gave ([row l]): l is nil while uncovered, :unresolvable, or the
+  label merged into the row; a row resolved before, or a legacy one, comes
+  back as it is with l nil."
+  [spec row]
+  (let [l (when (and (:desc row) (nil? (:known-at row))) ((:resolve spec) (:desc row)))]
+    [(if (map? l)
+       (cond-> (assoc row :y (:y l) :known-at (:known-at l)) (contains? l :score) (assoc :score (:score l)))
+       row)
+     l]))
+
+(defn- outcome-entry
+  "A row's outcome-log entry: `m` with its node scale, place and origin,
+  when it left pending (t) and the spec's edition."
+  [spec scale t row m]
+  (cond-> (merge {:scale scale :place (:place row) :origin (:origin row) :resolved-at t} m)
+    (:edition spec) (assoc :edition (:edition spec))))
+
+(defn- leave-pending
+  "`acc` with a resolved row known by now logged, and kept for learning
+  unless it is score-only."
+  [spec scale t acc row late?]
+  (cond-> (update acc :outcomes conj
+                  (outcome-entry spec scale t row
+                                 (cond-> {:y (if (contains? row :score) (:score row) (:y row))
+                                          :y-learn (:y row) :known-at (:known-at row)}
+                                   late? (assoc :late true))))
+    (not (false? (:learn (:desc row)))) (update :ready conj row)))
+
+(defn- take-pending
+  "split-pending's step under deferred labels: one row into `acc`."
+  [spec scale t prev acc row]
+  (let [[row l] (resolve-row spec row)
+        k (:known-at row)
+        late? (and (map? l) k (<= (long k) (long prev)))]
+    (cond (= :unresolvable l) (-> (update-in acc [:labels :unresolvable] (fnil inc 0))
+                                  (update :outcomes conj (outcome-entry spec scale t row {:status :unresolvable})))
+          (or (nil? k) (> (long k) (long t))) (update acc :waiting conj row)
+          late? (-> (leave-pending spec scale t acc row true)
+                    (update-in [:labels :late] (fnil inc 0))
+                    (update-in [:labels :max-late] (fnil max 0) (- (long t) (long k))))
+          (:desc row) (leave-pending spec scale t acc row false)
+          :else (update acc :ready conj row))))
+
 (defn- split-pending
   "A node's pending rows at t: {:ready :waiting :labels}, the rows known
   by t and the rest. Under :deferred-labels a row not yet resolved is
@@ -1521,31 +1566,8 @@
   (if-not (:deferred-labels spec)
     (let [{ready true waiting false} (group-by #(<= (:known-at %) t) rows)]
       {:ready ready :waiting waiting})
-    (let [entry (fn [row m] (cond-> (merge {:scale scale :place (:place row) :origin (:origin row) :resolved-at t} m)
-                              (:edition spec) (assoc :edition (:edition spec))))
-          {:keys [ready waiting labels outcomes]}
-          (reduce (fn [acc row]
-                    (let [l (when (and (:desc row) (nil? (:known-at row))) ((:resolve spec) (:desc row)))
-                          row (if (map? l) (cond-> (assoc row :y (:y l) :known-at (:known-at l))
-                                             (contains? l :score) (assoc :score (:score l)))
-                                  row)
-                          k (:known-at row)
-                          late? (and (map? l) k (<= (long k) (long prev)))
-                          out (fn [acc]
-                                (cond-> (update acc :outcomes conj
-                                                (entry row (cond-> {:y (if (contains? row :score) (:score row) (:y row))
-                                                                    :y-learn (:y row) :known-at k}
-                                                             late? (assoc :late true))))
-                                  (not (false? (:learn (:desc row)))) (update :ready conj row)))]
-                      (cond (= :unresolvable l) (-> (update-in acc [:labels :unresolvable] (fnil inc 0))
-                                                    (update :outcomes conj (entry row {:status :unresolvable})))
-                            (or (nil? k) (> (long k) (long t))) (update acc :waiting conj row)
-                            late? (-> (out acc)
-                                      (update-in [:labels :late] (fnil inc 0))
-                                      (update-in [:labels :max-late] (fnil max 0) (- (long t) (long k))))
-                            (:desc row) (out acc)
-                            :else (update acc :ready conj row))))
-                  {:ready [] :waiting [] :outcomes []} rows)]
+    (let [{:keys [ready waiting labels outcomes]}
+          (reduce #(take-pending spec scale t prev %1 %2) {:ready [] :waiting [] :outcomes []} rows)]
       {:ready (not-empty ready) :waiting (not-empty waiting) :labels labels :outcomes outcomes})))
 
 (defn- log-outcomes

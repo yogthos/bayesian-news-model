@@ -32,23 +32,26 @@
            (throw (ex-info (str "bnm.world-store: fsync failed on " path) {:path (str path)})))
          (finally (c-close fd)))))
 
+(defn- shasum
+  "The hex SHA-256 the system's shasum (or sha256sum) gives for `args`,
+  refusing with `what` named when neither can."
+  [what & args]
+  (let [r (apply sh/sh "shasum" "-a" "256" args)
+        r (if (zero? (:exit r)) r (apply sh/sh "sha256sum" args))]
+    (when-not (zero? (:exit r)) (throw (ex-info (str "bnm.world-store: cannot hash " what) r)))
+    (first (str/split (:out r) #"\s+"))))
+
 (defn sha256
   "The SHA-256 of the file at `path`, in hex, by the system's shasum (or
   sha256sum); bnm.ledger hashes its large files with it."
   [path]
-  (let [r (sh/sh "shasum" "-a" "256" (str path))
-        r (if (zero? (:exit r)) r (sh/sh "sha256sum" (str path)))]
-    (when-not (zero? (:exit r)) (throw (ex-info (str "bnm.world-store: cannot hash " path) r)))
-    (first (str/split (:out r) #"\s+"))))
+  (shasum path (str path)))
 
 (defn sha256-text
   "The SHA-256 of string `s` (UTF-8), in hex, by the system's shasum (or
   sha256sum)."
   [s]
-  (let [r (sh/sh "shasum" "-a" "256" :in s)
-        r (if (zero? (:exit r)) r (sh/sh "sha256sum" :in s))]
-    (when-not (zero? (:exit r)) (throw (ex-info "bnm.world-store: cannot hash text" r)))
-    (first (str/split (:out r) #"\s+"))))
+  (shasum "text" :in s))
 
 (defn- move! [^java.io.File from ^java.io.File to]
   (java.nio.file.Files/move (.toPath from) (.toPath to)

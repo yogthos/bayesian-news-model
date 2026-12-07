@@ -322,10 +322,7 @@
   place's `members` in the scale's window, known at its end plus the
   catalogue's lag."
   [scales cat members]
-  (fn [scale place t]
-    (let [{:keys [offset horizon]} (first (filter #(= scale (:name %)) scales))
-          lo (+ t offset) hi (+ t offset horizon)]
-      (lb/onset-target cat (members place) t lo hi))))
+  (lb/window-target lb/onset-target scales cat members))
 
 (defn delayed-lead
   "--lead-delay n (bnm-pjg.6): the leading gauges `f` as they were read n

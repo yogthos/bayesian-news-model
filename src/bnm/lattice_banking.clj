@@ -325,16 +325,23 @@
             (if (seq ls) (assoc row :y (boolean (some true? ls)) :score y) (assoc row :learn false)))
           row)))))
 
+(defn window-target
+  "(fn [scale place t]) applying `f` (cat units t lo hi) over the window
+  (lo, hi] of `scales`' scale from origin t, at `place`'s `members`: how
+  :target and :deferred-target read a catalogue."
+  [f scales cat members]
+  (fn [scale place t]
+    (let [{:keys [offset horizon]} (first (filter #(= scale (:name %)) scales))
+          lo (+ t offset) hi (+ t offset horizon)]
+      (f cat (members place) t lo hi))))
+
 (defn deferred-labels
   "The lattice's deferred-label pair (docs/ROUND3.md) over `scales`, `cat`
   and `members`, as :target reads them: :deferred-target, the row's risk
   frozen at issue, and :resolve, its label under `cat` as held now. Used
   only under :deferred-labels."
   [scales cat members]
-  {:deferred-target (fn [scale place t]
-                      (let [{:keys [offset horizon]} (first (filter #(= scale (:name %)) scales))
-                            lo (+ t offset) hi (+ t offset horizon)]
-                        (deferred-target cat (members place) t lo hi)))
+  {:deferred-target (window-target deferred-target scales cat members)
    :resolve #(resolve-label cat %)})
 
 (defn label-known-at
@@ -1176,10 +1183,7 @@
      :parent parent
      :start start :end end
      :forget 0.995
-     :target (fn [scale place t]
-               (let [{:keys [offset horizon]} (first (filter #(= scale (:name %)) scales))
-                     lo (+ t offset) hi (+ t offset horizon)]
-                 (onset-target cat (members place) t lo hi)))
+     :target (window-target onset-target scales cat members)
      :deferred-target (:deferred-target (deferred-labels scales cat members))
      :resolve (:resolve (deferred-labels scales cat members))
      :gauges gauges
