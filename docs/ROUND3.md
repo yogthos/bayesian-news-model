@@ -10,7 +10,10 @@ The licence audit (docs/INPUT-LICENCES.md) changed this plan:
 - **t192-rerank's state and forecasts stay unpublished.** A publishable baseline has to be *trained* on inputs cleared for the intended use, not relabelled.
 - An input counts as **open** only when its redistribution *and* the intended use (commercial use included) are verified, its attribution and share-alike terms are handled, and its editions can be reproduced. "Unclear" is not open.
 - Host engineering (build, store, sidecars, recovery) goes on, against synthetic or verified-open fixtures.
-- **Waiting on the user:** the route. The options are an open-only baseline, non-commercial or research use, permissions or legal review, or a private local prototype. Sections 1 and 7 below are superseded where they assume a bundle or FRED. They'll be rewritten once the route is confirmed.
+- **The user's route, confirmed 7 December 2026: an open vertical slice.** Publisher-direct and verified-open inputs only; no permissions are sought.
+  - The kinds that depend on anything else are held until their inputs are replaced and the kinds refitted.
+  - A publishable baseline is trained from the cleared inputs, under a registered study.
+  - Sections 1 and 7 below are superseded where they assume a bundle or FRED, and will be rewritten from the dependency closure and the agency replacement map.
 
 ## The user's directions
 
