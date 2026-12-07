@@ -1,0 +1,59 @@
+(ns bnm.world-step
+  "bnm.world from the command line: one kind per process, so no process
+  holds more than one kind's spec and state (docs/LIBRARY.md).
+
+    world-step step ROOT T KIND             KIND's state before month T, from the current world
+    world-step commit ROOT T                the world before T, once every kind has stepped
+    world-step forecast ROOT OUT            each kind's latest forecasts, to OUT/<kind>/latest.tsv
+    world-step migrate ROOT KIND            KIND replayed from 1870 to the current month, this build
+    world-step commit-migration ROOT REASON the replayed world, current
+    world-step finish ROOT OUT              the current world's full outputs, as bnm.world-run writes them
+
+  world-step is `jolt -A:tools -M -m bnm.world-step`, or the binary
+  `jolt -A:tools -M -m bnm.build-binary bnm.world-step OUT` builds."
+  (:require [bnm.lattice :as lt]
+            [bnm.world :as w]
+            [bnm.world-run :as wr]
+            [bnm.world-store :as ws]
+            [clojure.java.io :as io]))
+
+(defn forecast!
+  "Each kind's latest forecasts under OUT/<kind>/latest.tsv, in forecasts.tsv's
+  format, and how long each took."
+  [root out]
+  (doseq [k (w/all-kinds)]
+    (let [t0 (System/nanoTime)
+          rows (w/forecast root k)
+          f (io/file out k "latest.tsv")]
+      (io/make-parents f)
+      (with-open [wr (io/writer f)] (doseq [r rows] (.write wr (w/forecast-line r))))
+      (println (format "%s: %d rows, %.1f s" k (count rows) (/ (- (System/nanoTime) t0) 1e9))))))
+
+(defn finish!
+  "The current world's outputs under data/runs/OUT, as bnm.world-run writes
+  them: each kind finished, its post-steps applied, written, one at a time.
+  A diagnostic of the whole history, not the forecast path."
+  [root out]
+  (let [m (ws/current root)
+        dir (str "data/runs/" out)
+        principal (java.io.StringWriter.)]
+    (doseq [k (w/all-kinds)]
+      (let [r (update (lt/finish (ws/read-kind root m k)) :forecasts #(#'w/post-steps (w/base-opts) k %))]
+        (#'wr/write-kind (str dir "/" k) k r)
+        (doseq [[[s p] byo] (:book r) :when (and (= s :year) (= 3 (count p)))
+                [o e] byo :when (:principal e)
+                :let [[g c] (:principal e)]]
+          (.write principal (str k "\t" p "\t" (quot o 12) "\t" (if (namespace g) (str (namespace g) "/" (name g)) (name g)) "\t" c "\n")))
+        (println "finished" k)))
+    (spit (str dir "/principal.tsv") (str principal))
+    (println "wrote" dir)))
+
+(defn -main [cmd & args]
+  (case cmd
+    "step" (let [[root t kind] args] (w/step-kind! root (parse-long t) kind))
+    "commit" (let [[root t] args] (w/commit! root (parse-long t)))
+    "forecast" (let [[root out] args] (forecast! root out))
+    "migrate" (let [[root kind] args] (w/migrate-kind! root kind))
+    "commit-migration" (let [[root reason] args] (w/commit-migration! root reason))
+    "finish" (let [[root out] args] (finish! root out)))
+  (shutdown-agents))

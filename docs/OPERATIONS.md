@@ -9,7 +9,7 @@ scripts/readings.sh --onsets   # also refit the onset hazards on fresh rows (hou
 ```
 
 The report is written to `data/derived/readings.txt`. Everything it reads
-or writes lives in `data/derived/` (`tools/bnm/paths.clj`).
+or writes lives in `data/derived/` (`src/bnm/paths.clj`).
 
 ## Schedule
 

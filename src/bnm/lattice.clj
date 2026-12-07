@@ -1643,6 +1643,12 @@
     :late-entry :presence :evidence-from :shrink-per-input :weight-prior :tension-decay
     :up-lag})
 
+(defn resolutions
+  "The resolved outcomes of each place under `spec`, memoized: the one part
+  of a lattice state that isn't data, rebuilt from the spec on load."
+  [spec]
+  (memoize (fn [place] (if-let [f (:resolutions spec)] (or (f place) (sorted-set)) (sorted-set)))))
+
 (defn start
   "The lattice's state before its first month: what `step` advances."
   [spec]
@@ -1652,7 +1658,7 @@
                               (concat (:without spec) (mapcat val (:without-at spec)))))]
     (throw (ex-info (str "bnm.lattice/run: :without names no group " (vec bad)) {:without (:without spec) :without-at (:without-at spec)})))
   (frailty-config spec)
-  (let [resolutions (memoize (fn [place] (if-let [f (:resolutions spec)] (or (f place) (sorted-set)) (sorted-set))))]
+  (let [resolutions (resolutions spec)]
     {:t (:start spec)
      :st {:book {} :errors {} :tension {} :models {} :pending {} :resolutions resolutions :resets {}}
      :forecasts [] :weights {} :trace []}))
