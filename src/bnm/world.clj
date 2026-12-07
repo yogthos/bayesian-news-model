@@ -243,6 +243,24 @@
   [root k]
   (latest (post-steps (base-opts) k (:forecasts (ws/read-kind root (current! root) k)))))
 
+(defn pending
+  "Each kind's deferred-label backlog in the current world: its pending
+  rows, those still unresolved and the oldest's age in months (worst over
+  its nodes; nil when none waits), its nodes' reports (bnm.lattice/
+  pending-report) and its state's size. Rows wait with no time-box, so
+  this is what an operator watches against the worker envelope."
+  [root]
+  (let [m (current! root)]
+    (into (sorted-map)
+          (for [[k e] (:kinds m)
+                :let [r (lt/pending-report (ws/read-kind root m k))
+                      ages (keep :oldest-age (vals r))]]
+            [k {:rows (reduce + 0 (map :rows (vals r)))
+                :unresolved (reduce + 0 (map :unresolved (vals r)))
+                :oldest-age (when (seq ages) (reduce max ages))
+                :nodes r
+                :bytes (:bytes e)}]))))
+
 (defn forecast-line
   "A forecast row as bnm.world-run writes it to forecasts.tsv."
   [{:keys [scale place origin p y]}]

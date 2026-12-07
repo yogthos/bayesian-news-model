@@ -165,3 +165,17 @@
           (w/write-note! root "migrate-5" {:t 5 :kind k :migrates old :entry e :fingerprint (assoc fp :code "def")})))
       (w/commit-migration! root "replayed" kinds)
       (is (= replayed (w/forecast root "coup"))))))
+
+(deftest the-pending-report-is-per-kind-from-the-committed-world
+  (let [root (fresh-root) t 24300
+        pend {[:year :country] [{:origin 24200 :desc {:units ["FRA"]}}
+                                {:origin 24250 :desc {:units ["FRA"]}}
+                                {:origin 24100 :known-at 24310 :y false}]}]
+    (doseq [k kinds]
+      (let [e (ws/put-kind! root k (cond-> (state k t) (= k "coup") (assoc-in [:st :pending] pend)))]
+        (w/write-note! root {:t t :kind k :base nil :entry e :fingerprint fp})))
+    (w/commit! root t kinds)
+    (let [r (w/pending root)]
+      (is (= {:rows 3 :unresolved 2 :oldest-age 100} (select-keys (r "coup") [:rows :unresolved :oldest-age])))
+      (is (pos? (:bytes (r "coup"))) "the kind's state size, to watch the worker envelope")
+      (is (= {:rows 0 :unresolved 0 :oldest-age nil} (select-keys (r "war_onset") [:rows :unresolved :oldest-age]))))))

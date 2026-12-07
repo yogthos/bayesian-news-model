@@ -2278,3 +2278,17 @@
         a (run-steps off 140 s (fn [_]))
         b (run-steps on 140 s (fn [_]))]
     (is (= (map #(dissoc % :y) (:forecasts (lt/finish a))) (map #(dissoc % :y) (:forecasts (lt/finish b)))))))
+
+(deftest the-pending-report-shows-what-waits-and-for-how-long
+  (let [sp (deferred-spec (world 5) (atom 60))
+        s (run-steps sp 150)
+        r (lt/pending-report s)
+        y (r [:year :country])]
+    (is (= (set (keys (get-in s [:st :pending]))) (set (keys r))))
+    (is (= (count (get-in s [:st :pending [:year :country]])) (:rows y)))
+    (is (pos? (:unresolved y)) "rows the edition doesn't cover")
+    (is (= 150 (+ (:oldest-unresolved y) (:oldest-age y))) "age counted from the oldest unresolved origin")
+    (is (<= (:oldest-unresolved y) 60) "nothing past the edition resolved")
+    (testing "without deferred rows, nothing unresolved"
+      (let [s (run-steps (base-spec (world 5)) 150)]
+        (is (every? zero? (map :unresolved (vals (lt/pending-report s)))))))))

@@ -9,6 +9,7 @@
     world-step migrate ROOT KIND            KIND replayed from 1870 to the current month, this build
     world-step commit-migration ROOT REASON the replayed world, current
     world-step finish ROOT OUT              the current world's full outputs, as bnm.world-run writes them
+    world-step pending ROOT                 each kind's deferred-label backlog: rows, unresolved, oldest age, bytes
 
   world-step is `jolt -A:tools -M -m bnm.world-step`, or the binary
   `jolt -A:tools -M -m bnm.build-binary bnm.world-step OUT` builds."
@@ -58,5 +59,8 @@
     "forecast-from-state" (let [[root out] args] (forecast! root out w/forecast-from-state))
     "migrate" (let [[root kind] args] (w/migrate-kind! root kind))
     "commit-migration" (let [[root reason] args] (w/commit-migration! root reason))
-    "finish" (let [[root out] args] (finish! root out)))
+    "finish" (let [[root out] args] (finish! root out))
+    "pending" (let [[root] args]
+                (doseq [[k {:keys [rows unresolved oldest-age bytes]}] (w/pending root)]
+                  (println (str k "\t" rows "\t" unresolved "\t" (or oldest-age "") "\t" bytes)))))
   (shutdown-agents))

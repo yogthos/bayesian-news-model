@@ -1539,6 +1539,19 @@
                          (or (:max-late o) (:max-late labels))
                          (assoc :max-late (max (long (:max-late o 0)) (long (:max-late labels 0)))))))))
 
+(defn pending-report
+  "Each node's pending rows in state `s` ({[scale level] {:rows
+  :unresolved :oldest-unresolved :oldest-age}}): under deferred labels
+  (docs/ROUND3.md) rows wait, with no time-box, until an edition covers
+  them or ends their units, so what waits and for how long is reported.
+  :oldest-unresolved and :oldest-age are nil when nothing is unresolved."
+  [{:keys [t st]}]
+  (into {} (for [[k rows] (:pending st)
+                 :let [un (filter #(and (:desc %) (nil? (:known-at %))) rows)
+                       o (when (seq un) (reduce min (map :origin un)))]]
+             [k {:rows (count rows) :unresolved (count un)
+                 :oldest-unresolved o :oldest-age (when o (- (long t) (long o)))}])))
+
 (declare start step finish)
 
 (defn run
