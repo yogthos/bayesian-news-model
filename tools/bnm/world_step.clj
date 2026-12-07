@@ -58,10 +58,29 @@
 
 (defn- staging [root t] (io/file root "staging" (str t)))
 
+(defn fingerprint
+  "What a kind's step is built from: the code (its commit, and whether the
+  checkout differs from it), the toolchain, every input's SHA-256 and the
+  command. Every kind of a world must have the same."
+  []
+  (let [git #(str/trim (:out (apply clojure.java.shell/sh "git" %&)))]
+    {:code (git "rev-parse" "HEAD")
+     :dirty (boolean (seq (git "status" "--porcelain" "--" "src" "tools" "deps.edn")))
+     :toolchain (ledger/installed-toolchain)
+     :inputs (ledger/hashes ledger/inputs)
+     :command (ledger/command "world-step" 24311)}))
+
+(defn write-note!
+  "Leaves the note of a kind's step under ROOT/staging/T/KIND.edn."
+  [root {:keys [t kind] :as note}]
+  (.mkdirs (staging root t))
+  (spit (io/file (staging root t) (str kind ".edn")) (pr-str note)))
+
 (defn step!
   [root t kind]
   (let [t (long t)
         t0 (System/nanoTime)
+        fp (fingerprint)
         opts (base-opts)
         cats (wr/run-catalogues opts)
         spec (kind-spec opts kind (dec t) cats)
@@ -73,33 +92,46 @@
         _ (when (> (:t s0) t) (throw (ex-info (str "bnm.world-step: " kind " is past " t " already") {:t (:t s0)})))
         s (loop [s s0] (if (>= (:t s) t) s (recur (lt/step spec s))))
         t-stepped (secs t0)
-        e (ws/put-kind! root kind (snap/state->data s))
-        note {:t t :kind kind :base base :entry e}]
-    (.mkdirs (staging root t))
-    (spit (io/file (staging root t) (str kind ".edn")) (pr-str note))
+        e (ws/put-kind! root kind (snap/state->data s))]
+    ;; the inputs and checkout as they were when the step began, or nothing
+    (when-not (= fp (fingerprint))
+      (throw (ex-info (str "bnm.world-step: the code or inputs changed while " kind " stepped; no note left") {:kind kind})))
+    (write-note! root {:t t :kind kind :base base :entry e :fingerprint fp})
     (println (format "%s: built %.0f s, read %.0f s, stepped %d months %.0f s, saved %.0f s, %d bytes"
                      kind t-built (- t-read t-built) (- t (:t s0)) (- t-stepped t-read) (- (secs t0) t-stepped) (:bytes e)))))
 
 (defn commit!
-  [root t]
-  (let [t (long t)
-        notes (for [k (all-kinds)
-                    :let [f (io/file (staging root t) (str k ".edn"))]]
-                (if (.exists f)
-                  (read-string (slurp f))
-                  (throw (ex-info (str "bnm.world-step: " k " has not stepped to " t "; not committed") {:kind k}))))
-        base (ws/current-path root)]
-    (doseq [n notes]
-      (when-not (and (= t (:t n)) (= base (:base n)))
-        (throw (ex-info (str "bnm.world-step: " (:kind n) " stepped from another world; not committed")
-                        {:note n :current base}))))
-    (let [m (ws/commit! root {:t t :code (str/trim (:out (clojure.java.shell/sh "git" "rev-parse" "HEAD")))
-                              :toolchain (ledger/installed-toolchain)
-                              :command (ledger/command "world-step" 24311)}
-                        (into {} (for [n notes] [(:kind n) (:entry n)])))]
-      (doseq [f (reverse (file-seq (staging root t)))] (.delete f))
-      (println "committed the world before" t ":" (count (:kinds m)) "kinds,"
-               (reduce + (map :bytes (vals (:kinds m)))) "bytes"))))
+  "Makes the world before month `t` current once each of `kinds` has left
+  its note: every note of the kind its file names, at `t`, stepped from the
+  current world, and every fingerprint the same, which the manifest keeps.
+  Otherwise refuses, and the current world stays as it was."
+  ([root t] (commit! root t (all-kinds)))
+  ([root t kinds]
+   (let [t (long t)
+         notes (for [k kinds
+                     :let [f (io/file (staging root t) (str k ".edn"))]]
+                 (if (.exists f)
+                   (let [n (read-string (slurp f))]
+                     (when-not (= k (:kind n))
+                       (throw (ex-info (str "bnm.world-step: " f " is the note of " (:kind n) "; not committed") {:file (str f)})))
+                     n)
+                   (throw (ex-info (str "bnm.world-step: " k " has not stepped to " t "; not committed") {:kind k}))))
+         base (ws/current-path root)
+         fps (set (map :fingerprint notes))]
+     (doseq [n notes]
+       (when-not (and (= t (:t n)) (= base (:base n)))
+         (throw (ex-info (str "bnm.world-step: " (:kind n) " stepped from another world; not committed")
+                         {:kind (:kind n) :current base}))))
+     (when-not (and (= 1 (count fps)) (some? (first fps)))
+       (throw (ex-info "bnm.world-step: the kinds were built from different code, toolchains, inputs or commands; not committed"
+                       {:fingerprints (count fps)})))
+     (let [fp (first fps)
+           m (ws/commit! root {:t t :fingerprint fp}
+                         (into {} (for [n notes] [(:kind n) (:entry n)])))]
+       (doseq [f (reverse (file-seq (staging root t)))] (.delete f))
+       (println "committed the world before" t ":" (count (:kinds m)) "kinds,"
+                (reduce + (map :bytes (vals (:kinds m)))) "bytes")
+       m))))
 
 (defn finish!
   "The current world's outputs under data/runs/OUT, as bnm.world-run writes

@@ -29,6 +29,7 @@
             [bnm.lattice-golden-test]
             [bnm.snapshot-test]
             [bnm.world-store-test]
+            [bnm.world-step-test]
             [bnm.lattice-regional-test]
             [bnm.lattice-political-test]
             [bnm.releases-test]
@@ -187,6 +188,7 @@
     bnm.lattice-golden-test
     bnm.snapshot-test
     bnm.world-store-test
+    bnm.world-step-test
     bnm.lattice-regional-test
     bnm.lattice-political-test
     bnm.releases-test
