@@ -180,3 +180,26 @@ So `bnm.snapshot` keeps identity:
 - Records and sorted collections with their own comparator are refused, since both would read back as something else.
 
 Tagging pending rows with augur's `:issue-id [k t]` would remove the dependence on identity. It changes the stored state, though, so if it's ever adopted it's a separate change with its own byte parity check.
+
+### Per-kind worlds behind a barrier (7 December 2026)
+
+`bnm.world-store` keeps worlds on disk:
+- Kind states are content-addressed and never rewritten.
+- Manifests are immutable.
+- `CURRENT` is replaced last, each file written via a synced temporary file and an atomic rename.
+
+`tools/bnm/world_step.clj` steps each kind in its own process:
+- Each step leaves a note carrying a fingerprint: the commit, whether the checkout is clean (src, tools, resources, deps.edn), the toolchain, every input's SHA-256 and the command. The fingerprint is taken when the step starts and checked again when it ends.
+- A world is committed only when all 13 notes share the base world, the month and the fingerprint.
+- A step from a world built from another fingerprint is refused (moving a world is an explicit `migrate`, to come in `bnm.world`), and so is a dirty checkout unless `BNM_WORLD_ALLOW_DIRTY=true`.
+
+Run from scratch to 2003-12, on to 2025, then finished: **all 53 files byte-identical to t192-rerank.** So each kind's spec built alone equals its spec built among all 13.
+
+**Accepted operating envelope (monthly batch worker):**
+- About 54 minutes per world step, mostly spec builds.
+- Worst kind peak RSS 4.9 GB, at the 2025 state.
+- 0.92 GB per world generation, plus however many generations are retained.
+
+The host provisions headroom above that peak and sets an explicit `JOLT_MAX_HEAP`. This is not a claim for low-memory machines, or for rebuilding per release or daily (Round 3 budgets those separately, and reuses specs while input hashes are unchanged). `finish`, which writes every historical output (6.5 GB peak), is a diagnostic, not the forecast path; `bnm.world/forecast` reads each kind's latest rows.
+
+**Deferred:** gzip and pruning. Neither is needed for correctness or for this envelope, so both are optional later improvements, each with its own parity check.
