@@ -313,3 +313,15 @@ The repository is public and holds restricted-derived files. The user chose to l
 
 From now on: no new restricted-derived artifact is committed or published.
 - Commits touching episodes.csv: 353faba, 9de7195 (11 Nov 2026). Commits touching registered/ledger: ff63b45, 2c0d2af, da495a6 (11 Nov), cd15396 (18 Nov), 9514c72 (27 Nov), 6f97f85 (30 Nov), 8daf6d7 (2 Dec).
+
+## Correction, 8 December 2026: IMF data needs permission for commercial use
+
+The IMF's copyright page (https://www.imf.org/en/About/copyright-and-terms, read 8 December 2026) says, under "Special Terms for Statistical Data": "For any potential commercial reuse of IMF Data, email copyright@imf.org to request permission." The 2019 and May 2024 wording, which allowed users to "sell" Data "including for commercial purposes", was gone by November 2024 (Wayback captures, docs/open/fiscal-candidates.md section 1). The page also prohibits "bulk download of information by automated technology without explicit permission".
+
+Under this audit's standard (commercial use verifiably permitted), IMF Data is **no** without permission, not yes-attr. Row 90 already quoted the permission requirement and still marked it yes-attr; that was an error. The rows that change:
+
+- IMF PCTOT via DBnomics (row 90): yes-attr → **no**.
+- IMF Primary Commodity Prices (row 113): yes-attr → **no**.
+- IMF Global Debt Database, gdd_* (row 157): yes-attr → **no**.
+- IMF FA and ICSD holdings and reserves (line 295): yes-attr → **no**.
+- World Bank indicators whose metadata names IMF as the source (row 13, PA.NUS.FCRF and FP.CPI.TOTL.ZG from IFS; and every other WDI code sourced from IMF IFS, BOP or GFS) are **unclear (upstream conflict)**. The World Bank labels them CC BY 4.0, but this audit's rule is that an upstream's terms carry through a compilation. A sweep of every WDI code the closures read, by its stated source, is the next audit step.

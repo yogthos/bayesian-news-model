@@ -150,3 +150,14 @@ The databank refuses scripted downloads, so the bytes can't be compared with the
   - SRB lost 384 and 385 (Slovenia and Croatia, 1991) to "SRB enters 1992". UCDP's territory for them is Slovenia and Croatia, which entered in 1991, so they are now assigned to SVN and HRV by conflict row; this is tested. The rule had removed a major history silently, and the review caught it.
 - **YEM** after 1990 is unchanged. **VNM** and **DEU** lose only RVN coups to 1975 and GDR coups to 1989. **PSE** and **SCG** have no conflict, war or coup events under either the old or the open catalogue: UCDP codes Israel-Palestine conflicts to Israel. So their exclusion from the state table removes no conflict history. They stay units of the GDELT surge kinds through those kinds' own events.
 - The six USSR territorial exclusions are the 1946 Baltic and Ukrainian insurgencies and the two 1990 conflicts above; none falls after 1990.
+
+**8 December 2026: fiscal (GMD) candidates, before any refit** (docs/open/fiscal-candidates.md).
+
+- **GMD is confirmed no.** Its Research Use Terms v1.1 say "Do not re-host or redistribute it" and bar for-profit use "even purely internally".
+- **IMF data is no without permission** (INPUT-LICENCES correction of this date). WEO, GFS, Public Finances in Modern History and the Historical Public Debt Database have no terms of their own, so the IMF's apply.
+- **No open source matches GMD's global, long-run fiscal coverage.** Partial candidates:
+  - AMECO, CC BY 4.0: about 42 EU and OECD countries, mostly from 1995, with dated vintages.
+  - Eurostat gov_10a_main, yes-attr: EU and EFTA only.
+  - The World Bank Fiscal Space Database (CC BY 4.0 on the catalogue, 204 countries, 1990-2025) and WDI's central-government series (from 1972) both carry IMF upstream, so they are unclear by the same rule.
+  - The BoC-BoE Sovereign Default Database (yes-attr, 1960-2025, about 164 sovereigns) is a candidate for gmd_sovereign.
+- No decision yet: it depends on the IMF question raised with the user, since permission would clear WEO and GFS directly.
