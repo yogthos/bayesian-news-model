@@ -290,3 +290,38 @@ Next, in order:
 1. Read the pending upstream terms (a browser read; the sites refuse scripted fetches).
 2. Build the open inputs: BIS FX and CPI, Pink Sheet commodities, agency originals for the public FRED series, and BoC-BoE with left-censored runs dropped.
 3. Plumb them into the refit, then run the gates.
+
+## FX reconciliation and scope choices, 8 December 2026 (before any refit)
+
+**FX** (docs/open/fx_reconcile.clj). The 26/27 onset differences, case by case.
+
+**Mappings applied to BIS WS_XRU** (annual averages, the longest series per area):
+- A rate below 0.0001 is unknown. The BIS publishes six decimals, so a pre-redenomination rate like Brazil's in 1963-64 steps by 100% per unit of rounding. Those years gave spurious 100% depreciations.
+- Syria from 2011 is unknown. The BIS holds the 1988 peg (11.225) through 2016, while the official rate went to 460. This is the only flat BIS run of four or more years in which WDI moved 30% or more.
+
+**The rule's qualifying years, before the five-year window** (depreciation ≥ 30% and ≥ 10 points above the year before). Over the 10,349 country-years both cover, each source has 364 and they disagree on 24:
+- **WDI's euro changeover (4): CYP 2008, IRL 1999, LVA 2014, MLT 2008.** WDI switches from the national currency to the euro without converting, giving a spurious 34-118% "depreciation". BIS converts. BIS is right, and these four WDI onsets are artefacts.
+- **Thresholds within rounding of the annual averages (4): PHL 1983 (30.1 vs 29.8), PRT 1983, THA 1998, UKR 1998.** These are noise at the threshold. Neither source is wrong.
+- **Multiple official rates, a different one chosen, or a different year (10):**
+  - CHL 1983 and MEX 1983 and 1987 (dual rates of the debt crisis);
+  - HUN 1976 (commercial vs non-commercial rate);
+  - PHL 1962 (decontrol);
+  - VEN 2010 and 2011 (the 2010 devaluation dated a year apart);
+  - YEM 2018 and 2019 (rates after the central bank split);
+  - SRB 2001 (the dinar unification, which WDI dates to 2000).
+  The crisis is in both sources; its year or size differs.
+- **Guinea-Bissau 1984-1995 (6).** The two peso series disagree outright: WDI shows appreciation in 1987 and 1991, BIS strong depreciation. The source documents were not checked to say which is right. BIS is taken and GNB 1984-1995 is flagged.
+
+After windowing, 19 and 21 onsets differ (with the mappings). Most come from the window chaining, not from the rates: COD 1999/2001, MNG, VNM, SDN, ZMB and AGO have identical depreciations, but one shifted earlier onset moves every later one.
+
+**Choice:** currency_crisis is labelled from BIS WS_XRU with these mappings. Recorded losses:
+- 8 onsets fall where BIS has no data (above);
+- Syria's 2011 and 2016 onsets become unknown, not calm;
+- the 4 euro-changeover artefacts drop, which corrects WDI rather than losing anything.
+
+**Scope choices for this baseline:**
+- **sovereign_default: held.** BoC-BoE arrears runs are a different target. A redefined kind needs its own study, and any candidate must drop left-censored first-year runs.
+- **fiscal_consolidation: held.** GMD and GFS gauges drop.
+- **inflation_crisis: BIS long CPI only.** FAOSTAT stays pending; restoring it later is a new input change. Labels exist only for country-years BIS covers. The 71 of 116 WDI onsets in years no open CPI covers (more under BIS alone) are reported as lost. Uncovered country-years are missing, never calm.
+- **banking_crisis: held.** ESRB alone covers European countries only. Issuing it would need a covered-region candidate with matching UI and eligibility scope, and that is not predeclared here.
+- **food_price_shock and market_crash:** pending on FAOSTAT and OECD terms. They are excluded until those are read.

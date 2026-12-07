@@ -163,7 +163,7 @@
     (println "WDI inflation countries with no FAOSTAT or BIS CPI:" (sort (remove (set (keys combo)) (keys wi))))
     (println "WDI FX countries with no BIS FX:" (sort (remove (set (keys bf)) (keys wf))))))
 
-(-main)
+(when-not (System/getenv "NO_MAIN") (-main))
 
 (let [wi (wdi "economy/inflation") wf (wdi "finance/fx_per_usd")
       all-i (set (for [[iso ys] wi y (ee/inflation-crises ys)] [iso y]))
