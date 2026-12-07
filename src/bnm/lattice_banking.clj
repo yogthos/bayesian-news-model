@@ -194,6 +194,27 @@
                (or (nil? grid) (possible-onset? risk unit lo hi)))
       (boolean (seq (subseq (onsets unit) > lo <= hi))))))
 
+(defn at-risk?
+  "Whether `unit` is at risk for months (lo, hi] from origin t, as
+  onset-in? decides it but without the catalogue's coverage: covered from
+  before the window, not busy in the year before it, and a window the
+  catalogue's rule can date an onset in. Decided at issue; under deferred
+  labels (docs/ROUND3.md) it never changes once made."
+  [{:keys [from grid] :as cat} unit t lo hi]
+  (let [risk (if (:at-risk-published cat) (published-at-risk cat unit t) cat)]
+    (boolean (and (from unit) (<= (from unit) (inc lo))
+                  (empty? (subseq (get-in risk [:busy unit] (sorted-set)) >= (- t 11) <= lo))
+                  (or (nil? grid) (possible-onset? risk unit lo hi))))))
+
+(defn outcome
+  "Whether `unit` had an onset in months (lo, hi] under the edition `cat`
+  holds: true or false when the edition covers the window, :uncovered when
+  it doesn't reach hi, which is never read as false."
+  [{:keys [onsets through]} unit lo hi]
+  (if (<= hi (through unit))
+    (boolean (seq (subseq (onsets unit) > lo <= hi)))
+    :uncovered))
+
 (defn onset-target
   "The lattice's :target from `cat` over `units` (a place's members) for
   months (lo, hi] from origin t: whether any covered and at-risk unit

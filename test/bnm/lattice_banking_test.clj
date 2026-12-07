@@ -383,3 +383,26 @@
     (is (nil? (#'lb/onset-in? cat "AAA" 180 180 201)) "one month past the coverage")
     (is (nil? (lb/onset-target cat ["AAA"] 190 190 220)) "so the target too")
     (is (= {:y false :known-at 203} (lb/onset-target cat ["AAA"] 150 150 200)))))
+
+(deftest a-label-splits-into-risk-at-issue-and-an-outcome-under-an-edition
+  ;; deferred labels (docs/ROUND3.md): whether a unit is at risk is decided
+  ;; at issue; whether it had an onset, under whichever edition is held
+  ;; when the window is known, and a window an edition doesn't cover is
+  ;; :uncovered, never false
+  (let [cat {:onsets {"AAA" (sorted-set 100)} :busy {"AAA" (sorted-set 60)}
+             :from {"AAA" 12} :through {"AAA" 200}}]
+    (testing "risk at issue reads no coverage"
+      (is (true? (lb/at-risk? cat "AAA" 150 150 201)) "past the coverage, still at risk")
+      (is (false? (lb/at-risk? cat "AAA" 65 65 90)) "busy within the year before")
+      (is (false? (lb/at-risk? cat "AAA" 5 5 20)) "before the unit is covered from")
+      (is (false? (lb/at-risk? cat "BBB" 150 150 160)) "a unit the catalogue doesn't hold"))
+    (testing "the outcome reads the edition"
+      (is (true? (lb/outcome cat "AAA" 90 120)))
+      (is (false? (lb/outcome cat "AAA" 150 200)))
+      (is (= :uncovered (lb/outcome cat "AAA" 180 201))))
+    (testing "onset-in? is the two together, as before"
+      (doseq [[t lo hi] [[150 150 201] [65 65 90] [5 5 20] [90 90 120] [150 150 200]]]
+        (is (= (#'lb/onset-in? cat "AAA" t lo hi)
+               (when (lb/at-risk? cat "AAA" t lo hi)
+                 (let [o (lb/outcome cat "AAA" lo hi)] (when-not (= :uncovered o) o))))
+            (str [t lo hi]))))))
