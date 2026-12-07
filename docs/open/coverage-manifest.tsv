@@ -1,0 +1,9 @@
+kind	units	onsets	gap_units_1946	gap_years_1946	source
+currency_crisis	182	256	1	12	BIS WS_XRU
+inflation_crisis	61	25	0	0	BIS WS_LONG_CPI
+growth_collapse	193	714	49	767	Maddison 2023, WDI GDP per head
+conflict_onset	119 (with onsets)	741	-	-	UCDP
+coup	124 (with onsets)	848	-	-	Cline
+war_onset	74 (with onsets)	263	-	-	UCDP
+protest_surge	58 (with onsets)	163	-	-	GDELT
+violence_surge	143 (with onsets)	624	-	-	GDELT

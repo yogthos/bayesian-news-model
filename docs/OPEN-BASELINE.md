@@ -369,3 +369,27 @@ The 69 inputs, by what the overlay holds:
 **The Pink Sheet is pending.** Its Description sheet names third-party price sources (Bloomberg, Energy Intelligence Group, OPEC and others). A World Bank CC BY label on the catalogue entry does not clear them under the carry-through rule. Its 15 replacements are left out of the open slow layer, now 74 variables (72 open, 2 replaced). They are also left out of the open global-monthly (food, oil) and fast series (energy, fertiliser, food) until the price sources are reconciled. What is lost: every commodity price and index in the slow layer, and the fast layer's commodity block.
 
 **Deferred labels over gaps (b13a274).** A row over an interior gap stays pending until an edition fills it, then resolves once. Later editions give the same label. A gap still unfilled when the frontier is more than five years past the window leaves that unit out, as an ended unit is, so the backlog cannot grow without bound. The latest-open-HEAD flag-off gate must cover 203a14f and b13a274.
+
+## Interior gaps stay pending; builders so far, 9 December 2026 (review)
+
+**The five-year gap expiry is withdrawn.** A window over an interior gap stays pending until an edition fills it, however far behind the frontier it falls. No unit is dropped for a gap. An exception needs either a publisher or edition marking the country-year as permanently unavailable, or a real-edition validation of a source-specific terminal-gap rule. Any such exception is appended here before scores, with counts per unit and kind. If the pending growth backlog proves a problem, the kind is held. Its labels are not expired. The lattice's pending counts (unresolved, oldest unresolved, oldest age) report the backlog.
+
+**Gap counts.** From 1946, docs/open/coverage-manifest.tsv:
+- currency: 1 unit, 12 years (Zimbabwe);
+- inflation: none;
+- growth_collapse: 49 units, 767 years. Mostly Maddison's benchmark-only years before 1950, where fifteen growth years have not built up, and the post-Soviet restarts 1989-95.
+
+**Held builder bug, fixed (growth gaps).** bnm.economic-events wrote gaps for currency and inflation only, so years the growth rule cannot read counted as calm. Its -main now writes growth gaps too. t192's shared data is not rebuilt, so the fix reaches t192 only through a registered change.
+
+**Coverage manifest.** docs/open/coverage-manifest.tsv lists units, onsets and gaps per kind. growth_collapse adds 22 units over the held catalogue (the open state table): AND ATG CIV DMA FSM GRD KIR KNA LCA MCO MHL NRU PLW SMR STP SYC TON TUV VCT VUT WSM YEM.
+
+**Builders written** (data/derived/open/):
+- events.tsv, coverage.tsv and onset-history.tsv (bnm.onset-history, a byte-identical port of scripts/onset-history.py). Conflict and war from UCDP, coups from Cline, surges from GDELT. Banking (held) and market crashes (OECD, pending) are left out.
+- political-long.csv: header only.
+- political-annual.csv: V-Dem and Maddison only. NMC's gauges read nothing, and the WDI urban fallback is pending with UN DESA.
+- global-monthly.tsv: the BIS dollar index only. Byte-identical to the held rows.
+- fast-series.tsv: BIS exchange rates only. Byte-identical to the held fast/fx rows.
+
+A political kind whose long catalogue is empty starts at its modern first year (cec769c). t192's catalogues are unchanged.
+
+**Still to build:** lattice-annual (BVX, EPWT, after per-source terms checks), rer-annual (from the open FX and CPI), agency fetches, and the overlay with its hash manifest and filtered vintage MANIFEST.
