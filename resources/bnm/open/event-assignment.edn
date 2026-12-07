@@ -1,0 +1,293 @@
+;; Event assignment for the open baseline (docs/OPEN-BASELINE.md, state entry
+;; years): which unit each UCDP location code (gwno_loc) and Cline country
+;; code (cowcode) means. Every code in the held files has a row, so nothing
+;; is assigned by name matching. A row is {:unit u}, {:unit u :from y
+;; :before why} (before y the code means a polity that is not u), or
+;; {:exclude why}. bnm.open-events then drops any event before its unit's
+;; entry year (bnm.open-states) and logs every exclusion with its reason.
+;;
+;; Continuity versus geography: a code mapped to a continuing state (RUS for
+;; the USSR, SRB for the FRY, VNM for the DRV, YEM from 1990) carries
+;; that state's government-level events. Conflicts on another unit's
+;; territory before that unit existed are excluded by :ucdp-conflicts, not
+;; given to the continuator.
+{
+ :ucdp-codes
+  {
+   "2" {:unit "USA"} ; United States of America
+   "40" {:unit "CUB"} ; Cuba
+   "41" {:unit "HTI"} ; Haiti
+   "42" {:unit "DOM"} ; Dominican Republic
+   "52" {:unit "TTO"} ; Trinidad and Tobago
+   "55" {:unit "GRD"} ; Grenada (multi-location rows only)
+   "70" {:unit "MEX"} ; Mexico
+   "90" {:unit "GTM"} ; Guatemala
+   "91" {:unit "HND"} ; Honduras (multi-location rows only)
+   "92" {:unit "SLV"} ; El Salvador
+   "93" {:unit "NIC"} ; Nicaragua
+   "94" {:unit "CRI"} ; Costa Rica
+   "95" {:unit "PAN"} ; Panama
+   "100" {:unit "COL"} ; Colombia
+   "101" {:unit "VEN"} ; Venezuela
+   "115" {:unit "SUR"} ; Suriname
+   "130" {:unit "ECU"} ; Ecuador (multi-location rows only)
+   "135" {:unit "PER"} ; Peru
+   "145" {:unit "BOL"} ; Bolivia
+   "150" {:unit "PRY"} ; Paraguay
+   "155" {:unit "CHL"} ; Chile
+   "160" {:unit "ARG"} ; Argentina
+   "165" {:unit "URY"} ; Uruguay
+   "200" {:unit "GBR"} ; United Kingdom
+   "210" {:unit "NLD"} ; Netherlands (multi-location rows only)
+   "220" {:unit "FRA"} ; France
+   "230" {:unit "ESP"} ; Spain
+   "310" {:unit "HUN"} ; Hungary (multi-location rows only)
+   "339" {:unit "ALB"} ; Albania (multi-location rows only)
+   "343" {:unit "MKD"} ; North Macedonia
+   "344" {:unit "HRV"} ; Croatia
+   "345" {:unit "SRB", :why "Serbia (Yugoslavia): Serbia from the FRY (1992); the SFRY's years fall before entry."} ; Serbia (Yugoslavia)
+   "346" {:unit "BIH", :why "Bosnia-Herzegovina."} ; Bosnia-Herzegovina
+   "350" {:unit "GRC"} ; Greece
+   "352" {:unit "CYP"} ; Cyprus
+   "359" {:unit "MDA"} ; Moldova
+   "360" {:unit "ROU"} ; Romania
+   "365" {:unit "RUS", :why "Russia (Soviet Union): Russia continues the USSR. Conflicts on other republics' territory before 1992 are excluded by conflict."} ; Russia (Soviet Union)
+   "369" {:unit "UKR"} ; Ukraine
+   "372" {:unit "GEO"} ; Georgia
+   "373" {:unit "AZE"} ; Azerbaijan
+   "404" {:unit "GNB"} ; Guinea-Bissau
+   "420" {:unit "GMB"} ; Gambia
+   "432" {:unit "MLI"} ; Mali
+   "433" {:unit "SEN"} ; Senegal
+   "434" {:unit "BEN"} ; Benin
+   "435" {:unit "MRT"} ; Mauritania
+   "436" {:unit "NER"} ; Niger
+   "437" {:unit "CIV"} ; Ivory Coast
+   "438" {:unit "GIN"} ; Guinea
+   "439" {:unit "BFA"} ; Burkina Faso
+   "450" {:unit "LBR"} ; Liberia
+   "451" {:unit "SLE"} ; Sierra Leone
+   "452" {:unit "GHA"} ; Ghana
+   "461" {:unit "TGO"} ; Togo
+   "471" {:unit "CMR"} ; Cameroon
+   "475" {:unit "NGA"} ; Nigeria
+   "481" {:unit "GAB"} ; Gabon
+   "482" {:unit "CAF"} ; Central African Republic
+   "483" {:unit "TCD"} ; Chad
+   "484" {:unit "COG"} ; Congo
+   "490" {:unit "COD", :why "DR Congo (Zaire)."} ; DR Congo (Zaire)
+   "500" {:unit "UGA"} ; Uganda
+   "501" {:unit "KEN"} ; Kenya
+   "510" {:unit "TZA"} ; Tanzania
+   "516" {:unit "BDI"} ; Burundi
+   "517" {:unit "RWA"} ; Rwanda
+   "520" {:unit "SOM"} ; Somalia
+   "522" {:unit "DJI"} ; Djibouti
+   "530" {:unit "ETH"} ; Ethiopia
+   "531" {:unit "ERI"} ; Eritrea
+   "540" {:unit "AGO"} ; Angola
+   "541" {:unit "MOZ"} ; Mozambique
+   "552" {:unit "ZWE", :why "Zimbabwe (Rhodesia); Rhodesia's years fall before entry (1980)."} ; Zimbabwe (Rhodesia)
+   "560" {:unit "ZAF"} ; South Africa
+   "570" {:unit "LSO"} ; Lesotho
+   "580" {:unit "MDG", :why "Madagascar (Malagasy)."} ; Madagascar (Malagasy)
+   "581" {:unit "COM"} ; Comoros
+   "600" {:unit "MAR"} ; Morocco
+   "615" {:unit "DZA"} ; Algeria
+   "616" {:unit "TUN"} ; Tunisia
+   "620" {:unit "LBY"} ; Libya
+   "625" {:unit "SDN"} ; Sudan
+   "626" {:unit "SSD"} ; South Sudan
+   "630" {:unit "IRN"} ; Iran
+   "640" {:unit "TUR"} ; Turkey
+   "645" {:unit "IRQ"} ; Iraq
+   "651" {:unit "EGY"} ; Egypt
+   "652" {:unit "SYR"} ; Syria
+   "660" {:unit "LBN"} ; Lebanon
+   "663" {:unit "JOR"} ; Jordan
+   "666" {:unit "ISR"} ; Israel
+   "670" {:unit "SAU"} ; Saudi Arabia
+   "678" {:unit "YEM", :from 1990, :before "North Yemen (YAR) before unification: no single continuator.", :why "Yemen from 1990."} ; Yemen (North Yemen)
+   "680" {:exclude "South Yemen (PDRY), defunct 1990: no single continuator."} ; South Yemen
+   "690" {:unit "KWT"} ; Kuwait (multi-location rows only)
+   "698" {:unit "OMN"} ; Oman
+   "700" {:unit "AFG"} ; Afghanistan
+   "702" {:unit "TJK"} ; Tajikistan
+   "703" {:unit "KGZ"} ; Kyrgyzstan (multi-location rows only)
+   "704" {:unit "UZB"} ; Uzbekistan
+   "710" {:unit "CHN"} ; China
+   "713" {:unit "TWN"} ; Taiwan (multi-location rows only)
+   "731" {:unit "PRK"} ; North Korea (multi-location rows only)
+   "732" {:unit "KOR"} ; South Korea (multi-location rows only)
+   "750" {:unit "IND"} ; India
+   "751" {:exclude "Hyderabad: a princely state annexed by India in 1948, not a unit."} ; Hyderabad
+   "770" {:unit "PAK"} ; Pakistan
+   "771" {:unit "BGD"} ; Bangladesh
+   "775" {:unit "MMR", :why "Myanmar (Burma)."} ; Myanmar (Burma)
+   "780" {:unit "LKA"} ; Sri Lanka
+   "790" {:unit "NPL"} ; Nepal
+   "800" {:unit "THA"} ; Thailand
+   "811" {:unit "KHM", :why "Cambodia (Kampuchea)."} ; Cambodia (Kampuchea)
+   "812" {:unit "LAO"} ; Laos
+   "816" {:unit "VNM", :why "Vietnam (North Vietnam): the Socialist Republic continues the DRV."} ; Vietnam (North Vietnam)
+   "817" {:exclude "South Vietnam (RVN), defunct 1975: not continued by Vietnam."} ; South Vietnam
+   "820" {:unit "MYS"} ; Malaysia
+   "835" {:unit "BRN"} ; Brunei
+   "840" {:unit "PHL"} ; Philippines
+   "850" {:unit "IDN"} ; Indonesia
+   "900" {:unit "AUS"} ; Australia (multi-location rows only)
+   "910" {:unit "PNG"} ; Papua New Guinea
+  }
+ :cline-codes
+  {
+   "2" {:unit "USA"} ; United States (2021)
+   "40" {:unit "CUB"} ; Cuba (1947 1952 1953 1956 1957 1959 1961)
+   "41" {:unit "HTI"} ; Haiti (1946 1950 1956 1957 1958 1963 1964 1968 1970 1984 1986 1988 1989 1990 1991 1994 2000 2001 2004 2021 2024)
+   "42" {:unit "DOM"} ; Dominican Republic (1949 1959 1960 1961 1962 1963 1965)
+   "51" {:unit "JAM"} ; Jamaica (1980)
+   "52" {:unit "TTO"} ; Trinidad and Tobago (1970 1990)
+   "54" {:unit "DMA"} ; Dominica (1981)
+   "55" {:unit "GRD"} ; Grenada (1979 1983)
+   "70" {:unit "MEX"} ; Mexico (1961 1971)
+   "90" {:unit "GTM"} ; Guatemala (1946 1949 1950 1953 1954 1955 1957 1960 1962 1963 1982 1983 1988 1989 1993)
+   "91" {:unit "HND"} ; Honduras (1950 1956 1957 1959 1963 1972 1975 1977 1978 2009)
+   "92" {:unit "SLV"} ; El Salvador (1948 1949 1952 1960 1961 1972 1979 1980 2020)
+   "93" {:unit "NIC"} ; Nicaragua (1947 1957 1964 1967 1978 1979 1980)
+   "94" {:unit "CRI"} ; Costa Rica (1946 1948 1949 1950 1954)
+   "95" {:unit "PAN"} ; Panama (1949 1951 1959 1968 1969 1982 1983 1985 1988 1989 1990 1991 1992 1995)
+   "100" {:unit "COL"} ; Colombia (1953 1957 1958 1961)
+   "101" {:unit "VEN"} ; Venezuela (1946 1947 1948 1952 1958 1960 1961 1962 1966 1992 2002 2015 2017 2019 2025 2026)
+   "110" {:unit "GUY"} ; Guyana (1983)
+   "115" {:unit "SUR", :why "Surinam."} ; Surinam (1980 1981 1982 1983 1986 1990)
+   "130" {:unit "ECU"} ; Ecuador (1947 1949 1950 1952 1954 1956 1961 1963 1966 1970 1972 1975 1976 1986 2000 2005)
+   "135" {:unit "PER"} ; Peru (1948 1954 1956 1962 1963 1968 1975 1976 1992 2000 2022)
+   "140" {:unit "BRA"} ; Brazil (1945 1954 1955 1956 1959 1961 1963 1964 1969 2022 2023)
+   "145" {:unit "BOL"} ; Bolivia (1946 1947 1949 1950 1951 1952 1953 1958 1959 1960 1962 1964 1965 1968 1969 1970 1971 1973 1974 1977 1978 1979 1980 1981 1982 1984 2019 2024)
+   "150" {:unit "PRY"} ; Paraguay (1947 1948 1949 1950 1954 1955 1959 1989 1996 2000)
+   "155" {:unit "CHL"} ; Chile (1948 1970 1973 1975)
+   "160" {:unit "ARG"} ; Argentina (1951 1952 1955 1956 1957 1960 1961 1962 1963 1966 1970 1971 1975 1976 1981 1982 1987 1988 1990)
+   "165" {:unit "URY"} ; Uruguay (1964 1973 1976)
+   "212" {:unit "LUX"} ; Luxembourg (1946)
+   "220" {:unit "FRA"} ; France (1961)
+   "230" {:unit "ESP"} ; Spain (1978 1980 1981 1982)
+   "235" {:unit "PRT"} ; Portugal (1950 1959 1961 1962 1974 1975)
+   "260" {:unit "DEU"} ; Germany (2022)
+   "265" {:exclude "German Democratic Republic: acceded to the Federal Republic in 1990, which does not continue it."} ; German Democratic Republic (1953 1971 1989)
+   "290" {:unit "POL"} ; Poland (1980 1981)
+   "310" {:unit "HUN"} ; Hungary (1946 1947 1949 1956 1988)
+   "315" {:exclude "Czechoslovakia: dissolved 1993 with no continuator."} ; Czechoslovakia (1947 1948 1950 1951 1968 1987)
+   "325" {:unit "ITA"} ; Italy (1947 1970 1993)
+   "339" {:unit "ALB"} ; Albania (1946 1953 1957 1998)
+   "340" {:unit "SRB"} ; Serbia (2000)
+   "341" {:unit "MNE"} ; Montenegro (2016)
+   "350" {:unit "GRC"} ; Greece (1951 1967 1973 1975)
+   "352" {:unit "CYP"} ; Cyprus (1974)
+   "355" {:unit "BGR"} ; Bulgaria (1950 1989)
+   "359" {:unit "MDA"} ; Moldova (2023)
+   "360" {:unit "ROU"} ; Romania (1947 1984 1989 1991 2024 2025)
+   "365" {:unit "RUS", :why "USSR: Russia continues it (national-government coups in Moscow)."} ; USSR (1964 1991)
+   "369" {:unit "UKR"} ; Ukraine (2014 2021 2024)
+   "370" {:unit "BLR"} ; Belarus (2021 2024)
+   "371" {:unit "ARM"} ; Armenia (2016 2018 2021 2023 2024 2025)
+   "372" {:unit "GEO"} ; Georgia (1992 1999 2003 2006 2025)
+   "373" {:unit "AZE"} ; Azerbaijan (1992 1994 1995 2005 2023)
+   "393" {:unit "RUS"} ; Russia (1993 2023)
+   "403" {:unit "STP"} ; Sao Tome and Principe (1995 2003 2022)
+   "404" {:unit "GNB"} ; Guinea-Bissau (1980 1985 1998 1999 2000 2001 2003 2005 2008 2010 2012 2022 2023 2024 2025)
+   "411" {:unit "GNQ"} ; Equatorial Guinea (1969 1979 1986 2004)
+   "420" {:unit "GMB"} ; Gambia (1981 1994 1995 2006 2014 2022)
+   "432" {:unit "MLI"} ; Mali (1968 1969 1971 1978 1991 1993 1996 2012 2020 2021 2022 2025)
+   "433" {:unit "SEN"} ; Senegal (1962)
+   "434" {:unit "BEN"} ; Benin (1963 1964 1965 1967 1969 1972 1975 1977 2024 2025)
+   "435" {:unit "MRT"} ; Mauritania (1978 1979 1980 1981 1982 1984 1987 2003 2004 2005 2008)
+   "436" {:unit "NER"} ; Niger (1974 1975 1976 1983 1996 1998 1999 2010 2015 2021 2023)
+   "437" {:unit "CIV"} ; Cote d'Ivoire (1991 1999 2000 2001 2002 2012)
+   "438" {:unit "GIN"} ; Guinea (1961 1965 1969 1970 1984 1985 1996 2008 2009 2011 2021)
+   "439" {:unit "BFA"} ; Burkina Faso (1966 1974 1980 1982 1983 1987 1989 2003 2014 2015 2016 2022 2023 2024 2025 2026)
+   "450" {:unit "LBR"} ; Liberia (1963 1980 1981 1984 1985 1986 1988 1990 1994 2003)
+   "451" {:unit "SLE"} ; Sierra Leone (1967 1968 1971 1987 1992 1993 1995 1996 1997 1998 2023)
+   "452" {:unit "GHA"} ; Ghana (1961 1966 1967 1972 1978 1979 1981 1982 1983 1984 2019)
+   "461" {:unit "TGO"} ; Togo (1963 1964 1965 1966 1967 1970 1986 1991 2005 2009)
+   "471" {:unit "CMR"} ; Cameroon (1984)
+   "475" {:unit "NGA"} ; Nigeria (1962 1966 1975 1976 1983 1985 1990 1993 1995 1997 2004 2025)
+   "481" {:unit "GAB"} ; Gabon (1964 2019 2023)
+   "482" {:unit "CAF"} ; Central African Republic (1966 1969 1976 1979 1981 1982 2001 2002 2003 2021)
+   "483" {:unit "TCD"} ; Chad (1965 1971 1975 1977 1979 1980 1982 1989 1990 1991 1992 2006 2008 2013 2021)
+   "484" {:unit "COG"} ; Congo (1963 1966 1968 1969 1970 1972 1977 1978 1979 1992 1997 2005)
+   "490" {:unit "COD"} ; Democratic Republic of the Congo (1960 1963 1965 1966 1967 1975 1992 1997 2004 2013 2022 2023 2024)
+   "500" {:unit "UGA"} ; Uganda (1966 1971 1972 1974 1975 1977 1979 1980 1985 1986 1987)
+   "501" {:unit "KEN"} ; Kenya (1982)
+   "510" {:unit "TZA"} ; Tanzania (1964 1967 1980 1983)
+   "516" {:unit "BDI"} ; Burundi (1965 1966 1972 1976 1987 1993 1994 1996 2001 2006 2015)
+   "517" {:unit "RWA"} ; Rwanda (1973 1980 1994)
+   "520" {:unit "SOM"} ; Somalia (1961 1969 1970 1971 1978 1991)
+   "522" {:unit "DJI"} ; Djibouti (1991 2000)
+   "530" {:unit "ETH"} ; Ethiopia (1960 1966 1974 1977 1989 1991 2009)
+   "531" {:unit "ERI"} ; Eritrea (2013)
+   "540" {:unit "AGO"} ; Angola (1975 1977 2016)
+   "541" {:unit "MOZ"} ; Mozambique (1975 1991)
+   "551" {:unit "ZMB"} ; Zambia (1980 1981 1988 1990 1997)
+   "552" {:unit "ZWE"} ; Zimbabwe (1999 2006 2007 2017)
+   "553" {:unit "MWI"} ; Malawi (2001)
+   "570" {:unit "LSO"} ; Lesotho (1970 1974 1986 1990 1991 1994 1996 2009 2014)
+   "572" {:unit "SWZ"} ; Swaziland (1973 1983 1984)
+   "580" {:unit "MDG"} ; Madagascar (1972 1974 1975 1982 1989 1990 2006 2009 2010 2025)
+   "581" {:unit "COM"} ; Comoros (1975 1977 1978 1985 1987 1989 1992 1995 1999 2000 2001)
+   "591" {:unit "SYC"} ; Seychelles (1977 1979 1981)
+   "600" {:unit "MAR"} ; Morocco (1963 1971 1972)
+   "615" {:unit "DZA"} ; Algeria (1962 1963 1964 1965 1967 1991 1992 1994 2019)
+   "616" {:unit "TUN"} ; Tunisia (1957 1962 1987 1991 2011 2021)
+   "620" {:unit "LBY"} ; Libya (1969 1975 1986 1993 2011 2013 2014 2016)
+   "625" {:unit "SDN"} ; Sudan (1955 1958 1959 1964 1966 1969 1970 1971 1973 1975 1976 1977 1981 1985 1989 1990 1991 1992 1996 1999 2004 2012 2019 2021)
+   "626" {:unit "SSD"} ; South Sudan (2013 2024)
+   "630" {:unit "IRN"} ; Iran (1953 1979 1980 1981 1982)
+   "640" {:unit "TUR"} ; Turkey (1960 1962 1963 1971 1980 1997 2010 2016)
+   "645" {:unit "IRQ"} ; Iraq (1950 1958 1959 1963 1964 1965 1966 1968 1970 1973 1978 1979 1995 1996)
+   "651" {:unit "EGY"} ; Egypt (1947 1952 1953 1954 1958 1961 1966 1967 1974 1981 2011 2013)
+   "652" {:unit "SYR"} ; Syria (1949 1951 1952 1954 1955 1956 1961 1962 1963 1966 1969 1970 1982 1984 1987 2024)
+   "660" {:unit "LBN"} ; Lebanon (1949 1961 1976)
+   "663" {:unit "JOR"} ; Jordan (1957 1958 1959 1970 1972 2021)
+   "670" {:unit "SAU"} ; Saudi Arabia (1964 2020)
+   "678" {:unit "YEM", :from 1990, :before "Yemen Arab Republic before unification: no single continuator.", :why "Yemen from 1990."} ; Yemen Arab Republic (1948 1955 1962 1965 1967 1974 1975 1978)
+   "679" {:unit "YEM"} ; Yemen (2011 2015)
+   "680" {:exclude "Yemen PDR, defunct 1990: no single continuator."} ; Yemen PDR (1968 1969 1978 1980 1986)
+   "690" {:unit "KWT"} ; Kuwait (1959 2024)
+   "692" {:unit "BHR"} ; Bahrain (2011)
+   "694" {:unit "QAT"} ; Qatar (1972 1995 1996)
+   "696" {:unit "ARE"} ; United Arab Emirates (1972)
+   "698" {:unit "OMN"} ; Oman (1970 2005)
+   "700" {:unit "AFG"} ; Afghanistan (1963 1973 1976 1978 1979 1990 1992 1996 2001 2002 2021)
+   "701" {:unit "TKM"} ; Turkmenistan (2002)
+   "702" {:unit "TJK"} ; Tajikistan (1991 1992 1997)
+   "703" {:unit "KGZ"} ; Kyrgyzstan (2005 2010 2023 2024)
+   "705" {:unit "KAZ"} ; Kazakhstan (2022 2023)
+   "710" {:unit "CHN"} ; China (1949 1955 1971 1980)
+   "712" {:unit "MNG"} ; Mongolia (1964 1984 1990)
+   "732" {:unit "KOR"} ; Republic of Korea (1960 1961 1962 1979 1980 1990 2024)
+   "740" {:unit "JPN"} ; Japan (1961)
+   "770" {:unit "PAK"} ; Pakistan (1951 1958 1969 1971 1977 1984 1999 2022)
+   "771" {:unit "BGD"} ; Bangladesh (1975 1977 1981 1982 1990 1996 2007 2012 2024)
+   "775" {:unit "MMR"} ; Myanmar (1948 1958 1962 1988 1992 2002 2021)
+   "780" {:unit "LKA"} ; Sri Lanka (1962 1966 2015 2018 2022)
+   "781" {:unit "MDV"} ; Maldives (1980 1983 1988 2012)
+   "790" {:unit "NPL"} ; Nepal (1952 1960 2002 2005 2025)
+   "800" {:unit "THA"} ; Thailand (1947 1948 1949 1951 1952 1953 1957 1958 1971 1973 1976 1977 1981 1984 1985 1991 2006 2014)
+   "811" {:unit "KHM"} ; Cambodia (1970 1972 1975 1977 1978 1979 1994 1997 2000)
+   "812" {:unit "LAO"} ; Laos (1959 1960 1964 1965 1966 1971 1973 1975 2007)
+   "817" {:exclude "Republic of Vietnam, defunct 1975: not continued by Vietnam."} ; Republic of Vietnam (1960 1963 1964 1965 1975)
+   "820" {:unit "MYS"} ; Malaysia (1965 1969 1985)
+   "840" {:unit "PHL"} ; Philippines (1950 1986 1987 1989 1990 2001 2003 2006 2007)
+   "850" {:unit "IDN"} ; Indonesia (1952 1956 1957 1958 1960 1965 1966 1969 1998 2001)
+   "860" {:unit "TLS"} ; East Timor (2008)
+   "910" {:unit "PNG"} ; Papua New Guinea (1990 2012)
+   "935" {:unit "VUT"} ; Vanuatu (1988)
+   "940" {:unit "SLB"} ; Solomon Islands (2000)
+   "950" {:unit "FJI"} ; Fiji (1987 2000 2006)
+  }
+ :ucdp-conflicts
+ {"210/365" {:exclude "Forest Brothers (Estonia, 1946): Estonian territory under the USSR; Estonia enters 1991."}
+  "211/365" {:exclude "Latvian partisans (1946): Latvian territory under the USSR; Latvia enters 1991."}
+  "212/365" {:exclude "Lithuanian partisans (1946): Lithuanian territory under the USSR; Lithuania enters 1991."}
+  "213/365" {:exclude "UPA (Ukraine, 1946): Ukrainian territory under the USSR; Ukraine enters 1991."}
+  "376/365" {:exclude "Nagorno-Karabakh (1990): Azerbaijani SSR territory; Armenia and Azerbaijan enter 1991."}
+  "377/365" {:exclude "APF (Azerbaijan, 1990): Azerbaijani SSR territory; Azerbaijan enters 1991."}}}

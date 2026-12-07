@@ -62,7 +62,7 @@
   "{iso item evidence}. Where several items carry one ISO code, the reviewed
   row's or exclusion decides, so these must be reviewed (table checks)."
   [ev]
-  (reduce (fn [m [_ e]] (reduce #(update %1 %2 (fnil conj []) e) m (:iso e))) {} ev))
+  (apply merge-with into {} (for [[_ e] ev iso (:iso e)] {iso [e]})))
 
 (defn table
   "{:rows {iso cited-row} :excluded {iso why}} over `units`. A unit with a
