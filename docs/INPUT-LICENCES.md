@@ -325,3 +325,17 @@ Under this audit's standard (commercial use verifiably permitted), IMF Data is *
 - IMF Global Debt Database, gdd_* (row 157): yes-attr → **no**.
 - IMF FA and ICSD holdings and reserves (line 295): yes-attr → **no**.
 - World Bank indicators whose metadata names IMF as the source (row 13, PA.NUS.FCRF and FP.CPI.TOTL.ZG from IFS; and every other WDI code sourced from IMF IFS, BOP or GFS) are **unclear (upstream conflict)**. The World Bank labels them CC BY 4.0, but this audit's rule is that an upstream's terms carry through a compilation. A sweep of every WDI code the closures read, by its stated source, is the next audit step.
+
+## WDI codes by upstream source, 8 December 2026
+
+The 51 WDI codes in series.tsv, by stated source organisation, are listed in docs/open/wdi-sources.md. World Bank metadata labels 49 of them CC BY 4.0. The World Bank's dataset terms add that third-party indicators "may not be redistributed or reused without the consent of the original data provider". Under this audit's carry-through rule, row A's "World Bank WDI (47) yes-attr" splits as follows:
+
+- **yes-attr (18):**
+  - 13 World Bank's own estimates and compilations (IDS, Changing Wealth of Nations, PIP, ESMAP, national accounts);
+  - 3 FAO;
+  - 2 UIS, which are CC BY-SA 4.0, so share-alike applies to adapted material.
+- **unclear, upstream conflict (16):**
+  - 10 IMF: FP.CPI.TOTL.ZG, PA.NUS.FCRF, FI.RES.TOTL.MO, FM.LBL.BMNY.GD.ZS, FS.AST.PRVT.GD.ZS, BN.CAB.XOKA.GD.ZS, BX.KLT.DINV.WD.GD.ZS, BX.TRF.PWKR.DT.GD.ZS, GC.DOD.TOTL.GD.ZS, GC.TAX.TOTL.GD.ZS;
+  - 6 UN Comtrade: the TX/TM trade shares. Its licence agreement prohibits redistribution, publication or commercial exploitation without prior written UN permission.
+- **pending, upstream terms unread (13):** IEA 3, UN DESA 4, ITU 2, ILO 2, WIPO 2, UN IGME 1 and NCSES/Scopus 1. These are counted as not open until read. The sites refuse automated fetches.
+- **no (2):** SIPRI, unchanged.
