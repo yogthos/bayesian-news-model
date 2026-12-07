@@ -41,7 +41,7 @@ The one value that isn't data is `:st :resolutions`, a memoized function over th
 
 `finish` (`lattice.clj:1660`) can't be resumed from: it drops `:pending`, `:errors`, `:tension`, `:clim` and the frailty candidates. A snapshot is therefore the state `step` returns, not what `finish` returns.
 
-**The spec** is the set of functions `step` calls: `:target :gauges :offset :offset-add :exposure :prior :state`. It's built by `lb/build` (`tools/bnm/lattice_banking.clj:1159`) and `lp/build` (`tools/bnm/lattice_political.clj:479`), then layered by kind theory, sets, frailty gauges, aftermath gauges and direction gauges (`world_run.clj:765-793`).
+**The spec** is the set of functions `step` calls: `:target :gauges :offset :offset-add :exposure :prior :state`. It's built by `lb/build` (`src/bnm/lattice_banking.clj`) and `lp/build` (`tools/bnm/lattice_political.clj:479`), then layered by kind theory, sets, frailty gauges, aftermath gauges and direction gauges (`world_run.clj:765-793`).
 
 The spec closes over the tables read from the 69 inputs, through memoized closures and gauge tables built eagerly over start..end. It isn't serialized. It's rebuilt on load from the inputs, which are named by hash (see below). A snapshot records the hashes it was built on, and a load against different inputs is refused unless the host says it is moving to new inputs (see revisions).
 
@@ -203,3 +203,7 @@ Run from scratch to 2003-12, on to 2025, then finished: **all 53 files byte-iden
 The host provisions headroom above that peak and sets an explicit `JOLT_MAX_HEAP`. This is not a claim for low-memory machines, or for rebuilding per release or daily (Round 3 budgets those separately, and reuses specs while input hashes are unchanged). `finish`, which writes every historical output (6.5 GB peak), is a diagnostic, not the forecast path; `bnm.world/forecast` reads each kind's latest rows.
 
 **Deferred:** gzip and pruning. Neither is needed for correctness or for this envelope, so both are optional later improvements, each with its own parity check.
+
+### Step 3 done: model code in src (7 December 2026)
+
+The 18 `tools/` namespaces the world run needs moved to `src/` unchanged, keeping their namespace names, in three batches. After each batch, a full t192-rerank reproduce matched all 53 files byte for byte (036f7f2, 0de17ad, fe3ba0b). `world_run`, `world_step` and reporting stay in `tools/` as entry points. Old audits and plans keep the paths of their time.
