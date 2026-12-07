@@ -273,6 +273,55 @@
             (- t (long (get cat :known-lag 0))))]
     (if-let [c (floor-cut cat t)] (min p (long c)) p)))
 
+(defn ended-units
+  "The units whose coverage, in an edition with coverage `through` ({unit
+  month}), has ended: more than five years behind the edition's frontier
+  (its furthest unit). A unit a few years behind is late, not ended; its
+  deferred rows wait for it."
+  [through]
+  (let [fr (reduce max 0 (vals through))]
+    (into #{} (for [[u th] through :when (> (- fr (long th)) 60)] u))))
+
+(defn deferred-target
+  "Deferred labels (docs/ROUND3.md): the label of `units` for months (lo,
+  hi] from origin t frozen at issue, without reading the catalogue's
+  coverage: {:units :lo :hi}, the units at risk (`at-risk?`), or nil when
+  none is. Under :at-risk-train-final with :at-risk-published (t191-split)
+  :units are the units at risk as published, scored, and :learn-units
+  those at risk on the final data, learned. `resolve-label` gives its label
+  under an edition."
+  [cat units t lo hi]
+  (let [us (filterv #(at-risk? cat % t lo hi) units)]
+    (when (seq us)
+      (cond-> {:units us :lo lo :hi hi}
+        (and (:at-risk-train-final cat) (:at-risk-published cat))
+        (assoc :learn-units (filterv #(at-risk? (dissoc cat :at-risk-published) % t lo hi) units))))))
+
+(defn- decided
+  "The outcomes of `units` for (lo, hi] under edition `cat`, the units it
+  ends (:ended, else `ended-units`) and doesn't cover left out; nil while
+  any other unit isn't covered yet."
+  [cat units lo hi]
+  (let [ended (or (:ended cat) (ended-units (:through cat)))
+        os (for [u units :let [o (outcome cat u lo hi)] :when (not (and (= :uncovered o) (ended u)))] o)]
+    (when-not (some #{:uncovered} os) os)))
+
+(defn resolve-label
+  "A `deferred-target`'s label under edition `cat`: {:y :known-at} as
+  onset-target gives it once the edition covers the window; nil while a
+  unit not ended is uncovered (pending, never false); :unresolvable when
+  the edition has ended every unit."
+  [cat {:keys [units lo hi learn-units]}]
+  (when-let [ys (decided cat units lo hi)]
+    (if (empty? ys)
+      :unresolvable
+      (let [y (boolean (some true? ys))
+            row {:y y :known-at (label-known-at cat hi)}]
+        (if learn-units
+          (when-let [ls (decided cat learn-units lo hi)]
+            (if (seq ls) (assoc row :y (boolean (some true? ls)) :score y) (assoc row :learn false)))
+          row)))))
+
 (defn label-known-at
   "The month a window ending `hi` resolves: the release of hi's onsets for
   a catalogue published once a year (PIT 4, audit 9), else its :known-lag

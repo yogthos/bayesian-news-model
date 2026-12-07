@@ -406,3 +406,53 @@
                (when (lb/at-risk? cat "AAA" t lo hi)
                  (let [o (lb/outcome cat "AAA" lo hi)] (when-not (= :uncovered o) o))))
             (str [t lo hi]))))))
+
+(deftest a-deferred-label-is-the-issue-time-label-once-covered
+  ;; deferred labels (docs/ROUND3.md): risk frozen at issue, the outcome
+  ;; resolved later; under an edition that covers the window it is exactly
+  ;; onset-target's label, for every at-risk variant
+  (let [base {:onsets {"AAA" (sorted-set 24000 24030) "BBB" (sorted-set 24050)}
+              :busy {"AAA" (into (sorted-set) (range 24000 24012)) "BBB" (sorted-set)}
+              :from {"AAA" 0 "BBB" 0} :through {"AAA" 30000 "BBB" 30000}
+              :known-lag 18 :grid [12 0] :refractory 60}
+        pub (assoc base :at-risk-published true)
+        split (assoc pub :at-risk-train-final true)
+        deferred (fn [cat units t lo hi]
+                   (some->> (lb/deferred-target cat units t lo hi) (lb/resolve-label cat)))]
+    (doseq [[nm cat] {"base" base "published" pub "split" split}
+            units [["AAA"] ["BBB"] ["AAA" "BBB"]]
+            t (range 23999 24120 12)]
+      (is (= (lb/onset-target cat units t t (+ t 24)) (deferred cat units t t (+ t 24)))
+          (str nm " " units " " t)))))
+
+(deftest a-deferred-label-waits-for-coverage-and-never-reads-it-as-false
+  (let [cat {:onsets {"AAA" (sorted-set 100) "BBB" (sorted-set)} :busy {"AAA" (sorted-set) "BBB" (sorted-set)}
+             :from {"AAA" 0 "BBB" 0} :through {"AAA" 200 "BBB" 200} :known-lag 3}
+        d (lb/deferred-target cat ["AAA" "BBB"] 190 190 220)]
+    (testing "frozen at issue without reading coverage"
+      (is (= {:units ["AAA" "BBB"] :lo 190 :hi 220} d))
+      (is (nil? (lb/deferred-target (assoc-in cat [:busy "AAA"] (sorted-set 185)) ["AAA"] 190 190 220)) "busy: not at risk"))
+    (testing "uncovered: pending"
+      (is (nil? (lb/resolve-label cat d))))
+    (testing "a later edition covers it: resolved, true or false"
+      (let [ed2 (assoc cat :through {"AAA" 230 "BBB" 230})]
+        (is (= {:y false :known-at 223} (lb/resolve-label ed2 d)))
+        (is (= {:y true :known-at 223} (lb/resolve-label (update-in ed2 [:onsets "BBB"] conj 210) d)))))
+    (testing "one unit covered, the other at the frontier: pending"
+      (is (nil? (lb/resolve-label (assoc cat :through {"AAA" 230 "BBB" 200}) d))))
+    (testing "a unit the edition marks ended is left out"
+      (let [ed (assoc cat :through {"AAA" 230 "BBB" 200} :ended #{"BBB"})]
+        (is (= {:y false :known-at 223} (lb/resolve-label ed d)))))
+    (testing "a gap longer than five years reads as an end unless the edition says which units ended"
+      (is (= {:y false :known-at 223} (lb/resolve-label (assoc cat :through {"AAA" 230 "BBB" 150}) d))))
+    (testing "a temporary gap is not an end: the unit keeps the row pending, then counts"
+      (let [gap (assoc cat :through {"AAA" 230 "BBB" 150} :ended #{})
+            back (assoc cat :through {"AAA" 230 "BBB" 240} :onsets {"AAA" (sorted-set 100) "BBB" (sorted-set 215)})]
+        (is (nil? (lb/resolve-label gap d)))
+        (is (= {:y true :known-at 223} (lb/resolve-label back d)))))
+    (testing "every unit ended: explicitly unresolvable, never a false onset"
+      (is (= :unresolvable (lb/resolve-label (assoc cat :ended #{"AAA" "BBB"}) d))))))
+
+(deftest ended-units-are-those-long-behind-the-edition's-frontier
+  (let [th {"A" 300 "B" 288 "C" 264 "D" 240 "E" 239}]
+    (is (= #{"E"} (lb/ended-units th)) "more than five years behind; a lag of a few years is not an end")))
