@@ -100,3 +100,16 @@ The search is in docs/open/conflict-candidates.md. It quotes publisher terms; an
 | the 3 COW NMC vintages | as-of editions of tpop/upop/milex/milper | Dropped with the variables; WDI's editions (wdi-editions.tsv) date the replacements. | - |
 
 What follows from this (to be measured, not assumed): conflict_onset keeps a long history through Clio Infra; war_onset and coup learn from 1946 and 1945. The others-counts every kind reads take their pre-1946 war and coup counts from the same catalogues, so they lose that history.
+
+**8 December 2026, review, still before any refit: the pre-1946 conflict target.** Clio Infra's internal conflicts are a new target, not a replacement for COW's: 32+ deaths, occurrence only, against COW's 1,000-death wars. Their zero semantics were checked in the copy we hold, V-Dem v16 Full+Others `e_miinterc` (CC BY-SA 4.0). The codebook says the source has only 1s and missing values. Following Brecke's instructions, V-Dem recodes missing as 0 for countries with at least one 1 anywhere in the 1500-present series, and leaves all-missing countries missing. The evidence script is docs/open/clio_check.clj; its input was extracted from vdem.RData with Rscript (country_text_id, year, e_miinterc). With an onset counted only at a 1 after an observed 0:
+
+- 171 countries have a series, ending in 2000 for all of them. Six states have none (BHS BLZ BRN SSD TWN XKX): their long catalogue would be absent, not peaceful. There are 740 interior unobserved years. 13 runs start with no observed zero before them and are not onsets (4 of them in 1816-1945).
+- There are 218 onsets in 1816-1945; 43 countries have more than one.
+- Agreement within a year:
+  - COW's 1816-1945 onsets are matched by Clio in 64 of 182 cases.
+  - Clio's are matched by COW in 57 of 218.
+  - On the overlap with UCDP, 1946-2000, UCDP's onsets are matched by Clio in 91 of 412 cases, and Clio's by UCDP in 79 of 150.
+
+**Decision, on licence, coverage and agreement alone, with no refit run:** conflict_onset's long catalogue is dropped too, so it starts in 1946 like war_onset and coup. Clio agrees with UCDP on under a quarter of UCDP's onsets, so a Clio-UCDP splice would change what the label means in 1946. One operational target (UCDP from 1946) is kept for the whole history instead. Clio stays a candidate for a separately registered study, not this one.
+
+**Bug found while checking coverage.** data/derived/political-states.csv (scripts/political-long.py, from Gleditsch-Ward names through `iso3_of_name`) is missing CIV, STP, SYC, VUT and YEM; their names didn't match. Their political units default to the modern start year. The file is a Gleditsch-Ward derivative (unclear) and is rebuilt from open inputs in this study, with an explicit code table and a test that every UCDP and Cline unit is in it. t192-rerank's reference keeps the file as it was, and that is recorded with the comparison.
