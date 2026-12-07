@@ -476,3 +476,20 @@
       (is (= ((lp/target-fn scales cat members) :year "AAA" t)
              ((:resolve sp) ((:deferred-target sp) :year "AAA" t)))
           (str t)))))
+
+(deftest a-window-over-a-gap-is-uncovered
+  ;; a catalogue's from/through is one span, so years inside it with no
+  ;; source data read as calm; :gaps holds those months, and a window that
+  ;; touches one is not a label either way (OPEN-BASELINE, uncovered windows)
+  (let [y (fn [yr] (* 12 yr))
+        cat {:onsets {"AAA" (sorted-set (y 2005))} :busy {}
+             :from {"AAA" (y 1990)} :through {"AAA" (+ 11 (y 2020))}
+             :gaps {"AAA" (into (sorted-set) (range (y 2010) (y 2012)))}}
+        t (fn [yr] (+ 11 (y yr)))]
+    (is (nil? (#'lb/onset-in? cat "AAA" (t 2009) (t 2009) (+ (t 2009) 24))) "2010-11 is a gap")
+    (is (= :uncovered (lb/outcome cat "AAA" (t 2009) (+ (t 2009) 24))))
+    (is (false? (#'lb/onset-in? cat "AAA" (t 2013) (t 2013) (+ (t 2013) 24))) "after the gap, covered")
+    (is (true? (#'lb/onset-in? cat "AAA" (t 2003) (t 2003) (+ (t 2003) 24))))
+    (is (false? (lb/outcome cat "AAA" (t 2013) (+ (t 2013) 24))))
+    (testing "a catalogue without :gaps is unchanged"
+      (is (false? (#'lb/onset-in? (dissoc cat :gaps) "AAA" (t 2009) (t 2009) (+ (t 2009) 24)))))))

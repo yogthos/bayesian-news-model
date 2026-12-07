@@ -25,7 +25,9 @@
 
   Writes data/derived/econ-events.csv (kind,iso,month,busy: the onset's
   month and how many months it is under way) and data/derived/
-  econ-coverage.csv (kind,iso,from,through, in months)."
+  econ-coverage.csv (kind,iso,from,through, in months), and data/derived/
+  econ-gaps.csv (the same form): years inside a currency or inflation
+  span whose rule needs a year without data."
   (:require [bnm.lattice-banking :as lb]
             [bnm.named :as nm]
             [bnm.political-gauges :as pg]
@@ -153,24 +155,59 @@
       :through (into {} (for [[u {:keys [through]}] by-iso] [u (if months through (+ 11 (* 12 through)))]))
       :known-lag 18})))
 
+(defn unknown-years
+  "The years inside the span of `ys` (years with data), from `lead` years
+  after its first, whose rule needs a year `ys` lacks: the year itself or
+  one of the `lead` before it. Neither an onset nor its absence can be read
+  there, so they are gaps, not calm years."
+  [ys lead]
+  (if (empty? ys)
+    #{}
+    (set (for [y (range (+ lead (apply min ys)) (inc (apply max ys)))
+               :when (some #(not (contains? ys %)) (range (- y lead) (inc y)))]
+           y))))
+
+(defn gap-rows
+  "Rows of econ-gaps.csv (kind iso from through, in months) for a unit's
+  unknown years, consecutive years merged."
+  [kind u years]
+  (->> (sort years)
+       (reduce (fn [acc y] (if (= (dec y) (second (peek acc))) (conj (pop acc) [(first (peek acc)) y]) (conj acc [y y]))) [])
+       (mapv (fn [[a b]] [kind u (* 12 a) (+ 11 (* 12 b))]))))
+
+(defn- reduce-csv
+  "`f` reduced over the comma-split rows of the CSV at `path` after its
+  header, from {}."
+  [path f]
+  (with-open [r (io/reader path)]
+    (reduce (fn [acc l] (f acc (str/split l #","))) {} (rest (line-seq r)))))
+
+(defn- write-csv! [path header rows]
+  (with-open [w (io/writer path)]
+    (.write w (str header "\n"))
+    (doseq [r rows] (.write w (str (str/join "," r) "\n")))))
+
 (defn read-catalogues
-  "{kind lattice catalogue} from data/derived/econ-events.csv and
-  econ-coverage.csv, or from `events` and `coverage` files in their form
-  (bnm-7yg.8.11's sovereign catalogues)."
-  ([] (read-catalogues "data/derived/econ-events.csv" "data/derived/econ-coverage.csv"))
-  ([events coverage]
-  (let [ev (with-open [r (io/reader events)]
-             (reduce (fn [acc l] (let [[k u m b] (str/split l #",")] (update-in acc [k u] (fnil conj []) [(parse-long m) (parse-long b)])))
-                     {} (rest (line-seq r))))
-        cov (with-open [r (io/reader coverage)]
-              (reduce (fn [acc l] (let [[k u a b] (str/split l #",")] (assoc-in acc [k u] [(parse-long a) (parse-long b)])))
-                      {} (rest (line-seq r))))]
+  "{kind lattice catalogue} from data/derived/econ-events.csv,
+  econ-coverage.csv and econ-gaps.csv where it exists, or from `events`,
+  `coverage` and optionally `gaps` files in their form (bnm-7yg.8.11's
+  sovereign catalogues). A gap's months are the catalogue's :gaps."
+  ([] (read-catalogues "data/derived/econ-events.csv" "data/derived/econ-coverage.csv"
+                       (when (.exists (io/file "data/derived/econ-gaps.csv")) "data/derived/econ-gaps.csv")))
+  ([events coverage] (read-catalogues events coverage nil))
+  ([events coverage gaps]
+  (let [ev (reduce-csv events (fn [acc [k u m b]] (update-in acc [k u] (fnil conj []) [(parse-long m) (parse-long b)])))
+        cov (reduce-csv coverage (fn [acc [k u a b]] (assoc-in acc [k u] [(parse-long a) (parse-long b)])))
+        gap (if gaps
+              (reduce-csv gaps (fn [acc [k u a b]] (update-in acc [k u] (fnil into (sorted-set)) (range (parse-long a) (inc (parse-long b))))))
+              {})]
     (into {} (for [k kinds]
-               [k {:onsets (into {} (for [[u _] (cov k)] [u (into (sorted-set) (map first (get-in ev [k u])))]))
-                   :busy (into {} (for [[u _] (cov k)] [u (into (sorted-set) (mapcat (fn [[m b]] (range m (+ m b))) (get-in ev [k u])))]))
-                   :from (into {} (for [[u [a _]] (cov k)] [u a]))
-                   :through (into {} (for [[u [_ b]] (cov k)] [u b]))
-                   :known-lag 18}])))))
+               [k (cond-> {:onsets (into {} (for [[u _] (cov k)] [u (into (sorted-set) (map first (get-in ev [k u])))]))
+                           :busy (into {} (for [[u _] (cov k)] [u (into (sorted-set) (mapcat (fn [[m b]] (range m (+ m b))) (get-in ev [k u])))]))
+                           :from (into {} (for [[u [a _]] (cov k)] [u a]))
+                           :through (into {} (for [[u [_ b]] (cov k)] [u b]))
+                           :known-lag 18}
+                    (seq (gap k)) (assoc :gaps (gap k)))])))))
 
 (defn- by-year
   "{year value} of a db series, each year's last observation, in the series'
@@ -222,7 +259,7 @@
         annual (pg/read-annual)
         fiscal (pg/read-annual "data/derived/fiscal.csv")
         span (fn [ys lead] (when (seq ys) [(+ lead (apply min ys)) (apply max ys)]))
-        out (atom []) cov (atom [])
+        out (atom []) cov (atom []) gaps (atom [])
         add! (fn [k u onsets [a b] & [months busy]]
                (when (and a b (<= a b))
                  (swap! cov conj [k u a b months])
@@ -239,6 +276,8 @@
             gmd-sov (onsets-of-runs (keys (get-in fiscal ["gmd_sovereign" u] {})))]
         (add! "currency_crisis" u (lb/currency-crises fx) (span (keys fx) 2))
         (add! "inflation_crisis" u (inflation-crises infl) (span (keys infl) 1))
+        (swap! gaps into (gap-rows "currency_crisis" u (unknown-years (set (keys fx)) 2)))
+        (swap! gaps into (gap-rows "inflation_crisis" u (unknown-years (set (keys infl)) 1)))
         (add! "growth_collapse" u (growth-collapses levels) (span (keys levels) 16))
         ;; Laeven & Valencia cover every IMF member 1970-2017, the Global Macro
         ;; Database to 2023; Reinhart & Rogoff reach further back for their seventy
@@ -250,14 +289,11 @@
         (when (seq food)
           (let [qs (map #(quot % 3) (keys food))]
             (add! "food_price_shock" u (quarterly-food-onsets food) [(* 3 (+ 12 (apply min qs))) (+ 2 (* 3 (apply max qs)))] true 3)))))
-    (with-open [w (io/writer "data/derived/econ-events.csv")]
-      (.write w "kind,iso,month,busy\n")
-      (doseq [[k u o busy months] (sort @out)]
-        (.write w (str k "," u "," (if months o (* 12 o)) "," busy "\n"))))
-    (with-open [w (io/writer "data/derived/econ-coverage.csv")]
-      (.write w "kind,iso,from,through\n")
-      (doseq [[k u a b months] (sort @cov)]
-        (.write w (str k "," u "," (if months a (* 12 a)) "," (if months b (+ 11 (* 12 b))) "\n"))))
+    (write-csv! "data/derived/econ-events.csv" "kind,iso,month,busy"
+                (for [[k u o busy months] (sort @out)] [k u (if months o (* 12 o)) busy]))
+    (write-csv! "data/derived/econ-coverage.csv" "kind,iso,from,through"
+                (for [[k u a b months] (sort @cov)] [k u (if months a (* 12 a)) (if months b (+ 11 (* 12 b)))]))
+    (write-csv! "data/derived/econ-gaps.csv" "kind,iso,from,through" (sort @gaps))
     (doseq [k kinds]
       (println (format "%-18s %4d onsets in %3d countries" k (count (filter #(= k (first %)) @out))
                        (count (set (map second (filter #(= k (first %)) @out)))))))))

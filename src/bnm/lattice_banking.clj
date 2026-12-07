@@ -178,6 +178,13 @@
                 (assoc-in [:onsets unit] (into (sorted-set) (known-onsets cat unit t))))
       (:barred cat) (assoc-in [:barred unit] (set (filter #(<= (dec (long %)) pt) (get-in cat [:barred unit] #{})))))))
 
+(defn- gap-in?
+  "Whether months (lo, hi] touch a month of `unit` that `cat`'s :gaps
+  holds: inside its from-through span but without source data, so neither
+  an onset nor its absence can be read there."
+  [cat unit lo hi]
+  (boolean (seq (subseq (get-in cat [:gaps unit] (sorted-set)) > lo <= hi))))
+
 (defn- onset-in?
   "Whether `unit` has an onset in months (lo, hi] as seen from origin t, or
   nil when its catalogue does not cover them or it is not at risk: a crisis
@@ -189,7 +196,7 @@
   catalogue's onsets either way."
   [{:keys [onsets from through grid] :as cat} unit t lo hi]
   (let [risk (if (:at-risk-published cat) (published-at-risk cat unit t) cat)]
-    (when (and (from unit) (<= (from unit) (inc lo)) (<= hi (through unit))
+    (when (and (from unit) (<= (from unit) (inc lo)) (<= hi (through unit)) (not (gap-in? cat unit lo hi))
                (empty? (subseq (get-in risk [:busy unit] (sorted-set)) >= (- t 11) <= lo))
                (or (nil? grid) (possible-onset? risk unit lo hi)))
       (boolean (seq (subseq (onsets unit) > lo <= hi))))))
@@ -209,9 +216,10 @@
 (defn outcome
   "Whether `unit` had an onset in months (lo, hi] under the edition `cat`
   holds: true or false when the edition covers the window, :uncovered when
-  it doesn't reach hi, which is never read as false."
-  [{:keys [onsets through]} unit lo hi]
-  (if (<= hi (through unit))
+  it doesn't reach hi or touches one of its :gaps, which is never read as
+  false."
+  [{:keys [onsets through] :as cat} unit lo hi]
+  (if (and (<= hi (through unit)) (not (gap-in? cat unit lo hi)))
     (boolean (seq (subseq (onsets unit) > lo <= hi)))
     :uncovered))
 

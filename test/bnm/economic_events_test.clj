@@ -136,3 +136,23 @@
         lv (ee/per-head-levels {2024 50.0} db "AAA")]
     (is (< (Math/abs (- 66.55 (double (lv 2027)))) 1e-9))
     (is (nil? (lv 2028)))))
+
+(deftest years-a-rule-cannot-read
+  ;; inside a series' span, a year whose rule needs a missing year (its own
+  ;; or the `lead` before it) is unknown, not calm (OPEN-BASELINE)
+  (is (= #{} (ee/unknown-years #{2000 2001 2002 2003} 2)))
+  (is (= #{2003 2004 2005 2006 2007} (ee/unknown-years #{2000 2001 2002 2004 2006 2007 2008} 2)))
+  (is (= #{2003 2004} (ee/unknown-years #{2000 2001 2002 2004 2005} 1)))
+  (is (= #{} (ee/unknown-years #{} 1))))
+
+(deftest catalogues-read-their-gaps
+  (let [dir (str (System/getProperty "java.io.tmpdir") "/bnm-ee-gaps-" (System/currentTimeMillis))
+        ev (str dir "-ev.csv") cov (str dir "-cov.csv") gaps (str dir "-gaps.csv")]
+    (spit ev "kind,iso,month,busy\ncurrency_crisis,AAA,24000,12\n")
+    (spit cov "kind,iso,from,through\ncurrency_crisis,AAA,23640,24299\n")
+    (spit gaps "kind,iso,from,through\ncurrency_crisis,AAA,24120,24143\n")
+    (let [c (get (ee/read-catalogues ev cov gaps) "currency_crisis")]
+      (is (= (into (sorted-set) (range 24120 24144)) (get-in c [:gaps "AAA"])))
+      (is (nil? (get-in (get (ee/read-catalogues ev cov) "currency_crisis") [:gaps "AAA"]))))
+    (is (= [["currency_crisis" "AAA" 24120 24143] ["currency_crisis" "AAA" 24168 24179]]
+           (ee/gap-rows "currency_crisis" "AAA" #{2010 2011 2014})))))
