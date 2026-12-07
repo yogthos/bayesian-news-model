@@ -325,3 +325,33 @@ After windowing, 19 and 21 onsets differ (with the mappings). Most come from the
 - **inflation_crisis: BIS long CPI only.** FAOSTAT stays pending; restoring it later is a new input change. Labels exist only for country-years BIS covers. The 71 of 116 WDI onsets in years no open CPI covers (more under BIS alone) are reported as lost. Uncovered country-years are missing, never calm.
 - **banking_crisis: held.** ESRB alone covers European countries only. Issuing it would need a covered-region candidate with matching UI and eligibility scope, and that is not predeclared here.
 - **food_price_shock and market_crash:** pending on FAOSTAT and OECD terms. They are excluded until those are read.
+
+## Refit plumbing: an overlay data directory, 8 December 2026
+
+The refit reads its inputs from about 15 hard-wired paths (`bnm.base/inputs`, the 69 files). Rather than thread a path map through them, the open refit runs in an **overlay**: a directory whose `data/` holds only the open closure.
+
+- An open file is linked to the original.
+- A replaced file is linked to its open build under data/derived/open/.
+- A blocked or pending file is **absent**, so any read of it fails loudly instead of leaking in.
+
+The code is unchanged, so t192's flag-off parity is untouched. The overlay builder will record each file's hash in the refit manifest.
+
+The 69 inputs, by what the overlay holds:
+
+| input | overlay | state |
+|---|---|---|
+| slow/series.tsv, slow/variables.tsv | open build (bnm.open-slow): 89 of 194 variables | built (62ed0b6) |
+| derived/political-states.csv | open build (bnm.open-states) | built |
+| derived/econ-events.csv, econ-coverage.csv (+ econ-gaps.csv) | open build: currency and inflation (bnm.open-econ), plus growth_collapse (Maddison and WDI GDP per head, both open) | currency and inflation built; growth to add |
+| slow/events.tsv, derived/onset-history.tsv, slow/coverage.tsv | open build: UCDP/Cline onsets (bnm.open-events), GDELT surges; no banking (held), no market_crash (pending OECD) | to build (merge) |
+| derived/political-long.csv | open build from the open events | to build |
+| derived/political-annual.csv | open build: V-Dem, Maddison, and the NMC replacements (WDI/Maddison population, which waits on UN DESA terms; urbanisation from 1960); military gauges dropped | to build |
+| derived/global-monthly.tsv | open build: BIS EER, Pink Sheet food and oil; VIX and BAA dropped | to build |
+| fast/series.tsv | open build: BIS XRU and Pink Sheet; the OECD-via-FRED spread and PortWatch dropped | to build |
+| derived/lattice-annual.csv | open build: BVX (CC0) and EPWT; MV, WID, GDD and Romer dropped | to build |
+| derived/rer-annual.tsv | open build from BIS FX and CPI (port of scripts/rer-annual.py) | to build |
+| raw/slow/pwt/pwt110-full.csv, raw/vintages/MANIFEST.tsv | linked | open |
+| raw/vintages: Maddison, PWT, V-Dem editions | linked where the edition's licence is verified; otherwise absent | to check per edition |
+| raw/vintages/wdi (first-published, 2 editions) | linked for World Bank-own codes; SP.POP.GROW waits on UN DESA | partly pending |
+| fiscal.csv, fiscal-series.tsv (GMD), jst-credit-gap.csv and jst.csv (JST), kaopen.csv (Chinn-Ito), lv2026.csv and the LV vintages (IMF), rr/onsets.csv (RR), cow-nmc vintages (COW), sovereign-boc*.csv (held kind), lattice-quarterly.csv (OECD, pending) | absent | blocked, held or pending |
+| runs/r10-avail-clip/preds.tsv (the known run) | absent: refitted from the open closure or its offsets dropped (point 4) | to decide at refit |
