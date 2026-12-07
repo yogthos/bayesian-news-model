@@ -1253,16 +1253,12 @@
   busy to its end (`spans-path`, bnm-suj). Every input
   as published at each origin (docs/AVAILABILITY.md)."
   ([end known-run] (build end known-run {}))
-  ([end known-run {:keys [gauge-std dated-credit theory-offset theory-world theory-outside-panel recession-hold backcast at-risk-published at-risk-train-final banking-spans]}]
+  ([end known-run {:keys [gauge-std dated-credit theory-offset theory-world theory-outside-panel backcast at-risk-published at-risk-train-final banking-spans]}]
   (let [variables (st/read-variables "data/slow/variables.tsv")
         ;; --backcast exclude: series.tsv's later compilations no earlier than public
         sopts (fn [extra] (cond-> extra (= :exclude backcast) (assoc :backcast-before (nm/backcast-before variables))))
         db (nm/load-series "data/slow/series.tsv" variables (sopts {}))
         jst-rows (mh/read-jst "data/raw/slow/jst/jst.csv")
-        ;; --recession-hold (bnm-5lr): real growth and inflation, as published
-        gdb (when recession-hold
-              (nm/load-series "data/slow/series.tsv" variables
-                              (sopts {:vars #{"economy/gdp_growth" "economy/inflation"}})))
         dated (when dated-credit (dated-credit-inputs db jst-rows))
         jst (into {} (for [r (mh/build jst-rows (mh/read-intensity nil) (mh/read-regimes) (mh/read-credit-gap) dated)]
                        [[(:iso r) (:year r)] r]))
