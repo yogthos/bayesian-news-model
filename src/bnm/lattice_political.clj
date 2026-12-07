@@ -464,16 +464,21 @@
                                          :when np]
                                      [s np]))))))
 
+(defn- catalogues-from
+  "{kind catalogue} from the event sets, coverage, long catalogue and
+  states. A kind the long catalogue holds no rows of starts at its modern
+  first year (the open baseline drops the pre-1946 catalogues), never at
+  the long one's, which would read the years between as calm."
+  [sets cov long states]
+  (into {} (for [k kinds]
+             [k (pg/catalogue {:kind k :sets sets :coverage-q (cov k) :long (get long k {}) :states states
+                               :long-from (if (seq (get long k)) (pg/long-from k) (pg/modern k)) :modern (pg/modern k)})])))
+
 (defn catalogues
   "{kind catalogue} for every political kind."
   []
-  (let [sets (on/read-event-sets "data/slow/events.tsv")
-        cov (into {} (on/read-coverage "data/slow/coverage.tsv"))
-        long (pg/read-long)
-        states (pg/read-states)]
-    (into {} (for [k kinds]
-               [k (pg/catalogue {:kind k :sets sets :coverage-q (cov k) :long (get long k {}) :states states
-                                 :long-from (pg/long-from k) :modern (pg/modern k)})]))))
+  (catalogues-from (on/read-event-sets "data/slow/events.tsv") (into {} (on/read-coverage "data/slow/coverage.tsv"))
+                   (pg/read-long) (pg/read-states)))
 
 (defn build
   "The spec for `kind` to month `end`, from the data on disk; `cats` (every

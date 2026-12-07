@@ -189,3 +189,14 @@
   (let [rs (:releases (lp/year-row-opts (* 12 2027)))]
     (is (= 2016 (bnm.known/published rs "nmc" "USA" (* 12 2027))))
     (is (= 2025 (bnm.known/published rs "vdem" "USA" (* 12 2027))) "other sources as listed")))
+
+(deftest a-kind-without-a-long-catalogue-starts-at-its-modern-one
+  ;; the open baseline drops the pre-1946 catalogues (OPEN-BASELINE): with
+  ;; no long rows a kind's coverage must start at its modern first year, or
+  ;; a state's years from its entry to then would read as calm
+  (let [sets {:onsets {"conflict_onset" {"CHE" #{}}} :spans {} :lags {}}
+        states {"CHE" [1848 2026]}
+        with-long (#'bnm.lattice-political/catalogues-from sets (zipmap bnm.lattice-political/kinds (repeat 100)) {"conflict_onset" {"CHE" #{1850}}} states)
+        without (#'bnm.lattice-political/catalogues-from sets (zipmap bnm.lattice-political/kinds (repeat 100)) {} states)]
+    (is (= (* 12 1848) (get-in with-long ["conflict_onset" :from "CHE"])))
+    (is (= (* 12 1946) (get-in without ["conflict_onset" :from "CHE"])))))
