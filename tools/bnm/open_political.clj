@@ -14,6 +14,7 @@
     data/derived/open/onset-history.tsv      bnm.onset-history of the open events
     data/derived/open/political-long.csv     header only: the pre-1946 catalogues
                                              (COW, Archigos) are dropped
+    data/derived/open/political-annual.csv   V-Dem and Maddison rows only (open-annual-row?)
 
   jolt -A:tools -M -m bnm.open-political"
   (:require [bnm.geo :as geo]
@@ -37,6 +38,20 @@
   (with-open [r (io/reader path)]
     (vec (filter #(keep? (first %)) (map #(str/split % #"\t" -1) (line-seq r))))))
 
+(defn open-annual-row?
+  "A political-annual.csv row the open baseline keeps: V-Dem (CC BY-SA 4.0)
+  and Maddison 2023 (CC BY 4.0). NMC is dropped; its population and
+  urbanisation replacements (WDI, UN DESA) wait on UN DESA's terms, and its
+  military series have no open replacement."
+  [line]
+  (boolean (re-find #"^[^,]+,\d+,(vdem_|mad_)" line)))
+
+(defn- write-annual! [from to]
+  (with-open [r (io/reader from) w (io/writer to)]
+    (let [[h & ls] (line-seq r)]
+      (.write w (str h "\n"))
+      (doseq [l ls :when (open-annual-row? l)] (.write w (str l "\n"))))))
+
 (defn -main [& _]
   (let [{:keys [rows]} (os/table (geo/countries) (os/evidence) (os/reviewed))
         {:keys [events excluded coverage]} (oe/build)
@@ -53,5 +68,6 @@
     (write-tsv! (str dir "coverage.tsv") open-coverage)
     (write-tsv! (str dir "onset-history.tsv") (oh/history (oh/known-onsets (map #(str/join "\t" %) open-events)) (oh/units) 1946 2026))
     (spit (str dir "political-long.csv") "kind,iso,year,source\n")
+    (write-annual! "data/derived/political-annual.csv" (str dir "political-annual.csv"))
     (println (count rows) "states," (count events) "events," (count excluded) "excluded, frontier" frontier ";"
              (count open-events) "open events," (sort (frequencies (map first open-events))))))
