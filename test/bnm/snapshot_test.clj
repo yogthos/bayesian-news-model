@@ -102,3 +102,17 @@
     (is (identical? (:ist (back 0)) (:ist (back 2))) "one origin, one state")
     (is (not (identical? (:ist (back 0)) (:ist (back 3)))) "two origins, two states")
     (is (not (re-find #"#bnm/def \[0.1\]" (snap/write-str rows))) "a value seen once is written plainly")))
+
+(deftest equal-maps-are-written-alike
+  ;; Jolt keeps a map assoc'd past eight keys an array map, which iterates
+  ;; in insertion order, while one read back is a hash map: equal states
+  ;; must still write the same bytes (the world store addresses by them)
+  (let [a (reduce (fn [m i] (assoc m (keyword (str "k" i)) {[:year (str "p" i)] i})) {} (range 12))
+        b (into {} (reverse (seq a)))
+        mixed-a (reduce (fn [m k] (assoc m k 1)) {} [:a "b" [:c "d"] 3 :e "f" [:g] 8 :i])
+        mixed-b (into {} (reverse (seq mixed-a)))]
+    (is (= a b))
+    (is (= (snap/write-str a) (snap/write-str b)))
+    (is (= (snap/write-str mixed-a) (snap/write-str mixed-b)) "keys of different types too")
+    (is (= #{1 2 3 :x "y"} (snap/read-str (snap/write-str #{1 2 3 :x "y"}))))
+    (is (= (snap/write-str (into #{} (range 20))) (snap/write-str (into #{} (reverse (range 20))))) "and sets")))
