@@ -2,6 +2,7 @@
   (:require [bnm.aftermath :as af]
             [bnm.benchmarks :as bm]
             [bnm.lattice-banking :as lb]
+            [bnm.lattice-political :as lp]
             [bnm.watchlist :as wl]
             [bnm.known]
             [bnm.stocks :as sk]
@@ -456,3 +457,22 @@
 (deftest ended-units-are-those-long-behind-the-edition's-frontier
   (let [th {"A" 300 "B" 288 "C" 264 "D" 240 "E" 239}]
     (is (= #{"E"} (lb/ended-units th)) "more than five years behind; a lag of a few years is not an end")))
+
+(deftest a-deferred-row-at-risk-only-as-published-is-not-learned
+  (let [split {:onsets {"AAA" (sorted-set 24000)}
+               :busy {"AAA" (into (sorted-set) (range 24000 24012))}
+               :from {"AAA" 0} :through {"AAA" 30000} :known-lag 18 :grid [12 0] :refractory 60
+               :at-risk-published true :at-risk-train-final true}]
+    (is (false? (:learn (lb/deferred-target split ["AAA"] 24011 24011 24035))) "frozen at issue, like onset-target's")))
+
+(deftest the-kind-specs-carry-deferred-labels
+  ;; each builder gives the lattice :deferred-target and :resolve over the
+  ;; same catalogue and members as :target
+  (let [cat {:onsets {"AAA" (sorted-set 24030)} :busy {"AAA" (sorted-set)} :from {"AAA" 0} :through {"AAA" 30000} :known-lag 3}
+        members (fn [_] ["AAA"])
+        scales [{:name :year :per 12 :horizon 24 :offset 0}]
+        sp (lb/deferred-labels scales cat members)]
+    (doseq [t [24011 24023 24035]]
+      (is (= ((lp/target-fn scales cat members) :year "AAA" t)
+             ((:resolve sp) ((:deferred-target sp) :year "AAA" t)))
+          (str t)))))

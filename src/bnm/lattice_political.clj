@@ -429,6 +429,8 @@
      :start start :end end
      :forget 0.995
      :target (target-fn scales cat members)
+     :deferred-target (:deferred-target (lb/deferred-labels scales cat members))
+     :resolve (:resolve (lb/deferred-labels scales cat members))
      :gauges gauges
      :gauge-width widths
      :gauge-groups (let [qg (if fin financial-quarter-groups quarter-groups)

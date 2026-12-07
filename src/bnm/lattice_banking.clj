@@ -293,9 +293,12 @@
   [cat units t lo hi]
   (let [us (filterv #(at-risk? cat % t lo hi) units)]
     (when (seq us)
-      (cond-> {:units us :lo lo :hi hi}
-        (and (:at-risk-train-final cat) (:at-risk-published cat))
-        (assoc :learn-units (filterv #(at-risk? (dissoc cat :at-risk-published) % t lo hi) units))))))
+      (let [d {:units us :lo lo :hi hi}]
+        (if (and (:at-risk-train-final cat) (:at-risk-published cat))
+          (let [ls (filterv #(at-risk? (dissoc cat :at-risk-published) % t lo hi) units)]
+            ;; at risk only as published: scored, never learned (t191-split)
+            (cond-> (assoc d :learn-units ls) (empty? ls) (assoc :learn false)))
+          d)))))
 
 (defn- decided
   "The outcomes of `units` for (lo, hi] under edition `cat`, the units it
@@ -321,6 +324,18 @@
           (when-let [ls (decided cat learn-units lo hi)]
             (if (seq ls) (assoc row :y (boolean (some true? ls)) :score y) (assoc row :learn false)))
           row)))))
+
+(defn deferred-labels
+  "The lattice's deferred-label pair (docs/ROUND3.md) over `scales`, `cat`
+  and `members`, as :target reads them: :deferred-target, the row's risk
+  frozen at issue, and :resolve, its label under `cat` as held now. Used
+  only under :deferred-labels."
+  [scales cat members]
+  {:deferred-target (fn [scale place t]
+                      (let [{:keys [offset horizon]} (first (filter #(= scale (:name %)) scales))
+                            lo (+ t offset) hi (+ t offset horizon)]
+                        (deferred-target cat (members place) t lo hi)))
+   :resolve #(resolve-label cat %)})
 
 (defn label-known-at
   "The month a window ending `hi` resolves: the release of hi's onsets for
@@ -1165,6 +1180,8 @@
                (let [{:keys [offset horizon]} (first (filter #(= scale (:name %)) scales))
                      lo (+ t offset) hi (+ t offset horizon)]
                  (onset-target cat (members place) t lo hi)))
+     :deferred-target (:deferred-target (deferred-labels scales cat members))
+     :resolve (:resolve (deferred-labels scales cat members))
      :gauges gauges
      :gauge-width widths
      :gauge-groups {:quarter-lead quarter-groups :quarter-w2 quarter-groups
