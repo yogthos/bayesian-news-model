@@ -544,6 +544,16 @@
     (update cats lb/kind lb/with-editions (lb/banking-editions (mh/read-jst "data/raw/slow/jst/jst.csv")) allow-backcast)
     cats))
 
+(defn kinds-choice
+  "--kinds k1,k2 (the open base): the kinds a run catalogues and steps, a
+  set; nil, every kind. A name that is no kind is refused."
+  [{v :kinds}]
+  (when v
+    (let [ks (set (str/split v #","))]
+      (when-let [bad (seq (remove kinds/tiers ks))]
+        (throw (ex-info (str "bnm.world-run: --kinds names no such kind: " (str/join "," bad)) {:kinds bad})))
+      ks)))
+
 (defn run-catalogues
   "The catalogues a run with `opts` fits and scores on: --sovereign-catalogue
   and --at-risk applied to bnm.kinds/catalogues, each at its publication.
@@ -551,7 +561,7 @@
   [opts]
   (let [cat-db (when (:at-risk opts)
                  (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts)))]
-    (cond-> (-> (kinds/catalogues)
+    (cond-> (-> (kinds/catalogues (kinds-choice opts))
                 (sovereign-outcomes (:sovereign-catalogue opts)
                                     #(get (ee/read-catalogues (str "data/derived/sovereign-" % ".csv")
                                                               (str "data/derived/sovereign-" % "-coverage.csv"))

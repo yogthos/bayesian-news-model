@@ -52,7 +52,12 @@
     (spit (str dir "/principal.tsv") (str principal))
     (println "wrote" dir)))
 
-(defn -main [cmd & args]
+(defn -main [& argv]
+  ;; --base open first selects the open base (bnm.base), never a default
+  (let [[b argv] (if (= "--base" (first argv)) [(keyword (second argv)) (drop 2 argv)] [:t192 argv])
+        [cmd & args] argv]
+    (when-not (#{:t192 :open} b) (throw (ex-info (str "world-step: no base " (name b)) {:base b})))
+    (binding [w/*base* b]
   (case cmd
     "step" (let [[root t kind] args] (w/step-kind! root (parse-long t) kind))
     "commit" (let [[root t] args] (w/commit! root (parse-long t)))
@@ -63,5 +68,5 @@
     "finish" (let [[root out] args] (finish! root out))
     "pending" (let [[root] args]
                 (doseq [[k {:keys [rows unresolved oldest-age bytes]}] (w/pending root)]
-                  (println (str k "\t" rows "\t" unresolved "\t" (or oldest-age "") "\t" bytes)))))
-  (shutdown-agents))
+                  (println (str k "\t" rows "\t" unresolved "\t" (or oldest-age "") "\t" bytes))))))
+  (shutdown-agents)))

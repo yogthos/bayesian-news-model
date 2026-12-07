@@ -29,12 +29,25 @@
             [clojure.java.io :as io]
             [clojure.string :as str]))
 
-(defn all-kinds [] (sort (keys kinds/tiers)))
+(def ^:dynamic *base*
+  "The base a world is built on: :t192 (t192-rerank's, the default) or :open
+  (bnm.base's open base, selected only explicitly: world-step --base open)."
+  :t192)
+
+(defn- command-of [b]
+  (case b
+    :t192 (base/command "world" 24311)
+    :open (base/open-command "world" 24311)))
+
+(defn all-kinds []
+  (case *base*
+    :t192 (sort (keys kinds/tiers))
+    :open (sort base/open-kinds)))
 
 (defn base-opts
-  "The base's bnm.world-run options (t192-rerank's)."
+  "The base's bnm.world-run options (t192-rerank's, or the open base's)."
   []
-  (wr/options (base/command "world" 24311)))
+  (wr/options (command-of *base*)))
 
 (def ^:private kind-scoped
   "Options that name the kinds they apply to, and refuse a kind not run."
@@ -59,7 +72,7 @@
 (defn input-hashes
   "{path SHA-256} of the base's inputs."
   []
-  (into (sorted-map) (for [f base/inputs] [f (ws/sha256 f)])))
+  (into (sorted-map) (for [f (case *base* :t192 base/inputs :open (base/open-inputs))] [f (ws/sha256 f)])))
 
 (defn edition
   "The data edition a world is stepped on: the SHA-256 of its inputs'
@@ -73,9 +86,10 @@
   (bnm.build-info), every input's SHA-256 and the command. Every kind of a
   world must have the same."
   []
-  (assoc (dissoc (bi/build-identity) :source)
-         :inputs (input-hashes)
-         :command (base/command "world" 24311)))
+  (cond-> (assoc (dissoc (bi/build-identity) :source)
+                 :inputs (input-hashes)
+                 :command (command-of *base*))
+    (= :open *base*) (assoc :base :open)))
 
 (defn allow-dirty? [] (= "true" (System/getenv "BNM_WORLD_ALLOW_DIRTY")))
 
@@ -131,6 +145,8 @@
   checkout or build that differs from its commit (unless
   BNM_WORLD_ALLOW_DIRTY=true) and a current world built otherwise."
   [root t kind]
+  (when-not (some #{kind} (all-kinds))
+    (throw (ex-info (str "bnm.world: " kind " is not a kind of the " (name *base*) " base") {:kind kind :base *base*})))
   (let [t (long t)
         fp (fingerprint)
         _ (bi/check! fp (allow-dirty?))

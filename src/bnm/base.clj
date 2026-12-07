@@ -1,7 +1,10 @@
 (ns bnm.base
   "The base of record's world: the bnm.world-run command and the inputs it
   reads (docs/LIBRARY.md). bnm.ledger issues from them, and bnm.world
-  builds and steps live worlds on them, so there is one of each.")
+  builds and steps live worlds on them, so there is one of each. The open
+  base (open-command, open-inputs, open-kinds) is a second, selected only
+  explicitly."
+  (:require [clojure.string :as str]))
 
 (def inputs
   "Every file the base reads: t192-rerank's, the same 69 with the same
@@ -179,3 +182,46 @@
    "--sovereign-catalogue" "boc"
    "--at-risk-published" "true" "--at-risk-train-published" "inflation_crisis,fiscal_consolidation"
    "--market-rerank" "true"])
+
+;; --- the open base (docs/OPEN-BASELINE.md, "The open base's command";
+;; agreed in review 7 December 2026) ---------------------------------------
+;; Selected explicitly (bnm.world/*base* :open, world-step --base open),
+;; never by default; t192-rerank's command and inputs above are untouched.
+
+(def open-kinds
+  "The eight kinds of the open base: those whose catalogues and inputs are
+  open (OPEN-BASELINE, reduced scope)."
+  #{"conflict_onset" "war_onset" "coup" "protest_surge" "violence_surge"
+    "currency_crisis" "inflation_crisis" "growth_collapse"})
+
+(def open-known
+  "The open base's known run: r10-avail-clip's command refitted on the
+  overlay (review: option (i)); its manifest and hash are pinned when built."
+  "r10-open")
+
+(defn open-command
+  "The open base's bnm.world-run arguments: t192-rerank's with deferred
+  labels on, the eight open kinds, the open known run, and every option of
+  a held kind, of the kind theories (each reads a series not open) and of
+  the leading gauges (BAA, the VIX and the US curve not open) dropped."
+  [out end]
+  ["--out" out "--kinds" (str/join "," (sort open-kinds)) "--without-relations" "true" "--end" (str end)
+   "--known" open-known "--gauge-std" "stable" "--at-risk" "catalogue"
+   "--aftermath-gauges" "growth_collapse"
+   "--set" "{:learn-offsets :mixture :flow-std-from :resolved :clim-learn :current :frailty {} :discount-from :data :flow-std :stable :evidence-at :issue-joint :deferred-labels true}"
+   "--kind-set" "{\"currency_crisis\" {:forget-half-life 10} \"violence_surge\" {:forget-half-life 10 :up-net-of-downscale true} \"conflict_onset\" {:forget-half-life 5 :up-net-of-downscale true} \"coup\" {:up-net-of-downscale true} \"war_onset\" {:up-net-of-downscale true}}"
+   "--recalibrate-intercept" "inflation_crisis"
+   "--at-risk-published" "true" "--at-risk-train-published" "inflation_crisis"])
+
+(defn open-inputs-of
+  "The inputs an overlay's OVERLAY.tsv text holds: every path not absent."
+  [text]
+  (vec (for [l (rest (str/split-lines text)) :let [[p how] (str/split l #"\t")] :when (not= "absent" how)] p)))
+
+(defn open-inputs
+  "The open base's inputs: those of the overlay the run is in (./OVERLAY.tsv);
+  refuses outside one."
+  []
+  (let [f (java.io.File. "OVERLAY.tsv")]
+    (when-not (.exists f) (throw (ex-info "bnm.base: the open base runs only in an overlay (no OVERLAY.tsv here)" {})))
+    (open-inputs-of (slurp f))))

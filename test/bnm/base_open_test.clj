@@ -1,0 +1,50 @@
+(ns bnm.base-open-test
+  (:require [bnm.base :as base]
+            [bnm.world :as w]
+            [bnm.world-run :as wr]
+            [clojure.edn :as edn]
+            [clojure.string :as str]
+            [clojure.test :refer [deftest is testing]]))
+
+(def eight #{"conflict_onset" "war_onset" "coup" "protest_surge" "violence_surge"
+             "currency_crisis" "inflation_crisis" "growth_collapse"})
+
+(deftest the-open-command-is-the-agreed-diff
+  (let [o (wr/options (base/open-command "world" 24311))
+        t (wr/options (base/command "world" 24311))]
+    (is (= eight (set (str/split (:kinds o) #","))) "the eight open kinds")
+    (is (= base/open-kinds eight))
+    (is (= "r10-open" (:known o)))
+    (testing "deferred labels on, the rest of --set as t192's"
+      (is (= (assoc (edn/read-string (:set t)) :deferred-labels true) (edn/read-string (:set o)))))
+    (testing "dropped: held kinds', theory and leading options"
+      (doseq [k [:leading :leading-priors :lead-std :frailty-gauges :dated-credit :theory-offset :theory-world
+                 :theory-outside-panel :recession-hold :kind-theory :shapes :impute :theory-decay :global-theory
+                 :global-driver-precision :direction-gauges :direction-at :market-rerank :theory-half-life
+                 :theory-half-life-level :sovereign-catalogue]]
+        (is (not (contains? o k)) (name k))))
+    (testing "kept as t192's"
+      (doseq [k [:without-relations :end :gauge-std :at-risk :aftermath-gauges :recalibrate-intercept :at-risk-published]]
+        (is (= (get t k) (get o k)) (name k))))
+    (is (= "inflation_crisis" (:at-risk-train-published o)))
+    (is (= (dissoc (edn/read-string (:kind-set t)) "banking_crisis") (edn/read-string (:kind-set o))))
+    (testing "every kind an option names is an open kind"
+      (doseq [k [:aftermath-gauges :recalibrate-intercept :at-risk-train-published]]
+        (is (every? eight (str/split (get o k) #",")) (name k))))))
+
+(deftest t192-is-unchanged-and-the-default
+  (is (= :t192 w/*base*))
+  (is (= (base/command "world" 24311) (#'w/command-of :t192)))
+  (is (= (sort (keys bnm.kinds/tiers)) (w/all-kinds)))
+  (binding [w/*base* :open]
+    (is (= (sort eight) (w/all-kinds)))
+    (is (= "r10-open" (:known (w/base-opts))))))
+
+(deftest the-open-inputs-are-the-overlay's
+  (let [manifest "path\thow\tsha256\twhy\na.tsv\tlink\tab\tx\nb.tsv\tabsent\t-\ty\nc.tsv\tfilter\tcd\tz\n"]
+    (is (= ["a.tsv" "c.tsv"] (base/open-inputs-of manifest)))))
+
+(deftest the-open-base-steps-only-its-kinds
+  (binding [w/*base* :open]
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"not a kind of the open base"
+                          (w/step-kind! "/nonexistent-root" 24047 "banking_crisis")))))
