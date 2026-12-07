@@ -24,7 +24,7 @@ weeks reaches the quarter node a month later, and as a monthly average.
 
 | feed | what | cadence | licence |
 |---|---|---|---|
-| FRED daily | SP500, NASDAQCOM, DJIA, NIKKEI225, VIXCLS, DGS10, DGS2, T10Y3M, BAA10Y, DTWEXBGS, DCOILBRENTEU | each trading day, about one day's lag | open; SP500 history is 10 years under S&P's terms |
+| FRED daily | SP500, NASDAQCOM, DJIA, NIKKEI225, VIXCLS, DGS10, DGS2, T10Y3M, BAA10Y, DTWEXBGS, DCOILBRENTEU | each trading day, about one day's lag | **not open** (corrected 7 December 2026, docs/INPUT-LICENCES.md): FRED's terms forbid storing, caching or archiving any FRED content; SP500 and NASDAQCOM need S&P's and Nasdaq's pre-approval, BAA10Y carries Moody's notice, VIXCLS is CBOE's. Blocked until each series has a licensed or open source |
 | FRED: Nasdaq China, China A shares and Hong Kong (93 series) | headline, total and net return, size and sector indices; Golden Dragon; OECD China share prices (monthly) | each trading day, about one day's lag | Nasdaq's copyright on FRED; fetched unattended (data/raw/fetch-2026-12-02/market-daily/fred-china) |
 | FRED: Nasdaq country indices, 40 countries (80 series) | price (NASDAQNQ<ISO2>) and total return (…T), daily from 2001-03-30 (CO, PE, MA from 2004) | each trading day, about one day's lag | Nasdaq's copyright on FRED; fetched unattended (data/raw/fetch-2026-12-02/market-daily/fred-world). Not on FRED: VN PK LK BD AR RO RU SA AE QA KW EG NG KE |
 | Stooq end of day (skipped) | about 40 national equity indices | each trading day | chosen by the user on 2 December, then skipped the same day: its download link now answers scripts with a JavaScript proof-of-work browser check, and a feed that needs a hand download breaks principle 14 |

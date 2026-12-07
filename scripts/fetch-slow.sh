@@ -232,7 +232,8 @@ fetch_shocks() {
 # Table A1 (IMF WP/26/94) is transcribed in scripts/curated/. EM-DAT country profiles come from HDX.
 fetch_events() {
   python3 scripts/lv-crises.py scripts/curated/laeven-valencia-2026-table-a1.csv "$RAW/lv/lv2026.csv"
-  get "https://data.humdata.org/dataset/74163686-a029-4e27-8fbf-c5bfcd13f953/resource/c5ce40d6-07b1-4f36-955a-d6196436ff6b/download/emdat-country-profiles_2026_10_14.xlsx" "$RAW/disasters/emdat-country-profiles.xlsx"
+  get "https://data.humdata.org/dataset/74163686-a029-4e27-8fbf-c5bfcd13f953/resource/c5ce40d6-07b1-4f36-955a-d6196436ff6b/download/emdat-country-profiles_2026_10_14.xlsx" "$RAW/disasters/emdat-country-profiles.xlsx" \
+    c0b8c9d1a4e929e97f4a6401475f6e890957a48003f33825c8193c162a9a7f60
 }
 
 ALL=(fred worldbank vdem imf irr pwt jst crises shocks events bis oecd owid jodi faostat nyfed epu climate openalex ucdp esrb market)

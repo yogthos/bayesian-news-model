@@ -8,6 +8,10 @@ it is published, how it is fetched, and which of the ledger's inputs
 production. `python3 -I scripts/check-feeds.py` checks that every ledger
 input and every fetch group is listed here.
 
+**Licences (7 December 2026).** Being listed here doesn't make a feed usable in production. docs/INPUT-LICENCES.md audits each source's terms:
+- FRED's terms forbid storing, caching or archiving FRED content, so the FRED rows below are blocked as production feeds until their series come from their publishers (BLS, BEA, the Fed Board, Census, EIA, IMF, OECD).
+- EM-DAT's dated HDX link now serves the newest edition, so `fetch-slow.sh events` pins the held edition's SHA-256 and fails rather than take another.
+
 Three kinds of feed:
 
 - **Moving.** The publisher revises the same file in place. Each refresh
