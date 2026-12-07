@@ -31,7 +31,8 @@
       (is (= "data/derived/open/series.tsv" (:from (by "data/slow/series.tsv"))))
       (is (= :filter (how "data/raw/vintages/MANIFEST.tsv")))
       (is (= :filter (how "data/raw/vintages/wdi/first-published.tsv"))))
-    (testing "V-Dem's older editions wait on their per-edition licence check"
+    (testing "V-Dem: v10-v11.1 linked (CC BY-SA at release), v12-v15 absent (no licence stated)"
+      (is (= :link (how "data/raw/vintages/vdem/v11.1/tidy.tsv")))
       (is (= :absent (how "data/raw/vintages/vdem/v12/tidy.tsv"))))))
 
 (deftest filters-keep-only-what-is-linked

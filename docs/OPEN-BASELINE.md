@@ -430,3 +430,11 @@ So data/derived/open/lattice-annual.csv is a header only, and the banking gauges
 - inflation_crisis@monthly: debt/reserves_months (IMF), economy/cpi_general (FAOSTAT CP, pending);
 - coup: economy/cpi_general (pending), people/infant_mortality (UN IGME, pending).
 Proposal: drop the four theory options in the open base rather than edit theories after seeing which inputs survive. A reduced theory would be a new theory, registered on its own before any score. If FAOSTAT CP and UN IGME are cleared later, coup's and inflation's theories return as a registered change.
+
+## V-Dem editions, per edition, 9 December 2026
+
+These were read from archived release pages, the codebooks and the vdemdata repository at each tag.
+- **v10, v11, v11.1: CC BY-SA 4.0.** The archived release pages (web.archive.org 2020-04-08, 2021-03-12, 2021-04-13) say "The V-Dem datasets are available under the Creative Commons Attribution-ShareAlike License" and link the 4.0 text. Linked in the overlay.
+- **v12, v13, v14, v15: no licence found.** The dataset pages captured 2022-2025 carry no licence wording. Every codebook front matter says "Copyright ... V-Dem Institute / All rights reserved". The vdemdata repository says GPL-3 for the package and nothing about data/vdem.RData. Absent from the overlay. An archive outage cut short the search of other site pages for 2022-2025, so a later find may clear them, as a registered change.
+- v16 (the current file, political-annual.csv) is CC BY-SA 4.0 on today's page.
+- Effect: origins from 2022 to v16's release read V-Dem as of v11.1 or the release table rather than v12-v15. That is older information, never later, so availability is not breached; only the vintage detail is lost.

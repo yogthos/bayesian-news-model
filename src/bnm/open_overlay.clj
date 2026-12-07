@@ -35,8 +35,9 @@
 
 (def ^:private linked-editions
   "Vintage editions whose licence is verified per edition (INPUT-LICENCES
-  rows 41-42, 49-54)."
-  #{"maddison/mpd2018" "maddison/mpd2020" "pwt/8.0" "pwt/8.1" "pwt/9.0" "pwt/9.1" "pwt/10.0" "pwt/10.01"})
+  rows 41-42, 49-54; V-Dem v10, v11 and v11.1: CC BY-SA on their release
+  pages as archived; v12-v15 state none, so they are absent)."
+  #{"maddison/mpd2018" "maddison/mpd2020" "vdem/v10" "vdem/v11" "vdem/v11.1" "pwt/8.0" "pwt/8.1" "pwt/9.0" "pwt/9.1" "pwt/10.0" "pwt/10.01"})
 
 (def emptied
   "Restricted tables the code reads unconditionally: held as their header
@@ -65,7 +66,7 @@
       (= p "data/raw/vintages/wdi/NY.GDP.PCAP.KD.ZG/editions.tsv") {:how :link :why "World Bank national accounts, CC BY 4.0"}
       (= p "data/raw/slow/pwt/pwt110-full.csv") {:how :link :why "PWT 11.0, CC BY 4.0"}
       (and ed (linked-editions ed)) {:how :link :why (str ed ": CC BY 4.0, verified per edition")}
-      (and ed (str/starts-with? ed "vdem/")) {:how :absent :why (str ed ": licence not re-checked for this edition")}
+      (and ed (str/starts-with? ed "vdem/")) {:how :absent :why (str ed ": no licence on its release page or codebook (archived captures)")}
       ed {:how :absent :why (str ed ": no open licence (COW, IMF, unlicensed early Maddison or PWT)")}
       (str/includes? p "SP.POP.GROW") {:how :absent :why "UN DESA terms pending"}
       (str/includes? p "/runs/") {:how :absent :why "the known run: refitted from the open closure or dropped"}
