@@ -2,6 +2,16 @@
 
 Draft for review (7 December 2026). It builds on docs/LIBRARY.md (Round 2: `bnm.world`, the per-kind world store and the final gate). This is the one plan for both repos: what bnm provides and what newsroom, the host, does.
 
+## Licensing (7 December 2026): what holds whatever the user decides
+
+The licence audit (docs/INPUT-LICENCES.md) changed this plan:
+- **There is no public 69-input bundle.** It isn't replaced by having each install download restricted sources itself, which would solve availability but not the permission to use them.
+- **There is no FRED archive, and no FRED feed.** FRED's terms forbid storing or archiving its content, so the first live test uses the same releases taken directly from their publishers: BLS, BEA, the Fed Board, Census and EIA.
+- **t192-rerank's state and forecasts stay unpublished.** A publishable baseline has to be *trained* on inputs cleared for the intended use, not relabelled.
+- An input counts as **open** only when its redistribution *and* the intended use (commercial use included) are verified, its attribution and share-alike terms are handled, and its editions can be reproduced. "Unclear" is not open.
+- Host engineering (build, store, sidecars, recovery) goes on, against synthetic or verified-open fixtures.
+- **Waiting on the user:** the route. The options are an open-only baseline, non-commercial or research use, permissions or legal review, or a private local prototype. Sections 1 and 7 below are superseded where they assume a bundle or FRED. They'll be rewritten once the route is confirmed.
+
 ## The user's directions
 
 - The world model must work from its trained base, a century of data, without waiting for any new feed.
