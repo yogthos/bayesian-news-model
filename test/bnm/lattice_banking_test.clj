@@ -372,3 +372,14 @@
     (is (= cat (lb/run-catalogue cat {})))
     (is (= (lb/with-spans cat spans) (lb/run-catalogue cat {:banking-spans spans})))))
 
+
+(deftest a-window-past-the-catalogue's-coverage-is-not-resolved
+  ;; a live world steps past where a held catalogue edition reaches: a
+  ;; window it doesn't cover is unknown, never a quiet "no onset"
+  (let [cat {:onsets {"AAA" (sorted-set 100)} :busy {"AAA" (sorted-set)}
+             :from {"AAA" 0} :through {"AAA" 200} :known-lag 3}]
+    (is (false? (#'lb/onset-in? cat "AAA" 150 150 200)) "a covered window without an onset")
+    (is (true? (#'lb/onset-in? cat "AAA" 90 90 120)) "a covered window with one")
+    (is (nil? (#'lb/onset-in? cat "AAA" 180 180 201)) "one month past the coverage")
+    (is (nil? (lb/onset-target cat ["AAA"] 190 190 220)) "so the target too")
+    (is (= {:y false :known-at 203} (lb/onset-target cat ["AAA"] 150 150 200)))))
