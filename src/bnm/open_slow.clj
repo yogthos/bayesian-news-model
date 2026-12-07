@@ -63,7 +63,7 @@
                   (= "pending" (wdi code)) [:pending "WDI upstream"]
                   :else [:blocked (str "WDI " (wdi code))])
        (str/includes? src "GOV_WGI") [:open "WGI"]
-       fred (cond (pinksheet fred) [:replace "World Bank Pink Sheet"]
+       fred (cond (pinksheet fred) [:pending "Pink Sheet: third-party price sources (Bloomberg, EIG, OPEC) unreconciled"]
                   (fred-agency fred) [:agency "agency original, not yet fetched"]
                   (= "USREC" fred) [:pending "NBER dates"]
                   (= "STLFSI4" fred) [:blocked "FRED own, item (p)"]
@@ -87,12 +87,32 @@
   (for [[[y m] x] (sort vals)] ["world" var "m" (month-end y m) (next-month-end y m) (str x)]))
 
 (defn annual-rows
-  "series.tsv rows of `var` from {iso {year value}}, each year known at
-  `lag` months after its end (WDI's 9)."
-  [var by-iso lag]
-  (for [[iso ys] (sort by-iso) [y x] (sort ys)
-        :let [k (.plusMonths (java.time.YearMonth/of (int y) 12) (long lag))]]
-    [iso var "a" (str y "-12-31") (month-end (.getYear k) (.getMonthValue k)) (str x)]))
+  "series.tsv rows of `var` from {iso {year value}}, each year known its
+  unit's own lag (`lags`, {iso months}) after its December."
+  [var by-iso lags]
+  (vec (for [[iso ys] (sort by-iso) :let [lag (or (lags iso) (throw (ex-info (str "no lag for " iso) {:iso iso})))]
+        [y x] (sort ys)]
+    [iso var "a" (str y "-12-31") (oe/annual-known y lag) (str x)])))
+
+(defn- bis-download
+  "The BIS download's month index (resources/bnm/ragged.edn) and cap."
+  []
+  (let [{:keys [download cap]} (get ((requiring-resolve 'bnm.named/read-ragged)) "BIS")]
+    [(+ (* 12 (parse-long (subs download 0 4))) (dec (parse-long (subs download 5 7)))) cap]))
+
+(defn bis-annual
+  "{:cpi rows :fx rows} replacing WDI's inflation and exchange rates, dated
+  at each unit's own BIS lag (OPEN-BASELINE, availability)."
+  [cpi-var fx-var]
+  (let [[download cap] (bis-download)
+        cpi-rows (oe/read-zip-csv "data/raw/slow/bis/WS_LONG_CPI.zip")
+        fx-rows (oe/read-zip-csv "data/raw/slow/bis/WS_XRU.zip")
+        code #(first (str/split (or % "") #":"))
+        field (fn [r p] (some (fn [[k v]] (when (str/starts-with? k p) v)) r))]
+    {:cpi (annual-rows cpi-var (oe/bis-cpi cpi-rows)
+                       (oe/unit-lags (oe/last-months cpi-rows #(#{"628" "771"} (code (field % "UNIT_MEASURE:")))) download cap))
+     :fx (annual-rows fx-var (oe/clean-fx (oe/bis-fx fx-rows))
+                      (oe/unit-lags (oe/last-months fx-rows #(= "A" (code (field % "COLLECTION:")))) download cap))}))
 
 (defn read-pinksheet
   "{FRED id {[year month] value}} for `pinksheet`, from the held csv and xlsx."
@@ -125,16 +145,17 @@
         keep? (fn [v] (= :open (first (st v))))
         src-of (into {} (for [[v _ _ _ src] vars] [v src]))
         ps (delay (read-pinksheet))
+        bis (delay (bis-annual "economy/inflation" "finance/fx_per_usd"))
         replaced (for [[v _ _ _ src] vars :when (= :replace (first (st v)))]
                    (let [code (second (re-find #"World Bank WDI ([A-Z]{2}\.[A-Z0-9.]+)" src))
                          fred (second (re-find #"^FRED ([A-Z0-9]+)" src))]
                      (cond
-                       (= code "FP.CPI.TOTL.ZG") (annual-rows v (oe/bis-cpi (oe/read-zip-csv "data/raw/slow/bis/WS_LONG_CPI.zip")) 9)
-                       (= code "PA.NUS.FCRF") (annual-rows v (oe/clean-fx (oe/bis-fx (oe/read-zip-csv "data/raw/slow/bis/WS_XRU.zip"))) 9)
+                       (= code "FP.CPI.TOTL.ZG") (:cpi @bis)
+                       (= code "PA.NUS.FCRF") (:fx @bis)
                        fred (pinksheet-rows v (@ps fred)))))
         held (with-open [r (io/reader "data/slow/series.tsv")]
                (into [] (comp (map #(str/split % #"\t" -1)) (filter #(keep? (second %)))) (line-seq r)))]
     {:series (vec (concat held (apply concat replaced)))
      :variables (vec (for [[v d tr f src desc] vars :when (#{:open :replace} (first (st v)))]
-                       [v d tr f (if (= :replace (first (st v))) (str (second (st v)) " (open baseline; was " src ")") src) desc]))
+                       [v d tr f (if (= :replace (first (st v))) (str "Open baseline: " (second (st v)) ", own lags (was " src ")") src) desc]))
      :report (vec (for [[v] vars] [v (first (st v)) (second (st v)) (src-of v)]))}))

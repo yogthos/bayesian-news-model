@@ -64,3 +64,15 @@
     (is (= [["growth_collapse" "AAA" (* 12 1966) (+ 11 (* 12 1979))]] coverage))
     (is (= [["growth_collapse" "AAA" (* 12 1978) (+ 11 (* 12 1979))]] gaps))
     (is (= #{1978 1979} (oe/growth-unknown (set (keys levels)) 1966)))))
+
+(deftest bis-availability-is-the-unit's-own
+  ;; an annual value from monthly BIS data is out at its December plus the
+  ;; unit's ragged edge in the download (download month less its last
+  ;; month), at least one; a unit past the cap has stopped and keeps one
+  (let [m (fn [y mo] (+ (* 12 y) (dec mo)))
+        download (m 2026 10)]
+    (is (= {"AAA" 1 "BBB" 3 "CCC" 1} (oe/unit-lags {"AAA" (m 2026 9) "BBB" (m 2026 7) "CCC" (m 2019 5)} download 12)))
+    (is (= "2002-03-31" (oe/annual-known 2001 3)))
+    (is (= "2002-01-31" (oe/annual-known 2001 1)))
+    (testing "an annual-only unit is dated by its last annual value's December"
+      (is (= {"DDD" 10} (oe/unit-lags {"DDD" (m 2025 12)} download 12))))))

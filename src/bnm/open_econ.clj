@@ -148,3 +148,34 @@
    (catalogue-rows {"currency_crisis" (select-keys (clean-fx (bis-fx (read-zip-csv xru))) units)
                     "inflation_crisis" (select-keys (bis-cpi (read-zip-csv cpi)) units)
                     "growth_collapse" (growth-levels units)})))
+
+;; --- availability (OPEN-BASELINE: source-specific, never the replaced
+;; variable's lag) ---------------------------------------------------------
+
+(defn unit-lags
+  "{iso months}: each unit's publication lag in a download made in month
+  `download`, from its last period `last` ({iso month}): download less last,
+  at least 1; a unit more than `cap` months behind has stopped reporting,
+  and its earlier values keep the 1 month a December value needs
+  (bnm.known/ragged-available's rule)."
+  [last download cap]
+  (into {} (for [[iso l] last :let [d (- download l)]] [iso (if (> d (inc cap)) 1 (max 1 d))])))
+
+(defn annual-known
+  "The month end at which year `y`'s annual value is out, `lag` months after
+  its December."
+  [y lag]
+  (let [k (.plusMonths (java.time.YearMonth/of (int y) 12) (long lag))]
+    (str k "-" (format "%02d" (.lengthOfMonth k)))))
+
+(defn- month-index [t] (+ (* 12 (parse-long (subs t 0 4))) (dec (parse-long (subs t 5 7)))))
+
+(defn last-months
+  "{iso month index} of each area's last monthly observation in BIS flat-CSV
+  `rows` accepted by `pred`, and for areas with no monthly rows, of its last
+  annual one's December."
+  [rows pred]
+  (let [iso #(@iso2->3 (code (col % "REF_AREA:")))
+        ok (filter #(and (iso %) (seq (col % "OBS_VALUE:")) (pred %)) rows)
+        last-of (fn [f idx] (reduce (fn [acc r] (if (= f (code (col r "FREQ:"))) (update acc (iso r) (fnil max 0) (idx (col r "TIME_PERIOD:"))) acc)) {} ok))]
+    (merge (last-of "A" #(+ (* 12 (parse-long %)) 11)) (last-of "M" month-index))))
