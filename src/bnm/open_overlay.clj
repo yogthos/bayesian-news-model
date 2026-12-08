@@ -72,10 +72,19 @@
       (str/includes? p "/runs/") {:how :absent :why "the known run: refitted from the open closure or dropped"}
       :else {:how :absent :why "held, blocked, unclear or pending (OPEN-BASELINE, refit plumbing)"})))
 
+(defn- class-of
+  "An entry's class: :required (open, must exist with rows), :declared-empty
+  (held as its header only) or :declared-absent (missing by declaration)."
+  [{:keys [path how]}]
+  (cond (= :absent how) :declared-absent
+        (or (emptied path) (#{"data/derived/lattice-annual.csv" "data/derived/political-long.csv"} path)) :declared-empty
+        :else :required))
+
 (defn plan
-  "[{:path :how :from :why}] for every input and extra."
+  "[{:path :how :class :from :why}] for every input and extra."
   []
-  (vec (concat (for [p (sort base/inputs)] (assoc (decide p) :path p))
+  (mapv #(assoc % :class (class-of %))
+   (concat (for [p (sort base/inputs)] (assoc (decide p) :path p))
                (for [e extras :when (not (some #{(:path e)} base/inputs))]
                  (merge (decide (:path e)) (select-keys e [:how :why]) {:path (:path e)})))))
 
@@ -96,12 +105,55 @@
           (= p "data/raw/vintages/wdi/first-published.tsv") (filter-first-published (lines p) open-wdi-vintages)
           :else (if (or (emptied p) (= p "data/derived/lattice-annual.csv")) [(first (lines p))] (throw (ex-info (str "no filter for " p) {:path p})))))
 
+(defn data-rows
+  "Lines past the first of the file at `path` (a header, or a first row of a
+  headerless table: either way a file of one line holds no more than that)."
+  [path]
+  (with-open [r (io/reader path)] (max 0 (dec (count (line-seq r))))))
+
+(def silent-readers
+  "Readers that read nothing when their file is missing, each with the
+  class its file must have in the overlay: bnm.named/read-wdi-archive, and
+  bnm.macrohistory's credit gap (banking's only). bnm.known/read-vintages
+  skips an edition without its tidy file: every MANIFEST row must have one."
+  {"data/raw/vintages/wdi/first-published.tsv" :required
+   "data/derived/jst-credit-gap.csv" :declared-absent})
+
+(defn check-overlay
+  "Failures of the overlay at `dir` (empty when sound), from its OVERLAY.tsv:
+  a required file missing or without rows, a declared-empty one with rows,
+  a declared absence present, a `silent` reader ({path class}) whose file
+  is not so declared, and a MANIFEST edition without a nonempty tidy file."
+  [dir silent]
+  (let [f #(io/file dir %)
+        rows (for [l (rest (str/split-lines (slurp (f "OVERLAY.tsv"))))] (str/split l #"\t" -1))
+        cls (into {} (for [[p _ c] rows] [p (keyword c)]))
+        n #(data-rows (str (f %)))]
+    (vec (concat
+          (for [[p _ c] rows
+                :let [e (.exists (f p))]
+                msg [(case c
+                       "required" (cond (not e) (str p ": required, missing") (zero? (n p)) (str p ": required, no rows"))
+                       "declared-empty" (cond (not e) (str p ": declared empty, missing") (pos? (n p)) (str p ": declared empty, has rows"))
+                       "declared-absent" (when e (str p ": declared absent, present"))
+                       (str p ": no class " c))]
+                :when msg]
+            msg)
+          (for [[p c] silent :when (not= c (cls p))]
+            (str p ": silent reader expects " (name c) ", overlay has " (some-> (cls p) name)))
+          (let [m "data/raw/vintages/MANIFEST.tsv"]
+            (when (.exists (f m))
+              (for [l (rest (str/split-lines (slurp (f m))))
+                    :let [path (nth (str/split l #"\t" -1) 3 nil) t (str "data/raw/vintages/" path "/tidy.tsv")]
+                    :when (or (not (.exists (f t))) (zero? (n t)))]
+                (str "MANIFEST edition " path ": no nonempty tidy file"))))))))
+
 (defn build!
   "The overlay at `dir`: links, open builds and filtered files under
   <dir>/data, and <dir>/OVERLAY.tsv. Refuses a `dir` that exists."
   [dir]
   (when (.exists (io/file dir)) (throw (ex-info (str "overlay exists: " dir) {:dir dir})))
-  (let [rows (for [{:keys [path how from why]} (plan)
+  (let [rows (for [{:keys [path how from why] cls :class} (plan)
                    :let [target (io/file dir path)]]
                (do (when-not (= :absent how)
                      (io/make-parents target)
@@ -109,9 +161,10 @@
                        :link (java.nio.file.Files/createSymbolicLink (.toPath target) (.toPath (.getCanonicalFile (io/file path))) (make-array java.nio.file.attribute.FileAttribute 0))
                        :build (java.nio.file.Files/createSymbolicLink (.toPath target) (.toPath (.getCanonicalFile (io/file from))) (make-array java.nio.file.attribute.FileAttribute 0))
                        :filter (spit target (str (str/join "\n" (filtered path)) "\n"))))
-                   [path (name how) (if (= :absent how) "-" (ws/sha256 (str target))) why]))]
+                   [path (name how) (name cls) (if (= :absent how) "-" (str (data-rows (str target))))
+                    (if (= :absent how) "-" (ws/sha256 (str target))) why]))]
     (spit (io/file dir "OVERLAY.tsv")
-          (apply str "path\thow\tsha256\twhy\n" (map #(str (str/join "\t" %) "\n") rows)))
+          (apply str "path\thow\tclass\trows\tsha256\twhy\n" (map #(str (str/join "\t" %) "\n") rows)))
     (frequencies (map second rows))))
 
 (defn -main [& [dir]]

@@ -43,3 +43,36 @@
   (is (= ["iso3\tindicator\tyear" "ABW\tNY.GDP.PCAP.KD.ZG\t1990"]
          (ov/filter-first-published ["iso3\tindicator\tyear" "ABW\tFP.CPI.TOTL.ZG\t1990" "ABW\tNY.GDP.PCAP.KD.ZG\t1990"]
                                     #{"NY.GDP.PCAP.KD.ZG"}))))
+
+(deftest every-entry-is-required-or-declared
+  (let [by (into {} (map (juxt :path identity) (ov/plan)))]
+    (is (every? #(#{:required :declared-empty :declared-absent} (:class %)) (vals by)))
+    (is (= :required (:class (by "data/slow/series.tsv"))))
+    (is (= :required (:class (by "data/raw/vintages/wdi/first-published.tsv"))) "the WDI archive's silent reader needs it")
+    (is (= :declared-empty (:class (by "data/derived/fiscal.csv"))))
+    (is (= :declared-empty (:class (by "data/derived/lattice-annual.csv"))))
+    (is (= :declared-empty (:class (by "data/derived/political-long.csv"))) "the pre-1946 catalogues are dropped")
+    (is (= :declared-absent (:class (by "data/derived/jst-credit-gap.csv"))))))
+
+(deftest the-overlay-check-fails-closed
+  (let [dir (str (System/getProperty "java.io.tmpdir") "/bnm-ovcheck-" (System/currentTimeMillis))
+        w (fn [p s] (let [f (clojure.java.io/file dir p)] (clojure.java.io/make-parents f) (spit f s)))
+        manifest (fn [rows] (w "OVERLAY.tsv" (apply str "path\thow\tclass\trows\tsha256\twhy\n" (map #(str (clojure.string/join "\t" %) "\n") rows))))]
+    (w "data/a.tsv" "h\n1\n") (w "data/e.csv" "h\n")
+    (w "data/raw/vintages/MANIFEST.tsv" "source\tversion\tpublished\tpath\nx\t1\t2000-01\tx/1\n")
+    (w "data/raw/vintages/x/1/tidy.tsv" "h\n1\n")
+    (manifest [["data/a.tsv" "link" "required" "1" "s" "w"] ["data/e.csv" "filter" "declared-empty" "0" "s" "w"]
+               ["data/raw/vintages/MANIFEST.tsv" "filter" "required" "1" "s" "w"]
+               ["data/raw/vintages/x/1/tidy.tsv" "link" "required" "1" "s" "w"]
+               ["data/gap.csv" "absent" "declared-absent" "-" "-" "w"]])
+    (is (empty? (ov/check-overlay dir {"data/gap.csv" :declared-absent})) "a sound overlay passes")
+    (is (seq (ov/check-overlay dir {"data/other.csv" :declared-absent})) "a silent reader with no declared absence fails")
+    (w "data/a.tsv" "h\n")
+    (is (some #(clojure.string/includes? % "data/a.tsv") (ov/check-overlay dir {})) "an empty required input fails")
+    (w "data/a.tsv" "h\n1\n") (w "data/e.csv" "h\n2\n")
+    (is (some #(clojure.string/includes? % "data/e.csv") (ov/check-overlay dir {})) "a declared-empty file with rows fails")
+    (w "data/e.csv" "h\n") (w "data/gap.csv" "x\n")
+    (is (some #(clojure.string/includes? % "data/gap.csv") (ov/check-overlay dir {})) "a declared absence that exists fails")
+    (clojure.java.io/delete-file (clojure.java.io/file dir "data/gap.csv"))
+    (w "data/raw/vintages/MANIFEST.tsv" "source\tversion\tpublished\tpath\nx\t1\t2000-01\tx/1\ny\t2\t2001-01\ty/2\n")
+    (is (some #(clojure.string/includes? % "y/2") (ov/check-overlay dir {})) "a manifest edition without its tidy file fails")))

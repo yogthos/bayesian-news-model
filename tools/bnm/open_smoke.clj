@@ -3,12 +3,15 @@
   overlay, under --base open, every open kind's catalogue and spec is built
   to month END with every file opened recorded. Exits 1 on any failure,
   and on any file read under data/ that the overlay's OVERLAY.tsv does not
-  hold, besides the open known run.
+  hold, besides the open known run. First, bnm.open-overlay/check-overlay:
+  required inputs present with rows, declarations exact, silent readers
+  matched to declared absences.
 
     jolt -A:tools -M -m bnm.open-smoke [END]"
   (:require [bnm.base :as base]
             [bnm.lattice :as lt]
             [bnm.ledger :as ledger]
+            [bnm.open-overlay :as ov]
             [bnm.world :as w]
             [bnm.world-run :as wr]
             [clojure.string :as str]))
@@ -26,6 +29,10 @@
 
 (defn -main [& [end]]
   (let [end (parse-long (or end "24047"))
+        failures (ov/check-overlay "." ov/silent-readers)
+        _ (doseq [f failures] (println "OVERLAY FAIL" f))
+        _ (when (seq failures) (shutdown-agents) (System/exit 1))
+        _ (println "overlay: every required input present with rows, every declared absence absent")
         approved (set (base/open-inputs))
         [result opened]
         (ledger/recording

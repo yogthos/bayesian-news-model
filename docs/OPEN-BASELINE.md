@@ -446,3 +446,23 @@ These were read from archived release pages, the codebooks and the vdemdata repo
 - **bnm.open-smoke** (tools): in an overlay under --base open, it builds every open kind's catalogue and spec, then steps each 24 months, recording every file opened. It exits 1 on a build failure or on any read under data/ that OVERLAY.tsv does not hold (the open known run excepted). The pre-run with an empty known run passes: all eight specs carry deferred labels, 22 files are read, and none is unapproved. The run of record waits on r10-open.
 - **Readers that skip a missing file silently and read nothing:** the JST credit gap, bnm.waves' intensity, vintage editions whose tidy file is absent (MANIFEST is filtered to match), and the WDI archive table. None can let a restricted row in. They are recorded here because they do not fail loudly.
 - **r10-open** is running on the overlay: rows first (onsets-5's command, the five political kinds), then r10-avail-clip's command kind by kind, on code d89d756 and jolt v0.8.34. Hashes of the rows, the preds and OVERLAY.tsv are pinned at the end.
+
+## Required inputs and declared absences, asserted; V-Dem freshness, 9 December 2026 (review)
+
+**OVERLAY.tsv now classes every entry**, with each file's data-row count. 31 required, 4 declared empty (GMD fiscal, Chinn-Ito, Reinhart-Rogoff, lattice-annual, political-long; political-long is the open build's own header), 37 declared absent. bnm.open-overlay/check-overlay fails the smoke when:
+- a required file is missing or has no rows;
+- a declared-empty file has rows, or a declared absence exists;
+- a silent reader's file is not declared as that reader needs. The WDI archive must be required; the JST credit gap, banking's alone, must be declared absent;
+- a MANIFEST edition lacks a nonempty tidy file, the case bnm.known's vintage reader would skip silently.
+The pre-run passes. Its first run caught political-long classed as required, now declared empty.
+
+**V-Dem freshness at the affected origins.** With v12-v15 absent, the newest edition held between March 2022 and v16 (March 2026) is v11.1, whose last year is 2020:
+
+| origins | edition t192 reads | its last year | open reads | its last year | years staler |
+|---|---|---|---|---|---|
+| 2022-03 to 2023-02 | v12 | 2021 | v11.1 | 2020 | 1 |
+| 2023-03 to 2024-02 | v13 | 2022 | v11.1 | 2020 | 2 |
+| 2024-03 to 2025-02 | v14 | 2023 | v11.1 | 2020 | 3 |
+| 2025-03 to 2026-02 | v15 | 2024 | v11.1 | 2020 | 4 |
+
+Country coverage is the same (179 countries in each edition's last year). The year row's V-Dem gauges at these origins read values one to four years older than t192's. That is a freshness loss, not an equivalence, and it is reported with the scores.
