@@ -23,7 +23,7 @@
   (into {} (for [r rows
                  :when (and (= "M" (code (col r "FREQ:"))) (= "N" (code (col r "EER_TYPE:")))
                             (= "N" (code (col r "EER_BASKET:"))) (= "US" (code (col r "REF_AREA:"))))
-                 :let [p (col r "TIME_PERIOD:") v (parse-double (or (col r "OBS_VALUE:") ""))]
+                 :let [p (col r "TIME_PERIOD:") v (oe/obs r)]
                  :when v]
              [[(parse-long (subs p 0 4)) (parse-long (subs p 5 7))] v])))
 

@@ -82,3 +82,18 @@
   (let [f (str (System/getProperty "java.io.tmpdir") "/bnm-wtsv-" (System/currentTimeMillis) "/x.tsv")]
     (is (= 2 (oe/write-tsv! f [["a" "1"] ["b" "2"]])))
     (is (= "a\t1\nb\t2\n" (slurp f)))))
+
+(deftest bis-missing-markers-read-as-missing
+  ;; BIS writes NaN where a wartime observation is missing (WS_LONG_CPI
+  ;; Belgium 1915-1920); a NaN read as a number reached the open series and
+  ;; the growth_collapse posterior (open world, 1916)
+  (is (nil? (oe/obs {"OBS_VALUE:Observation Value" "NaN"})))
+  (is (nil? (oe/obs {"OBS_VALUE:Observation Value" "Infinity"})))
+  (is (nil? (oe/obs {"OBS_VALUE:Observation Value" ""})))
+  (is (= 1.5 (oe/obs {"OBS_VALUE:Observation Value" "1.5"})))
+  (is (= {"IRL" {1998 0.9}}
+         (oe/bis-fx (oe/csv-maps (xru ["A" "IE" "EUR" "A" "1998" "0.9"] ["A" "IE" "EUR" "A" "1999" "NaN"])))))
+  (let [cpi-head "STRUCTURE,STRUCTURE_ID,ACTION,FREQ:Frequency,REF_AREA:Reference area,UNIT_MEASURE:Unit,TIME_PERIOD:Time period or range,OBS_VALUE:Observation Value"
+        cpi (str/join "\n" (cons cpi-head (for [[y v] [["1914" "0.0"] ["1915" "NaN"] ["1921" "-12.3"]]]
+                                            (str "dataflow,BIS:WS_LONG_CPI(1.0),I,A: x,BE: x,771: x," y "," v))))]
+    (is (= {"BEL" {1914 0.0 1921 -12.3}} (oe/bis-cpi (oe/csv-maps cpi))))))

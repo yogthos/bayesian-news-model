@@ -77,3 +77,12 @@
     (clojure.java.io/delete-file (clojure.java.io/file dir "data/gap.csv"))
     (w "data/raw/vintages/MANIFEST.tsv" "source\tversion\tpublished\tpath\nx\t1\t2000-01\tx/1\ny\t2\t2001-01\ty/2\n")
     (is (some #(clojure.string/includes? % "y/2") (ov/check-overlay dir {})) "a manifest edition without its tidy file fails")))
+
+(deftest a-non-finite-value-in-a-required-input-fails
+  (let [dir (str (System/getProperty "java.io.tmpdir") "/bnm-ovnan-" (System/currentTimeMillis))
+        w (fn [p s] (let [f (clojure.java.io/file dir p)] (clojure.java.io/make-parents f) (spit f s)))]
+    (w "OVERLAY.tsv" "path\thow\tclass\trows\tsha256\twhy\ndata/s.tsv\tbuild\trequired\t2\ts\tw\n")
+    (w "data/s.tsv" "BEL\teconomy/inflation\ta\t1914-12-31\t1915-01-31\t0.0\nBEL\teconomy/inflation\ta\t1915-12-31\t1916-01-31\tNaN\n")
+    (is (some #(clojure.string/includes? % "non-finite") (ov/check-overlay dir {})))
+    (w "data/s.tsv" "BEL\teconomy/inflation\ta\t1914-12-31\t1915-01-31\t0.0\nBEL\teconomy/inflation\ta\t1921-12-31\t1922-01-31\t-12.3\n")
+    (is (empty? (ov/check-overlay dir {})) "economy/inflation, a name holding inf, is not a value")))

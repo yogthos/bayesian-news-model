@@ -443,7 +443,7 @@ These were read from archived release pages, the codebooks and the vdemdata repo
 
 - **bnm.base/open-command**: the agreed diff, with deferred labels in --set and `--kinds` (the eight). `open-inputs` reads the overlay's OVERLAY.tsv and refuses outside an overlay. `open-kinds` and `open-known` (r10-open) are also defined there.
 - **bnm.world/\*base\***: :t192 by default; :open only through `world-step --base open`. The open fingerprint adds `:base :open`, carries its own command and inputs, and its own store root follows from that: check-base! refuses to step a world under another base's fingerprint. An open world refuses to step a held kind. t192's command, inputs and fingerprint are unchanged.
-- **bnm.open-smoke** (tools): in an overlay under --base open, it builds every open kind's catalogue and spec, then steps each 24 months, recording every file opened. It exits 1 on a build failure or on any read under data/ that OVERLAY.tsv does not hold (the open known run excepted). The pre-run with an empty known run passes: all eight specs carry deferred labels, 22 files are read, and none is unapproved. The run of record waits on r10-open.
+- **bnm.open-smoke** (tools): in an overlay under --base open, it builds every open kind's catalogue and spec, then steps each through its whole first leg (to END, 24047), recording every file opened. It exits 1 on a build or step failure or on any read under data/ that OVERLAY.tsv does not hold (the open known run excepted). The pre-run with an empty known run passes: all eight specs carry deferred labels, 22 files are read, and none is unapproved. The run of record waits on r10-open.
 - **Readers that skip a missing file silently and read nothing:** the JST credit gap, bnm.waves' intensity, vintage editions whose tidy file is absent (MANIFEST is filtered to match), and the WDI archive table. None can let a restricted row in. They are recorded here because they do not fail loudly.
 - **r10-open** is running on the overlay: rows first (onsets-5's command, the five political kinds), then r10-avail-clip's command kind by kind, on code d89d756 and jolt v0.8.34. Hashes of the rows, the preds and OVERLAY.tsv are pinned at the end.
 
@@ -466,3 +466,22 @@ The pre-run passes. Its first run caught political-long classed as required, now
 | 2025-03 to 2026-02 | v15 | 2024 | v11.1 | 2020 | 4 |
 
 Country coverage is the same (179 countries in each edition's last year). The year row's V-Dem gauges at these origins read values one to four years older than t192's. That is a freshness loss, not an equivalence, and it is reported with the scores.
+
+## BIS missing values read as numbers: found by the open world run, fixed (10 December 2026)
+
+The first open world run on 37c0690 failed at `step 24047 growth_collapse`: a divide by zero in augur's SPD solve, at the step from 1918-09. Traced back:
+- the first NaN in the kind's state was at t=22995, in the quarter-w2 book of s/western-europe, r/europe and world;
+- the quarter-w2 input behind it was :inflation, NaN for BEL from 22994 (1916-03);
+- the open series held literal `NaN` values: 38 rows (economy/inflation BEL 1915-20, 1941-44 and DEU 1925; finance/fx_per_usd BGR and KHM). BIS writes NaN where an observation is missing, and the BIS readers parsed it as a number.
+
+The fix (TDD):
+- `oe/obs` reads an observation as a finite double or nil, and every BIS reader uses it (bis-fx, bis-cpi, last-months, open-global, open-fast).
+- Rebuilt, the open series loses exactly those 38 rows and nothing else; variables and lags are unchanged.
+- The econ catalogue now marks those years unknown: four new gap runs (BEL inflation 1915-20 and 1941-44, BGR and KHM currency) and DEU's inflation coverage starting a year later. Before the fix, those years were read as known calm years, which is false calm.
+- The held t192 series has no NaN; the t192 path is unaffected.
+
+Fail-closed additions:
+- check-overlay fails on any non-finite field in a required table;
+- bnm.open-smoke steps every open kind through its whole first leg (24 months did not reach 1918), and fails a kind whose stepping throws.
+
+r10-open is refit on the fixed series (onsets reads data/slow/series.tsv), and the resource run starts over on the new HEAD.

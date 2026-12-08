@@ -45,13 +45,14 @@
                           (let [t0 (System/nanoTime)
                                 sp (try (w/kind-spec opts k end cats)
                                         (catch Throwable e (println "FAIL" k (.getMessage e)) nil))]
-                            (when sp
-                              ;; step past its first December so the year rows and gauges are read
-                              (let [s (reduce (fn [s _] (lt/step sp s)) (lt/start sp) (range 24))]
-                                (println k "stepped to" (:t s) "forecasts" (count (:forecasts s)))))
                             (when sp (println k "spec built" (format "%.0f s" (/ (- (System/nanoTime) t0) 1e9))
                                               "scales" (mapv :name (:scales sp)) "deferred" (boolean (:deferred-labels sp))))
-                            [k (boolean sp)])))))))
+                            ;; every month to END, the whole first leg: a failure deep in the
+                            ;; history (a degenerate open input, 1918) must fail the smoke
+                            [k (boolean (and sp (try (let [s (loop [s (lt/start sp)] (if (< (:t s) end) (recur (lt/step sp s)) s))]
+                                                      (println k "stepped to" (:t s) "forecasts" (count (:forecasts s)))
+                                                      true)
+                                                    (catch Throwable e (println "FAIL" k "stepping:" (.getMessage e)) false))))])))))))
         bad (unapproved opened approved)]
     (println "files read:" (count opened))
     (doseq [f bad] (println "UNAPPROVED READ" f))

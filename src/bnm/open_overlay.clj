@@ -119,11 +119,21 @@
   {"data/raw/vintages/wdi/first-published.tsv" :required
    "data/derived/jst-credit-gap.csv" :declared-absent})
 
+(def ^:private non-finite #"(?:^|[\t,])(?:-?NaN|nan|-?Infinity|-?inf|##NaN|##-?Inf)(?=[\t,]|$)")
+
+(defn- non-finite-line
+  "The first line number (from 1) of the table at `path` with a non-finite
+  field, or nil."
+  [path]
+  (with-open [r (io/reader path)]
+    (some (fn [[i l]] (when (re-find non-finite l) (inc i))) (map-indexed vector (line-seq r)))))
+
 (defn check-overlay
   "Failures of the overlay at `dir` (empty when sound), from its OVERLAY.tsv:
   a required file missing or without rows, a declared-empty one with rows,
-  a declared absence present, a `silent` reader ({path class}) whose file
-  is not so declared, and a MANIFEST edition without a nonempty tidy file."
+  a declared absence present, a non-finite field (NaN, Infinity) in a
+  required table, a `silent` reader ({path class}) whose file is not so
+  declared, and a MANIFEST edition without a nonempty tidy file."
   [dir silent]
   (let [f #(io/file dir %)
         rows (for [l (rest (str/split-lines (slurp (f "OVERLAY.tsv"))))] (str/split l #"\t" -1))
@@ -139,6 +149,10 @@
                        (str p ": no class " c))]
                 :when msg]
             msg)
+          (for [[p _ c] rows
+                :when (and (= "required" c) (re-find #"\.(tsv|csv)$" p) (.exists (f p)))
+                :let [l (non-finite-line (str (f p)))] :when l]
+            (str p ": non-finite value, line " l))
           (for [[p c] silent :when (not= c (cls p))]
             (str p ": silent reader expects " (name c) ", overlay has " (some-> (cls p) name)))
           (let [m "data/raw/vintages/MANIFEST.tsv"]

@@ -42,11 +42,11 @@
   every currency an area has, the US left out."
   [rows iso2->3]
   (let [by (reduce (fn [acc r]
-                     (let [a3 (iso2->3 (code (col r "REF_AREA:"))) v (col r "OBS_VALUE:")
+                     (let [a3 (iso2->3 (code (col r "REF_AREA:"))) v (oe/obs r)
                            [_ y m] (re-matches #"(\d{4})-(\d{2})" (or (col r "TIME_PERIOD:") ""))]
                        (if (and (= "M" (code (col r "FREQ:"))) (= "E" (code (col r "COLLECTION:")))
-                                a3 (seq v) y (not= "USA" a3) (pos? (parse-double v)))
-                         (update acc a3 (fnil conj []) [(parse-long y) (parse-long m) (Math/log (parse-double v))])
+                                a3 v y (not= "USA" a3) (pos? v))
+                         (update acc a3 (fnil conj []) [(parse-long y) (parse-long m) (Math/log v)])
                          acc)))
                    {} rows)]
     (for [a3 (sort (keys by)) [y m v] (splice (sort (by a3)))]

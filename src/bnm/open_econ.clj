@@ -40,17 +40,24 @@
 
 (defn- col [r prefix] (some (fn [[k v]] (when (str/starts-with? k prefix) v)) r))
 
+(defn obs
+  "A BIS flat-csv row's observation, a finite double, or nil: BIS writes NaN
+  where an observation is missing (WS_LONG_CPI, Belgium 1915-1920)."
+  [r]
+  (let [v (some-> (col r "OBS_VALUE:") parse-double)]
+    (when (and v (Double/isFinite v)) v)))
+
 (defn bis-fx
   "{iso3 {year local currency per dollar}} from WS_XRU rows: annual
   averages; where an area has several currencies, the one with most years."
   [rows]
   (let [rows (filter #(and (= "A" (code (col % "FREQ:"))) (= "A" (code (col % "COLLECTION:")))
-                           (seq (col % "OBS_VALUE:")) (@iso2->3 (code (col % "REF_AREA:"))))
+                           (obs %) (@iso2->3 (code (col % "REF_AREA:"))))
                      rows)
         by (group-by (juxt #(@iso2->3 (code (col % "REF_AREA:"))) #(code (col % "CURRENCY:"))) rows)]
     (into {} (for [[iso series] (group-by (comp first key) by)
                    :let [[_ rs] (apply max-key (comp count val) series)]]
-               [iso (into {} (for [r rs] [(parse-long (col r "TIME_PERIOD:")) (parse-double (col r "OBS_VALUE:"))]))]))))
+               [iso (into {} (for [r rs] [(parse-long (col r "TIME_PERIOD:")) (obs r)]))]))))
 
 (def fx-floor
   "A BIS rate below this is unknown: six published decimals move it by more
@@ -82,16 +89,16 @@
   "{iso3 {year percent}} from WS_LONG_CPI rows."
   [rows]
   (let [iso #(@iso2->3 (code (col % "REF_AREA:")))
-        ok (filter #(and (iso %) (seq (col % "OBS_VALUE:"))) rows)
+        ok (filter #(and (iso %) (obs %)) rows)
         annual (reduce (fn [acc r]
                          (if (and (= "A" (code (col r "FREQ:"))) (= "771" (code (col r "UNIT_MEASURE:"))))
-                           (assoc-in acc [(iso r) (parse-long (col r "TIME_PERIOD:"))] (parse-double (col r "OBS_VALUE:")))
+                           (assoc-in acc [(iso r) (parse-long (col r "TIME_PERIOD:"))] (obs r))
                            acc))
                        {} ok)
         monthly (reduce (fn [acc r]
                           (let [t (col r "TIME_PERIOD:")]
                             (if (and (= "M" (code (col r "FREQ:"))) (= "628" (code (col r "UNIT_MEASURE:"))))
-                              (update-in acc [(iso r) (parse-long (subs t 0 4))] (fnil conj []) (parse-double (col r "OBS_VALUE:")))
+                              (update-in acc [(iso r) (parse-long (subs t 0 4))] (fnil conj []) (obs r))
                               acc)))
                         {} ok)
         from-index (into {} (for [[iso ys] monthly
@@ -165,7 +172,7 @@
   annual one's December."
   [rows pred]
   (let [iso #(@iso2->3 (code (col % "REF_AREA:")))
-        ok (filter #(and (iso %) (seq (col % "OBS_VALUE:")) (pred %)) rows)
+        ok (filter #(and (iso %) (obs %) (pred %)) rows)
         last-of (fn [f idx] (reduce (fn [acc r] (if (= f (code (col r "FREQ:"))) (update acc (iso r) (fnil max 0) (idx (col r "TIME_PERIOD:"))) acc)) {} ok))]
     (merge (last-of "A" #(+ (* 12 (parse-long %)) 11)) (last-of "M" month-index))))
 
