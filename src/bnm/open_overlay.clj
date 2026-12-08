@@ -128,6 +128,33 @@
   (with-open [r (io/reader path)]
     (some (fn [[i l]] (when (re-find non-finite l) (inc i))) (map-indexed vector (line-seq r)))))
 
+(defn- class-failure
+  "The failure of entry `p` of class `c` in the overlay (`f` its file of a
+  path, `n` a file's data rows), or nil."
+  [f n p c]
+  (let [e (.exists (f p))]
+    (case c
+      "required" (cond (not e) (str p ": required, missing") (zero? (n p)) (str p ": required, no rows"))
+      "declared-empty" (cond (not e) (str p ": declared empty, missing") (pos? (n p)) (str p ": declared empty, has rows"))
+      "declared-absent" (when e (str p ": declared absent, present"))
+      (str p ": no class " c))))
+
+(defn- non-finite-failures [f rows]
+  (for [[p _ c] rows
+        :when (and (= "required" c) (re-find #"\.(tsv|csv)$" p) (.exists (f p)))
+        :let [l (non-finite-line (str (f p)))] :when l]
+    (str p ": non-finite value, line " l)))
+
+(defn- edition-failures
+  "MANIFEST editions without a nonempty tidy file."
+  [f n]
+  (let [m "data/raw/vintages/MANIFEST.tsv"]
+    (when (.exists (f m))
+      (for [l (rest (str/split-lines (slurp (f m))))
+            :let [path (nth (str/split l #"\t" -1) 3 nil) t (str "data/raw/vintages/" path "/tidy.tsv")]
+            :when (or (not (.exists (f t))) (zero? (n t)))]
+        (str "MANIFEST edition " path ": no nonempty tidy file")))))
+
 (defn check-overlay
   "Failures of the overlay at `dir` (empty when sound), from its OVERLAY.tsv:
   a required file missing or without rows, a declared-empty one with rows,
@@ -140,27 +167,11 @@
         cls (into {} (for [[p _ c] rows] [p (keyword c)]))
         n #(data-rows (str (f %)))]
     (vec (concat
-          (for [[p _ c] rows
-                :let [e (.exists (f p))]
-                msg [(case c
-                       "required" (cond (not e) (str p ": required, missing") (zero? (n p)) (str p ": required, no rows"))
-                       "declared-empty" (cond (not e) (str p ": declared empty, missing") (pos? (n p)) (str p ": declared empty, has rows"))
-                       "declared-absent" (when e (str p ": declared absent, present"))
-                       (str p ": no class " c))]
-                :when msg]
-            msg)
-          (for [[p _ c] rows
-                :when (and (= "required" c) (re-find #"\.(tsv|csv)$" p) (.exists (f p)))
-                :let [l (non-finite-line (str (f p)))] :when l]
-            (str p ": non-finite value, line " l))
+          (keep (fn [[p _ c]] (class-failure f n p c)) rows)
+          (non-finite-failures f rows)
           (for [[p c] silent :when (not= c (cls p))]
             (str p ": silent reader expects " (name c) ", overlay has " (some-> (cls p) name)))
-          (let [m "data/raw/vintages/MANIFEST.tsv"]
-            (when (.exists (f m))
-              (for [l (rest (str/split-lines (slurp (f m))))
-                    :let [path (nth (str/split l #"\t" -1) 3 nil) t (str "data/raw/vintages/" path "/tidy.tsv")]
-                    :when (or (not (.exists (f t))) (zero? (n t)))]
-                (str "MANIFEST edition " path ": no nonempty tidy file"))))))))
+          (edition-failures f n)))))
 
 (defn build!
   "The overlay at `dir`: links, open builds and filtered files under
