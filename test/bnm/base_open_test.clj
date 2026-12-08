@@ -48,3 +48,9 @@
   (binding [w/*base* :open]
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"not a kind of the open base"
                           (w/step-kind! "/nonexistent-root" 24047 "banking_crisis")))))
+
+(deftest the-smoke-flags-unapproved-reads
+  (is (= ["data/derived/fiscal-series.tsv"]
+         ((requiring-resolve 'bnm.open-smoke/unapproved)
+          ["data/slow/series.tsv" "./data/derived/fiscal-series.tsv" "data/runs/r10-open/preds.tsv" "resources/x.edn"]
+          #{"data/slow/series.tsv"}))))
