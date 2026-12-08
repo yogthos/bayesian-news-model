@@ -13,7 +13,6 @@
     jolt -A:tools -M -m bnm.open-fast [out.tsv]"
   (:require [bnm.open-econ :as oe]
             [bnm.open-global :as og]
-            [clojure.java.io :as io]
             [clojure.string :as str]))
 
 (def redenomination
@@ -64,6 +63,4 @@
 (defn -main [& [out]]
   (let [out (or out "data/derived/open/fast-series.tsv")
         rs (fx-rows (oe/read-zip-csv "data/raw/fast-fx/WS_XRU_csv_flat.zip") (iso2->3))]
-    (io/make-parents out)
-    (spit out (apply str (map #(str (str/join "\t" %) "\n") rs)))
-    (println (count rs) "rows of fast/fx")))
+    (println (oe/write-tsv! out rs) "rows of fast/fx")))

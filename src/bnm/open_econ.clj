@@ -168,3 +168,11 @@
         ok (filter #(and (iso %) (seq (col % "OBS_VALUE:")) (pred %)) rows)
         last-of (fn [f idx] (reduce (fn [acc r] (if (= f (code (col r "FREQ:"))) (update acc (iso r) (fnil max 0) (idx (col r "TIME_PERIOD:"))) acc)) {} ok))]
     (merge (last-of "A" #(+ (* 12 (parse-long %)) 11)) (last-of "M" month-index))))
+
+(defn write-tsv!
+  "Writes `rows` to `out` as tab-separated lines, making its directories;
+  the count written."
+  [out rows]
+  (io/make-parents out)
+  (spit out (apply str (map #(str (str/join "\t" %) "\n") rows)))
+  (count rows))

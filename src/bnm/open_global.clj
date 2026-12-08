@@ -11,7 +11,6 @@
 
     jolt -A:tools -M -m bnm.open-global [out.tsv]"
   (:require [bnm.open-econ :as oe]
-            [clojure.java.io :as io]
             [clojure.string :as str]))
 
 (defn- code [s] (first (str/split (or s "") #":")))
@@ -56,6 +55,4 @@
 
 (defn -main [& [out]]
   (let [out (or out "data/derived/open/global-monthly.tsv") rs (rows)]
-    (io/make-parents out)
-    (spit out (apply str (map #(str (str/join "\t" %) "\n") rs)))
-    (println (count rs) "rows of global/usd_eer")))
+    (println (oe/write-tsv! out rs) "rows of global/usd_eer")))

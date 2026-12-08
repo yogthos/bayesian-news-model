@@ -177,6 +177,15 @@
                :when (some #(not (contains? ys %)) (range (- y lead) (inc y)))]
            y))))
 
+(defn growth-gaps
+  "A unit's growth_collapse unknown years from its {year level}: those
+  `growth-unknown` finds from the sixteenth year after its first level, the
+  span's own lead; none without levels."
+  [levels]
+  (if (seq levels)
+    (growth-unknown (set (keys levels)) (+ 16 (apply min (keys levels))))
+    #{}))
+
 (defn gap-rows
   "Rows of econ-gaps.csv (kind iso from through, in months) for a unit's
   unknown years, consecutive years merged."
@@ -289,8 +298,7 @@
         (swap! gaps into (gap-rows "currency_crisis" u (unknown-years (set (keys fx)) 2)))
         (swap! gaps into (gap-rows "inflation_crisis" u (unknown-years (set (keys infl)) 1)))
         (add! "growth_collapse" u (growth-collapses levels) (span (keys levels) 16))
-        (when (seq levels)
-          (swap! gaps into (gap-rows "growth_collapse" u (growth-unknown (set (keys levels)) (+ 16 (apply min (keys levels)))))))
+        (swap! gaps into (gap-rows "growth_collapse" u (growth-gaps levels)))
         ;; Laeven & Valencia cover every IMF member 1970-2017, the Global Macro
         ;; Database to 2023; Reinhart & Rogoff reach further back for their seventy
         (let [known (get rr-known u #{})]

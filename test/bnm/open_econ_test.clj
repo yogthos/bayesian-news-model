@@ -77,3 +77,8 @@
     (is (= "2002-01-31" (oe/annual-known 2001 1)))
     (testing "an annual-only unit is dated by its last annual value's December"
       (is (= {"DDD" 10} (oe/unit-lags {"DDD" (m 2025 12)} download 12))))))
+
+(deftest write-tsv-writes-rows-and-counts
+  (let [f (str (System/getProperty "java.io.tmpdir") "/bnm-wtsv-" (System/currentTimeMillis) "/x.tsv")]
+    (is (= 2 (oe/write-tsv! f [["a" "1"] ["b" "2"]])))
+    (is (= "a\t1\nb\t2\n" (slurp f)))))

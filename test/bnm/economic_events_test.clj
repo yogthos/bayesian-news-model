@@ -165,3 +165,9 @@
     (is (= #{1978 1979} (ee/growth-unknown levels 1966)))
     (is (= (set (range 1929 1966)) (ee/growth-unknown (set (concat [1913] (range 1950 1970))) 1929))
         "Maddison's benchmark years: unknown until fifteen growth years have built up, 1966")))
+
+(deftest growth-gaps-of-a-unit
+  ;; the years before the sixteenth after a unit's first level are span
+  ;; lead, not gaps; a unit without levels has none
+  (is (= #{} (ee/growth-gaps {})))
+  (is (= #{1978 1979} (ee/growth-gaps (zipmap (remove #{1978} (range 1950 1980)) (repeat 1.0))))))

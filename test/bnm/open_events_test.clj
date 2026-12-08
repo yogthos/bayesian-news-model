@@ -77,6 +77,8 @@
     (is (= [["cline" "14" "315" 1968 "Czechoslovakia"]] (mapv (juxt :source :id :code :year :why) excluded)))))
 
 (deftest the-held-files-are-fully-assigned
+  ;; reads the held UCDP and Cline files, which CI does not have
+  (when (.exists (java.io.File. "data/raw/slow/ucdp/acd.zip"))
   (testing "every code in the held UCDP and Cline files has a row, and every event is assigned or excluded"
     (let [{:keys [events excluded]} (oe/build)]
       (is (pos? (count events)))
@@ -91,4 +93,4 @@
           (testing "the 1991 Yugoslav wars are the new states'"
             (is (some (fn [[k u d desc]] (and (= [k u] ["conflict_onset" "HRV"]) (str/starts-with? d "1991") (str/includes? desc "conflict 385 "))) events))
             (is (some (fn [[k u d]] (and (= [k u] ["conflict_onset" "SVN"]) (str/starts-with? d "1991"))) events)))
-          (is (not-any? (fn [[_ u d]] (and (#{"EST" "LVA" "LTU" "UKR" "RUS"} u) (str/starts-with? d "1946"))) events)))))))
+          (is (not-any? (fn [[_ u d]] (and (#{"EST" "LVA" "LTU" "UKR" "RUS"} u) (str/starts-with? d "1946"))) events))))))))
