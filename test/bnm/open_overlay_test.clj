@@ -33,6 +33,7 @@
       (is (= :filter (how "data/raw/vintages/wdi/first-published.tsv"))))
     (testing "V-Dem: v10-v11.1 linked (CC BY-SA at release), v12-v15 absent (no licence stated)"
       (is (= :link (how "data/raw/vintages/vdem/v11.1/tidy.tsv")))
+      (is (clojure.string/includes? (:why (by "data/raw/vintages/vdem/v11.1/tidy.tsv")) "CC BY-SA 4.0"))
       (is (= :absent (how "data/raw/vintages/vdem/v12/tidy.tsv"))))))
 
 (deftest filters-keep-only-what-is-linked

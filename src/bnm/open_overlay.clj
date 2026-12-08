@@ -65,7 +65,7 @@
       (= p "data/raw/vintages/wdi/first-published.tsv") {:how :filter :why "rows of open WDI codes only (NY.GDP.PCAP.KD.ZG)"}
       (= p "data/raw/vintages/wdi/NY.GDP.PCAP.KD.ZG/editions.tsv") {:how :link :why "World Bank national accounts, CC BY 4.0"}
       (= p "data/raw/slow/pwt/pwt110-full.csv") {:how :link :why "PWT 11.0, CC BY 4.0"}
-      (and ed (linked-editions ed)) {:how :link :why (str ed ": CC BY 4.0, verified per edition")}
+      (and ed (linked-editions ed)) {:how :link :why (str ed (if (str/starts-with? ed "vdem/") ": CC BY-SA 4.0" ": CC BY 4.0") ", verified per edition")}
       (and ed (str/starts-with? ed "vdem/")) {:how :absent :why (str ed ": no licence on its release page or codebook (archived captures)")}
       ed {:how :absent :why (str ed ": no open licence (COW, IMF, unlicensed early Maddison or PWT)")}
       (str/includes? p "SP.POP.GROW") {:how :absent :why "UN DESA terms pending"}
