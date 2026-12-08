@@ -449,7 +449,7 @@ These were read from archived release pages, the codebooks and the vdemdata repo
 
 ## Required inputs and declared absences, asserted; V-Dem freshness, 9 December 2026 (review)
 
-**OVERLAY.tsv now classes every entry**, with each file's data-row count. 31 required, 4 declared empty (GMD fiscal, Chinn-Ito, Reinhart-Rogoff, lattice-annual, political-long; political-long is the open build's own header), 37 declared absent. bnm.open-overlay/check-overlay fails the smoke when:
+**OVERLAY.tsv now classes every entry**, with each file's data-row count. 30 required, 5 declared empty (GMD fiscal, Chinn-Ito, Reinhart-Rogoff, lattice-annual, political-long; political-long is the open build's own header), 37 declared absent. bnm.open-overlay/check-overlay fails the smoke when:
 - a required file is missing or has no rows;
 - a declared-empty file has rows, or a declared absence exists;
 - a silent reader's file is not declared as that reader needs. The WDI archive must be required; the JST credit gap, banking's alone, must be declared absent;
