@@ -1,0 +1,13 @@
+# r10-open: the open base's known run (review option (i)), a data build: unscored, unadopted
+code	d89d756071a69fb9a2df78852b6981034265e32e
+toolchain	jolt v0.8.34 (installed, pinned for the open refit)
+overlay	OVERLAY.tsv (paths, decisions, sha256 as listed) sha256 11aca64336e2004218af2f963d3d13f6d84d44da8f16ecaf3ee05e442056b3ac; identical files and hashes in the overlay of 7a1e4f9
+rows	bnm.onsets --name onsets-open --to 2027 --kinds conflict_onset,coup,protest_surge,violence_surge,war_onset --models history
+known	per kind: bnm.onsets --name r10-open/kinds/K --rows onsets-open --kinds K --models history,named,at-named,named+mix,at-named+mix,at-named+mix-placebo --groups mix --threads 3
+kinds	conflict_onset war_onset protest_surge violence_surge coup
+started	2026-12-07 18:58; done 21:11
+
+sha256	bytes	path
+430cc02e83799127837048c3da1f9d4ae86c809f538006e3fb62de550633e825	40873126	data/runs/onsets-open/rows.tsv
+bb4d1e51aa5298a1d0370baa99f0ea872399ea579eb876131cf2de7969bb50de	270183701	data/runs/r10-open/preds.tsv
+e52f0710778ac20de7f8ca08af1b2011c06441be282ed4b238bc9ee16f7f3bc2	129264	data/runs/r10-open/onsets.txt
