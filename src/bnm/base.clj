@@ -214,7 +214,7 @@
    "--known" open-known "--gauge-std" "stable" "--at-risk" "catalogue"
    "--political-through" "last-covered"
    "--aftermath-gauges" "growth_collapse"
-   "--set" "{:learn-offsets :mixture :flow-std-from :resolved :clim-learn :current :frailty {} :discount-from :data :flow-std :stable :evidence-at :issue-joint :deferred-labels true}"
+   "--set" "{:learn-offsets :mixture :flow-std-from :resolved :clim-learn :current :frailty {} :discount-from :data :flow-std :stable :evidence-at :issue-joint :deferred-labels true :learn-at-resolution true :label-when-known true}"
    "--kind-set" "{\"currency_crisis\" {:forget-half-life 10} \"violence_surge\" {:forget-half-life 10 :up-net-of-downscale true} \"conflict_onset\" {:forget-half-life 5 :up-net-of-downscale true} \"coup\" {:up-net-of-downscale true} \"war_onset\" {:up-net-of-downscale true}}"
    "--recalibrate-intercept" "inflation_crisis"
    "--at-risk-published" "true" "--at-risk-train-published" "inflation_crisis"])

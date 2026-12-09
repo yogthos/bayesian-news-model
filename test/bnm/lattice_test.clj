@@ -2343,3 +2343,84 @@
         os (mapcat val (get-in b [:st :outcomes]))]
     (is (some :late os))
     (is (every? #(= (boolean (:late %)) (> (- (:resolved-at %) (:known-at %)) 0)) (filter :late os)))))
+
+;; Review, 9 December 2026 (Gate 1): under :label-when-known a row the held
+;; edition decides before its label is known waits undecided, with no :y,
+;; :known-at or :score, and is decided again at each step until known; so
+;; pending depends only on what is known, not on how early an edition was
+;; held, and an add-only edition equals the uninterrupted run at every month.
+
+(defn- lagged
+  "deferred-spec with each label known 30 months after its window ends, as
+  an annual release would make it: decided well before it is known."
+  [w th]
+  (let [sp (deferred-spec w th) r (:resolve sp)]
+    (assoc sp :resolve (fn [d] (let [l (r d)] (if (map? l) (update l :known-at + 30) l))))))
+
+(defn- labelled-waiting [s]
+  (filter #(and (:desc %) (or (contains? % :y) (contains? % :known-at) (contains? % :score)))
+          (mapcat val (get-in s [:st :pending]))))
+
+(deftest no-label-is-stored-before-it-is-known
+  (let [w (world 4)
+        on (assoc (lagged w (atom 100000)) :label-when-known true)
+        off (lagged w (atom 100000))]
+    (is (seq (labelled-waiting (run-steps off 150))) "without it, decided rows wait labelled")
+    (is (empty? (labelled-waiting (run-steps on 150))))
+    (testing "each label appears once, when known"
+      (let [s (run-steps on 201) os (mapcat val (get-in s [:st :outcomes]))
+            ks (outcome-keys s)]
+        (is (seq os))
+        (is (= (count ks) (count (distinct ks))))
+        (is (every? #(<= (:known-at %) (:resolved-at %)) (remove :status os)))
+        (is (= (map #(dissoc % :edition) os) (map #(dissoc % :edition) (mapcat val (get-in (run-steps off 201) [:st :outcomes]))))
+            "the same outcomes as storing early")
+        (is (= (:forecasts (lt/finish s)) (:forecasts (lt/finish (run-steps off 201)))) "and the same forecasts")))))
+
+(deftest under-label-when-known-an-add-only-edition-equals-the-uninterrupted-run-at-every-month
+  (let [w (world 4) T 120
+        months (range T 160)
+        states (fn [flag]
+                 (let [mk (fn [th] (cond-> (lagged w th) flag (assoc :label-when-known true)))
+                       whole (mk (atom 100000))
+                       ;; the earlier edition 20 months behind: what E1 adds is known at T or later
+                       th (atom (- T 20)) live (mk th)
+                       a (atom {}) b (atom {})]
+                   (loop [s (lt/start whole)] (when (< (:t s) 160) (when (>= (:t s) T) (swap! a assoc (:t s) (data s))) (recur (lt/step whole s))))
+                   (loop [s (lt/start live)] (when (< (:t s) 160) (when (= (:t s) T) (reset! th 100000)) (when (>= (:t s) T) (swap! b assoc (:t s) (data s))) (recur (lt/step live s))))
+                   [@a @b]))
+        [a b] (states true)
+        [a0 b0] (states false)]
+    (is (some #(not= (a0 %) (b0 %)) months) "without it, the fork differs for a while")
+    (is (every? #(= (a %) (b %)) months) "with it, equal every month from T")
+    (is (every? #(not (:late %)) (mapcat val (get-in (snap/data->state (lagged w (atom 0)) (snap/read-str (b 159))) [:st :outcomes]))) "nothing late")))
+
+(deftest waiting-descriptors-survive-a-cold-resume-under-label-when-known
+  (let [w (world 6) th (atom 80)
+        sp (assoc (lagged w th) :label-when-known true)
+        straight (run-steps sp 160 (lt/start sp) (fn [t] (when (= t 120) (reset! th 100000))))
+        _ (reset! th 80)
+        half (run-steps sp 100)
+        resumed (run-steps sp 160 (snap/data->state sp (snap/read-str (data half)))
+                           (fn [t] (when (= t 120) (reset! th 100000))))]
+    (is (empty? (labelled-waiting half)))
+    (is (= (data straight) (data resumed)))))
+
+(deftest under-learn-at-resolution-the-resolver-decides-who-learns
+  ;; :learn-at-resolution issues :deferred-target-at-resolution's descriptor
+  ;; and takes :learn false from the label :resolve gives, not from issue
+  (let [mk (fn [mode]
+             (let [sp (deferred-spec (world 8) (atom 100000))
+                   d (:deferred-target sp) r (:resolve sp)]
+               (case mode
+                 :at-issue (assoc sp :deferred-target (fn [scale place origin]
+                                                        (when-let [x (d scale place origin)] (cond-> x (= "a1" place) (assoc :learn false)))))
+                 :at-resolution (assoc sp :learn-at-resolution true
+                                       :deferred-target (fn [& _] (throw (ex-info "the frozen learning set is not issued" {})))
+                                       :deferred-target-at-resolution d
+                                       :resolve (fn [desc] (let [l (r desc)] (cond-> l (and (map? l) (= "a1" (:place desc))) (assoc :learn false))))))))
+        a (run-steps (mk :at-issue) 201)
+        b (run-steps (mk :at-resolution) 201)]
+    (is (= (:forecasts (lt/finish a)) (:forecasts (lt/finish b))))
+    (is (= (get-in a [:st :models]) (get-in b [:st :models])) "a1 learned by neither")
+    (is (= (outcome-keys a) (outcome-keys b)) "logged alike")))

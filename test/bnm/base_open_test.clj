@@ -15,8 +15,9 @@
     (is (= eight (set (str/split (:kinds o) #","))) "the eight open kinds")
     (is (= base/open-kinds eight))
     (is (= "r10-open" (:known o)))
-    (testing "deferred labels on, the rest of --set as t192's"
-      (is (= (assoc (edn/read-string (:set t)) :deferred-labels true) (edn/read-string (:set o)))))
+    (testing "deferred labels on, learned at resolution and labelled when known (Gate 1), the rest of --set as t192's"
+      (is (= (assoc (edn/read-string (:set t)) :deferred-labels true :learn-at-resolution true :label-when-known true)
+             (edn/read-string (:set o)))))
     (testing "dropped: held kinds', theory and leading options"
       (doseq [k [:leading :leading-priors :lead-std :frailty-gauges :dated-credit :theory-offset :theory-world
                  :theory-outside-panel :recession-hold :kind-theory :shapes :impute :theory-decay :global-theory
@@ -72,3 +73,11 @@
 (deftest the-open-base-ends-political-coverage-at-its-last-month
   (is (= "last-covered" (:political-through (wr/options (base/open-command "world" 24311)))))
   (is (nil? (:political-through (wr/options (base/command "world" 24311)))) "t192's command is unchanged"))
+
+(deftest the-open-base-learns-at-resolution-and-labels-when-known
+  ;; review, 9 December 2026 (Gate 1): in the open command, so its fingerprint; t192's unchanged
+  (let [set-of (fn [cmd] (read-string (:set (wr/options cmd))))]
+    (is (true? (:learn-at-resolution (set-of (base/open-command "world" 24311)))))
+    (is (true? (:label-when-known (set-of (base/open-command "world" 24311)))))
+    (is (not (contains? (set-of (base/command "world" 24311)) :learn-at-resolution)))
+    (is (not (contains? (set-of (base/command "world" 24311)) :label-when-known)))))

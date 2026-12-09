@@ -524,3 +524,15 @@ The fix:
 r10-open is unaffected: bnm.onsets labels at quarter level (`q + window <= last-q`) and never reads this `:through`. Its manifest stands.
 
 **t192 keeps the defect, as the frozen reference.** Its count, the labels and at-risk rows touching an overclaimed month, is measured separately. Correcting t192, or minting a new reference, is the user's decision.
+
+## Learning sets read at resolution; no label before it is known (11 December 2026)
+
+Gate 1 on 5f0b32b failed as preregistered. Model state, forecasts and outcomes (bar `:edition`) were identical; pending rows were not:
+- **Learning sets frozen at issue.** Under `:at-risk-train-final`, a deferred row froze its `:learn-units` (at risk on the final data) from the edition held at issue. A run that took an edition later froze different sets, for example conflict CMR, at risk under E0 and not under E1. Those rows would have been learned differently.
+- **Labels stored before they were known.** A row decided before its known-at was stored with its label while it waited, so pending depended on how early an edition was held.
+
+The open command now sets both of these, and t192's is unchanged:
+- `:learn-at-resolution true`: a row freezes only its scored units, window, origin and place. `:resolve` reads the learning set (and `:learn false` when it is empty) from the resolving edition, at the row's origin.
+- `:label-when-known true`: a row decided before it is known waits undecided and is decided again at each step until known.
+
+Tests cover each: a learning set read at resolution, `:learn false` at resolution, no label before known, each label once, an add-only fork equal every month, and a cold resume. Gate 1 is rerun with the same comparison.

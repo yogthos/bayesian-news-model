@@ -344,14 +344,34 @@
           lo (+ t offset) hi (+ t offset horizon)]
       (f cat (members place) t lo hi))))
 
+(defn- learning-set
+  "`d` (a :deferred-target-at-resolution descriptor) with its learning set
+  read from edition `cat`: under :at-risk-train-final with
+  :at-risk-published, the units of its place at risk on this edition's
+  data at its origin (:learn false when none), as `deferred-target` froze
+  them at issue; otherwise none."
+  [cat members {:keys [t place lo hi] :as d}]
+  (let [d (dissoc d :t :place)]
+    (if (and (:at-risk-train-final cat) (:at-risk-published cat))
+      (let [ls (filterv #(at-risk? (dissoc cat :at-risk-published) % t lo hi) (members place))]
+        (cond-> (assoc d :learn-units ls) (empty? ls) (assoc :learn false)))
+      d)))
+
 (defn deferred-labels
   "The lattice's deferred-label pair (docs/ROUND3.md) over `scales`, `cat`
   and `members`, as :target reads them: :deferred-target, the row's risk
   frozen at issue, and :resolve, its label under `cat` as held now. Used
-  only under :deferred-labels."
+  only under :deferred-labels. Under :learn-at-resolution (review, 9
+  December 2026) the lattice issues :deferred-target-at-resolution's
+  descriptor instead: the scored units, window, origin and place, with no
+  learning set; :resolve reads that from the resolving edition, so a row
+  never learns from units chosen on data its edition did not hold."
   [scales cat members]
-  {:deferred-target (window-target deferred-target scales cat members)
-   :resolve #(resolve-label cat %)})
+  (let [dt (window-target deferred-target scales cat members)]
+    {:deferred-target dt
+     :deferred-target-at-resolution (fn [scale place t]
+                                      (some-> (dt scale place t) (dissoc :learn-units :learn) (assoc :t t :place place)))
+     :resolve #(resolve-label cat (if (contains? % :place) (learning-set cat members %) %))}))
 
 (defn label-known-at
   "The month a window ending `hi` resolves: the release of hi's onsets for
@@ -1194,6 +1214,7 @@
      :forget 0.995
      :target (window-target onset-target scales cat members)
      :deferred-target (:deferred-target (deferred-labels scales cat members))
+     :deferred-target-at-resolution (:deferred-target-at-resolution (deferred-labels scales cat members))
      :resolve (:resolve (deferred-labels scales cat members))
      :gauges gauges
      :gauge-width widths

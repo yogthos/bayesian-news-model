@@ -511,3 +511,47 @@
           "and later editions give the same label"))
     (is (nil? (lb/resolve-label (assoc cat :through {"AAA" 400 "BBB" 400}) d))
         "a gap far behind the frontier still waits, never false, never dropped")))
+
+;; Review, 9 December 2026 (Gate 1): under :learn-at-resolution a row's
+;; learning set (at risk on the final data) is read from the edition that
+;; resolves it, never frozen from the edition held at issue; the scored
+;; units (at risk as published) are frozen as before.
+
+(def ^:private split-cat
+  {:onsets {"AAA" (sorted-set) "BBB" (sorted-set)}
+   :busy {"AAA" (sorted-set) "BBB" (sorted-set)}
+   :from {"AAA" 0 "BBB" 0} :through {"AAA" 24020 "BBB" 24020} :known-lag 18 :grid [12 0] :refractory 60
+   :at-risk-published true :at-risk-train-final true})
+
+(defn- at-resolution [cat]
+  (lb/deferred-labels [{:name :year :offset 0 :horizon 24}] cat {"w" ["AAA" "BBB"] "a" ["AAA"]}))
+
+(deftest the-learning-set-is-read-at-resolution
+  (let [issue ((:deferred-target-at-resolution (at-resolution split-cat)) :year "w" 24011)
+        frozen ((:deferred-target (at-resolution split-cat)) :year "w" 24011)
+        ;; a later edition: BBB had an onset just before origin (busy then), so on
+        ;; the final data it was never at risk, and another in the window; AAA's
+        ;; window is covered and calm
+        e1 (-> split-cat (assoc :through {"AAA" 24040 "BBB" 24040})
+               (assoc-in [:onsets "BBB"] (sorted-set 24005 24020))
+               (assoc-in [:busy "BBB"] (into (sorted-set) (range 24005 24017))))]
+    (testing "frozen at issue: the scored units, the window, origin and place; no learning set"
+      (is (= (:units frozen) (:units issue)) "scored units unchanged")
+      (is (= {:units ["AAA" "BBB"] :lo 24011 :hi 24035 :t 24011 :place "w"} issue))
+      (is (= ["AAA" "BBB"] (:learn-units frozen)) "the old rule froze both"))
+    (testing "the resolving edition decides who learns"
+      (is (= {:y false :score true :known-at 24053} ((:resolve (at-resolution e1)) issue))
+          "scored over both, learned over AAA alone: BBB out of the learning set")
+      (is (= {:y true :score true :known-at 24053} (lb/resolve-label e1 frozen)) "the frozen set learned BBB's onset"))
+    (testing "uncovered under the edition held: pending"
+      (is (nil? ((:resolve (at-resolution split-cat)) issue))))))
+
+(deftest a-published-only-row-is-not-learned-decided-at-resolution
+  (let [busy (assoc-in split-cat [:busy "AAA"] (into (sorted-set) (range 24000 24012)))
+        cat (-> busy (assoc-in [:onsets "AAA"] (sorted-set 24000)) (assoc :through {"AAA" 24040 "BBB" 24040}))
+        lab (at-resolution cat)
+        issue ((:deferred-target-at-resolution lab) :year "a" 24011)]
+    (is (= ["AAA"] (:units issue)) "at risk as published: scored")
+    (is (false? (:learn ((:deferred-target lab) :year "a" 24011))) "the old rule froze :learn false at issue")
+    (is (not (contains? issue :learn)) "not frozen at issue")
+    (is (false? (:learn ((:resolve lab) issue))) "no unit at risk on the final data: decided at resolution")))

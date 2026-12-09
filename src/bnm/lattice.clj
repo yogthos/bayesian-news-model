@@ -1501,7 +1501,10 @@
   :deferred-labels (docs/ROUND3.md) :deferred-target's frozen risk, its
   outcome resolved later."
   [spec scale place t]
-  (if (:deferred-labels spec) ((:deferred-target spec) scale place t) ((:target spec) scale place t)))
+  (cond (not (:deferred-labels spec)) ((:target spec) scale place t)
+        ;; review, 9 December 2026: the learning set read at resolution
+        (:learn-at-resolution spec) ((:deferred-target-at-resolution spec) scale place t)
+        :else ((:deferred-target spec) scale place t)))
 
 (defn- resolve-row
   "A pending row resolved under the edition held now, with the label
@@ -1511,7 +1514,10 @@
   [spec row]
   (let [l (when (and (:desc row) (nil? (:known-at row))) ((:resolve spec) (:desc row)))]
     [(if (map? l)
-       (cond-> (assoc row :y (:y l) :known-at (:known-at l)) (contains? l :score) (assoc :score (:score l)))
+       (cond-> (assoc row :y (:y l) :known-at (:known-at l))
+         (contains? l :score) (assoc :score (:score l))
+         ;; under :learn-at-resolution whether it is learned is the resolver's
+         (and (:learn-at-resolution spec) (false? (:learn l))) (assoc-in [:desc :learn] false))
        row)
      l]))
 
@@ -1536,12 +1542,15 @@
 (defn- take-pending
   "split-pending's step under deferred labels: one row into `acc`."
   [spec scale t prev acc row]
-  (let [[row l] (resolve-row spec row)
+  (let [row0 row
+        [row l] (resolve-row spec row)
         k (:known-at row)
         late? (and (map? l) k (<= (long k) (long prev)))]
     (cond (= :unresolvable l) (-> (update-in acc [:labels :unresolvable] (fnil inc 0))
                                   (update :outcomes conj (outcome-entry spec scale t row {:status :unresolvable})))
-          (or (nil? k) (> (long k) (long t))) (update acc :waiting conj row)
+          ;; under :label-when-known (review, 9 December 2026) a row decided
+          ;; before it is known waits undecided, decided again next step
+          (or (nil? k) (> (long k) (long t))) (update acc :waiting conj (if (and (:label-when-known spec) (map? l)) row0 row))
           late? (-> (leave-pending spec scale t acc row true)
                     (update-in [:labels :late] (fnil inc 0))
                     (update-in [:labels :max-late] (fnil max 0) (- (long t) (long k))))
