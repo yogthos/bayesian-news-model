@@ -212,6 +212,7 @@
   [out end]
   ["--out" out "--kinds" (str/join "," (sort open-kinds)) "--without-relations" "true" "--end" (str end)
    "--known" open-known "--gauge-std" "stable" "--at-risk" "catalogue"
+   "--political-through" "last-covered"
    "--aftermath-gauges" "growth_collapse"
    "--set" "{:learn-offsets :mixture :flow-std-from :resolved :clim-learn :current :frailty {} :discount-from :data :flow-std :stable :evidence-at :issue-joint :deferred-labels true}"
    "--kind-set" "{\"currency_crisis\" {:forget-half-life 10} \"violence_surge\" {:forget-half-life 10 :up-net-of-downscale true} \"conflict_onset\" {:forget-half-life 5 :up-net-of-downscale true} \"coup\" {:up-net-of-downscale true} \"war_onset\" {:up-net-of-downscale true}}"

@@ -506,3 +506,21 @@ r10-open is refit on the fixed series (onsets reads data/slow/series.tsv), and t
 - CLI: `world-step transition ROOT T KIND`, `world-step commit-transition ROOT T REASON`.
 
 Its acceptance test is Gate 1, the add-only fork against uninterrupted continuation. It runs with the agreed proofs once the cut month T is chosen and its rows are checked to resolve on time.
+
+## Political coverage overclaimed by one month: fixed for the open base (11 December 2026)
+
+Gate 1's add-only check (E0 cut at T = 24318) failed in 784 places. The cause is a real defect in the political catalogues:
+- political onsets are stored at their quarter's first month;
+- `pg/catalogue` set `:through` to `3*(inc coverage-q)`, the first month after the last complete quarter;
+- every reader takes `:through` inclusively (`hi <= through` in outcome, onset-in? and decided).
+
+So a frontier on a quarter end decided the next quarter's first month as calm: conflict and war, frontier 2025-12, read January 2026 as covered. An onset there would have been missed. Coup, protest and violence did not overclaim, because their frontiers lay past their last complete quarter.
+
+The fix:
+- `--political-through last-covered`, in the open command, so the open fingerprint records it, sets `:through-rule :last-covered`: coverage ends at the last complete quarter's last month;
+- t192's command does not carry it, and its rule is unchanged (tests);
+- the open catalogues now end at 24311 for conflict, war and coup (frontiers 2025-12 and 2026-01) and at 24320 for protest and violence (2026-11).
+
+r10-open is unaffected: bnm.onsets labels at quarter level (`q + window <= last-q`) and never reads this `:through`. Its manifest stands.
+
+**t192 keeps the defect, as the frozen reference.** Its count, the labels and at-risk rows touching an overclaimed month, is measured separately. Correcting t192, or minting a new reference, is the user's decision.

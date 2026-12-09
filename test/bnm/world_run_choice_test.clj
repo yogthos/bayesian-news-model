@@ -207,3 +207,8 @@
   ;; t127: banking's lattice builds its own catalogue, so the flag must reach build-specs
   (is (true? (:banking-spans (wr/spec-opts {:banking-spans "true"}))))
   (is (not (:banking-spans (wr/spec-opts {})))))
+
+(deftest the-political-through-rule
+  (is (nil? (wr/political-through-choice {})) "t192's, by default")
+  (is (= :last-covered (wr/political-through-choice {:political-through "last-covered"})))
+  (is (thrown? Exception (wr/political-through-choice {:political-through "after"}))))

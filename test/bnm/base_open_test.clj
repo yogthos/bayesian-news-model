@@ -68,3 +68,7 @@
     (is (not (some #{"growth_collapse"} (w/all-kinds))))
     (is (thrown-with-msg? clojure.lang.ExceptionInfo #"held"
                           (w/step-kind! "/nonexistent-root" 24047 "growth_collapse")))))
+
+(deftest the-open-base-ends-political-coverage-at-its-last-month
+  (is (= "last-covered" (:political-through (wr/options (base/open-command "world" 24311)))))
+  (is (nil? (:political-through (wr/options (base/command "world" 24311)))) "t192's command is unchanged"))

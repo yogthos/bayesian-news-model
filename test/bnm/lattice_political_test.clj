@@ -196,7 +196,7 @@
   ;; a state's years from its entry to then would read as calm
   (let [sets {:onsets {"conflict_onset" {"CHE" #{}}} :spans {} :lags {}}
         states {"CHE" [1848 2026]}
-        with-long (#'bnm.lattice-political/catalogues-from sets (zipmap bnm.lattice-political/kinds (repeat 100)) {"conflict_onset" {"CHE" #{1850}}} states)
-        without (#'bnm.lattice-political/catalogues-from sets (zipmap bnm.lattice-political/kinds (repeat 100)) {} states)]
+        with-long (#'bnm.lattice-political/catalogues-from sets (zipmap bnm.lattice-political/kinds (repeat 100)) {"conflict_onset" {"CHE" #{1850}}} states nil)
+        without (#'bnm.lattice-political/catalogues-from sets (zipmap bnm.lattice-political/kinds (repeat 100)) {} states nil)]
     (is (= (* 12 1848) (get-in with-long ["conflict_onset" :from "CHE"])))
     (is (= (* 12 1946) (get-in without ["conflict_onset" :from "CHE"])))))

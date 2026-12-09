@@ -1,5 +1,6 @@
 (ns bnm.political-gauges-test
   (:require [bnm.political-gauges :as pg]
+            [bnm.lattice-banking :as lb]
             [bnm.known]
             [clojure.test :refer [deftest is testing]]))
 
@@ -184,3 +185,21 @@
     (is (nil? (nth (row {:vdem-before-v10 :nothing}) (ix :polyarchy))))
     (is (= 0.9 (nth (row {:vdem-before-v10 :file}) (ix :polyarchy))) "file: the current file")
     (is (nil? (nth (row {:vdem-before-v10 :file}) (ix :rel-gdppc))) "other sources unchanged")))
+
+(deftest a-quarter-end-frontier-covers-its-own-last-month
+  ;; review, 9 December 2026: :through was the first month after the last
+  ;; complete quarter, read inclusively (hi <= through), so a frontier on a
+  ;; quarter end decided the next quarter's first month (where its onsets
+  ;; are) as calm. :last-covered (the open base) ends at the quarter's
+  ;; last month; t192's rule stays as it was
+  (let [q 8103 ; 2025 Q4, months 24309-24311
+        args {:kind "conflict_onset" :sets {:onsets {"conflict_onset" {"AFG" #{(inc q)}}} :spans {} :lags {}}
+              :coverage-q q :long {} :states {"AFG" [1946]} :long-from 1946 :modern 1946}
+        old (pg/catalogue args)
+        new (pg/catalogue (assoc args :through-rule :last-covered))]
+    (is (= 24312 (get-in old [:through "AFG"])) "t192's, unchanged")
+    (is (= 24311 (get-in new [:through "AFG"])))
+    (is (false? (lb/outcome new "AFG" 24299 24311)) "the frontier's own last month is decided")
+    (is (= :uncovered (lb/outcome new "AFG" 24300 24312)) "the next quarter's first month, where its onset sits, is not")
+    (is (true? (lb/outcome old "AFG" 24300 24312)) "under t192's rule it was decided")
+    (is (thrown? Exception (pg/catalogue (assoc args :through-rule :other))))))

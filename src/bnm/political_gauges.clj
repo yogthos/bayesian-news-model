@@ -59,8 +59,12 @@
   modern one's first (an annual onset at the year's first month), the
   modern one's onsets and spans after; each state from its entry into the
   system or the long catalogue's start, whichever is later. :known-lag is
-  the months after an onset's quarter before it is known."
-  [{:keys [kind sets coverage-q long states long-from modern]}]
+  the months after an onset's quarter before it is known. :through-rule
+  :last-covered (the open base) ends coverage at the last complete
+  quarter's last month; by default (t192's) it is the month after, which
+  the readers (hi <= through) take as covered: one month overclaimed, the
+  next quarter's first, where its onsets sit (review, 9 December 2026)."
+  [{:keys [kind sets coverage-q long states long-from modern through-rule]}]
   (let [ev (get-in sets [:onsets kind])
         spans (get-in sets [:spans kind])
         cut (* 12 modern)
@@ -71,7 +75,10 @@
     {:onsets (into {} (for [u units] [u (into (sorted-set) (get months u))]))
      :busy (into {} (for [u units] [u (into (sorted-set) (get busy u))]))
      :from (into {} (for [u units] [u (* 12 (max long-from (first (get states u [modern]))))]))
-     :through (into {} (for [u units] [u (* 3 (inc coverage-q))]))
+     :through (let [after (* 3 (inc coverage-q))
+                    t (case through-rule nil after :last-covered (dec after)
+                        (throw (ex-info (str "bnm.political-gauges: no :through-rule " through-rule) {:through-rule through-rule})))]
+                (into {} (for [u units] [u t])))
      :known-lag (* 3 (inc (get-in sets [:lags kind] 0)))}))
 
 (defn anocracy

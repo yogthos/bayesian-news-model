@@ -38,14 +38,16 @@
 (defn catalogues
   "{kind catalogue} for every kind, or the kinds of the set `only` (the
   open world: no other kind's files are read), in months as
-  bnm.lattice-banking/catalogue gives them."
+  bnm.lattice-banking/catalogue gives them; `through-rule` the political
+  catalogues' (bnm.political-gauges/catalogue; nil, t192's)."
   ([] (catalogues nil))
-  ([only]
+  ([only] (catalogues only nil))
+  ([only through-rule]
    (let [want? (fn [k] (or (nil? only) (contains? only k)))]
      (-> (merge (when (want? "banking_crisis") {"banking_crisis" (lb/catalogue (mh/read-jst "data/raw/slow/jst/jst.csv"))})
                 (when (want? "market_crash")
                   {"market_crash" (market-crashes (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv")))})
-                (lp/catalogues)
+                (lp/catalogues through-rule)
                 (ee/read-catalogues))
          (cond-> only (select-keys only))))))
 

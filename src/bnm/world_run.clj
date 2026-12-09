@@ -554,6 +554,16 @@
         (throw (ex-info (str "bnm.world-run: --kinds names no such kind: " (str/join "," bad)) {:kinds bad})))
       ks)))
 
+(defn political-through-choice
+  "--political-through last-covered (the open base): the political
+  catalogues' coverage ends at its last complete quarter's last month
+  (bnm.political-gauges/catalogue :through-rule); nil, t192's rule."
+  [{v :political-through}]
+  (case v
+    nil nil
+    "last-covered" :last-covered
+    (throw (ex-info (str "bnm.world-run: --political-through takes last-covered, not " v) {:political-through v}))))
+
 (defn run-catalogues
   "The catalogues a run with `opts` fits and scores on: --sovereign-catalogue
   and --at-risk applied to bnm.kinds/catalogues, each at its publication.
@@ -561,7 +571,7 @@
   [opts]
   (let [cat-db (when (:at-risk opts)
                  (nm/load-series "data/slow/series.tsv" (st/read-variables "data/slow/variables.tsv") (series-opts opts)))]
-    (cond-> (-> (kinds/catalogues (kinds-choice opts))
+    (cond-> (-> (kinds/catalogues (kinds-choice opts) (political-through-choice opts))
                 (sovereign-outcomes (:sovereign-catalogue opts)
                                     #(get (ee/read-catalogues (str "data/derived/sovereign-" % ".csv")
                                                               (str "data/derived/sovereign-" % "-coverage.csv"))

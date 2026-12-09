@@ -9,7 +9,7 @@
   (with-redefs [bnm.macrohistory/read-jst (fn [& _] (throw (ex-info "read JST" {})))
                 bnm.named/load-series (fn [& _] (throw (ex-info "read series" {})))
                 bnm.slow-train/read-variables (fn [& _] (throw (ex-info "read variables" {})))
-                bnm.lattice-political/catalogues (fn [] {"coup" :c "war_onset" :w})
+                bnm.lattice-political/catalogues (fn [& _] {"coup" :c "war_onset" :w})
                 bnm.economic-events/read-catalogues (fn [] {"growth_collapse" :g "sovereign_default" :s})]
     (is (= {"coup" :c "growth_collapse" :g} (kinds/catalogues #{"coup" "growth_collapse"})))
     (is (thrown? clojure.lang.ExceptionInfo (kinds/catalogues #{"banking_crisis"})))

@@ -469,16 +469,18 @@
   states. A kind the long catalogue holds no rows of starts at its modern
   first year (the open baseline drops the pre-1946 catalogues), never at
   the long one's, which would read the years between as calm."
-  [sets cov long states]
+  [sets cov long states through-rule]
   (into {} (for [k kinds]
-             [k (pg/catalogue {:kind k :sets sets :coverage-q (cov k) :long (get long k {}) :states states
+             [k (pg/catalogue {:kind k :sets sets :coverage-q (cov k) :long (get long k {}) :states states :through-rule through-rule
                                :long-from (if (seq (get long k)) (pg/long-from k) (pg/modern k)) :modern (pg/modern k)})])))
 
 (defn catalogues
-  "{kind catalogue} for every political kind."
-  []
-  (catalogues-from (on/read-event-sets "data/slow/events.tsv") (into {} (on/read-coverage "data/slow/coverage.tsv"))
-                   (pg/read-long) (pg/read-states)))
+  "{kind catalogue} for every political kind; `through-rule` as
+  bnm.political-gauges/catalogue's (nil, t192's)."
+  ([] (catalogues nil))
+  ([through-rule]
+   (catalogues-from (on/read-event-sets "data/slow/events.tsv") (into {} (on/read-coverage "data/slow/coverage.tsv"))
+                    (pg/read-long) (pg/read-states) through-rule)))
 
 (defn build
   "The spec for `kind` to month `end`, from the data on disk; `cats` (every
