@@ -204,3 +204,56 @@
     (is (re-matches #"[0-9a-f]{64}" a))
     (is (= a (w/edition (into (sorted-map) {"data/b.csv" "22" "data/a.csv" "11"}))) "order doesn't matter")
     (is (not= a (w/edition {"data/a.csv" "11" "data/b.csv" "23"})) "a new edition of any input is a new edition")))
+
+;; transition! (docs/ROUND3.md item 8): a new edition of the inputs moves
+;; the live world on without a replay, keeping its state
+
+(def ^:private fp-e1 (assoc-in fp [:inputs "data/slow/series.tsv"] "22"))
+
+(defn- stage-transition! [root t kind fingerprint transitions]
+  (let [e (ws/put-kind! root kind (assoc (state kind t) :edition 2))]
+    (w/write-note! root (str "transition-" t) {:t t :kind kind :transitions transitions :entry e :fingerprint fingerprint})))
+
+(deftest a-transition-may-change-the-inputs-alone
+  (let [root (fresh-root)]
+    (world! root 5)
+    (let [m (ws/current root)]
+      (is (= [{:path "data/slow/series.tsv" :from "11" :to "22"}] (w/check-transition! m fp-e1)))
+      (is (= [{:path "data/new.tsv" :from nil :to "33"}] (w/check-transition! m (assoc-in fp [:inputs "data/new.tsv"] "33")))
+          "an added input")
+      (doseq [[what other] {"code" (assoc fp-e1 :code "def") "the toolchain" (assoc fp-e1 :jolt "jolt v0.8.35")
+                            "the command" (assoc fp-e1 :command ["--out" "y"]) "the base" (assoc fp-e1 :base :open)}]
+        (is (thrown? Exception (w/check-transition! m other)) (str "other " what " is a migration")))
+      (is (thrown? Exception (w/check-transition! m fp)) "no new input: step, don't transition")
+      (is (thrown? Exception (w/check-transition! nil fp-e1)) "a transition needs a live world"))))
+
+(deftest a-transition-commits-whole-and-says-what-changed
+  (let [root (fresh-root)]
+    (world! root 5)
+    (let [old (ws/current-path root)]
+      (doseq [k kinds] (stage-transition! root 6 k fp-e1 old))
+      (w/commit-transition! root 6 "series.tsv: FRED release 2026-11" kinds)
+      (let [m (ws/current root)]
+        (is (= 6 (:t m)) "one month on: probabilities change only at a new origin")
+        (is (= fp-e1 (:fingerprint m)))
+        (is (= old (:transitioned-from m)))
+        (is (= [{:path "data/slow/series.tsv" :from "11" :to "22"}] (:input-changes m)))
+        (is (= "series.tsv: FRED release 2026-11" (:reason m)))
+        (is (= 2 (:edition (ws/read-kind root m "coup"))))
+        (is (nil? (w/check-base! m fp-e1)) "and the new edition steps on from it")))))
+
+(deftest a-transition-that-does-not-check-out-leaves-the-world-as-it-was
+  (doseq [[what setup t reason]
+          [["no reason" (fn [root old] (doseq [k kinds] (stage-transition! root 6 k fp-e1 old))) 6 " "]
+           ["a kind missing" (fn [root old] (stage-transition! root 6 "coup" fp-e1 old)) 6 "r"]
+           ["two editions" (fn [root old] (stage-transition! root 6 "coup" fp-e1 old)
+                             (stage-transition! root 6 "war_onset" (assoc-in fp [:inputs "data/slow/series.tsv"] "33") old)) 6 "r"]
+           ["other code" (fn [root old] (doseq [k kinds] (stage-transition! root 6 k (assoc fp-e1 :code "def") old))) 6 "r"]
+           ["from another world" (fn [root _] (doseq [k kinds] (stage-transition! root 6 k fp-e1 "manifests/other.edn"))) 6 "r"]
+           ["no month closed" (fn [root old] (doseq [k kinds] (stage-transition! root 5 k fp-e1 old))) 5 "r"]]]
+    (let [root (fresh-root)]
+      (world! root 5)
+      (let [old (ws/current-path root)]
+        (setup root old)
+        (is (thrown? Exception (w/commit-transition! root t reason kinds)) what)
+        (is (= old (ws/current-path root)) (str what ": the world stays as it was"))))))

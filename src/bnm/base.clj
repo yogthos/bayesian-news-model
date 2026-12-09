@@ -194,6 +194,11 @@
   #{"conflict_onset" "war_onset" "coup" "protest_surge" "violence_surge"
     "currency_crisis" "inflation_crisis" "growth_collapse"})
 
+(def open-held
+  "Open kinds catalogued (their catalogues feed the others' gauges) but held
+  from the stepped world, each with why (review, 9 December 2026)."
+  {"growth_collapse" "46.7k deferred rows over permanent interior gaps (9.66 GB step, 10.86 GB forecast) do not fit the worker profile; held until a publisher-backed permanent-gap rule is validated, never by expiry"})
+
 (def open-known
   "The open base's known run: r10-avail-clip's command refitted on the
   overlay (review: option (i)); its manifest and hash are pinned when built."

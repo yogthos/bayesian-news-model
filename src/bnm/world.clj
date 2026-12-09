@@ -42,7 +42,7 @@
 (defn all-kinds []
   (case *base*
     :t192 (sort (keys kinds/tiers))
-    :open (sort base/open-kinds)))
+    :open (sort (remove base/open-held base/open-kinds))))
 
 (defn base-opts
   "The base's bnm.world-run options (t192-rerank's, or the open base's)."
@@ -145,6 +145,8 @@
   checkout or build that differs from its commit (unless
   BNM_WORLD_ALLOW_DIRTY=true) and a current world built otherwise."
   [root t kind]
+  (when-let [why (and (= :open *base*) (base/open-held kind))]
+    (throw (ex-info (str "bnm.world: " kind " is held from the open world: " why) {:kind kind})))
   (when-not (some #{kind} (all-kinds))
     (throw (ex-info (str "bnm.world: " kind " is not a kind of the " (name *base*) " base") {:kind kind :base *base*})))
   (let [t (long t)
@@ -228,6 +230,74 @@
          (throw (ex-info (str "bnm.world: " (:kind n) " was replayed for another world; not committed") {:kind (:kind n)}))))
      (commit-notes! root dir {:t (:t m) :fingerprint (one-fingerprint notes)
                               :migrated-from base :reason reason}
+                    notes))))
+
+
+;; transition! (docs/ROUND3.md item 8): a new edition of the inputs moves the
+;; live world on without a replay. The state is kept, each kind's spec is
+;; rebuilt on the new inputs and stepped on from the current origin, and the
+;; world changes only at the barrier, whole.
+
+(defn check-transition!
+  "The input changes ([{:path :from :to}], by path) from world `m` to a
+  build of fingerprint `fp`, when only its inputs differ. Refuses without a
+  world, when anything else differs (code, toolchain, command, base: a
+  migration), or when no input does (a step)."
+  [m fp]
+  (when-not m (throw (ex-info "bnm.world: no current world to transition" {})))
+  (let [old (:fingerprint m)
+        other (sort (filter #(not= (get old %) (get fp %)) (disj (into (set (keys old)) (keys fp)) :inputs)))
+        ins (:inputs old) new (:inputs fp)
+        changes (vec (for [p (sort (into (set (keys ins)) (keys new)))
+                           :when (not= (get ins p) (get new p))]
+                       {:path p :from (get ins p) :to (get new p)}))]
+    (when (seq other)
+      (throw (ex-info "bnm.world: more than the inputs changed; migrate it, don't transition it" {:differs other})))
+    (when (empty? changes)
+      (throw (ex-info "bnm.world: no input changed; step it, don't transition it" {:world (:t m)})))
+    changes))
+
+(defn- transition-dir [t] (str "transition-" t))
+
+(defn transition-kind!
+  "Steps kind `kind` of the current world to before month `t` (past the
+  world's month) on its spec rebuilt from the new inputs, from its saved
+  state, and leaves its note for commit-transition!. The current world
+  stays current meanwhile."
+  [root t kind]
+  (when-not (some #{kind} (all-kinds))
+    (throw (ex-info (str "bnm.world: " kind " is not a kind of the " (name *base*) " base") {:kind kind :base *base*})))
+  (let [t (long t)
+        fp (fingerprint)
+        _ (bi/check! fp (allow-dirty?))
+        base (or (ws/current-path root) (throw (ex-info "bnm.world: no current world to transition" {})))
+        m (ws/current root)]
+    (check-transition! m fp)
+    (when-not (> t (long (:t m)))
+      (throw (ex-info "bnm.world: a transition steps at least one month on" {:world (:t m) :t t})))
+    (write-note! root (transition-dir t) (run-kind! root t kind fp (ws/read-kind root m kind) {:transitions base}))))
+
+(defn commit-transition!
+  "Makes the transitioned world before month `t` current once each of
+  `kinds` has stepped to `t` from the current world on one new edition of
+  the inputs alone; its manifest records the world it replaced, the input
+  changes and `reason`. Otherwise refuses."
+  ([root t reason] (commit-transition! root t reason (all-kinds)))
+  ([root t reason kinds]
+   (when (str/blank? reason) (throw (ex-info "bnm.world: a transition states its reason" {:t t :reason reason})))
+   (let [t (long t)
+         base (ws/current-path root)
+         m (ws/current root)
+         notes (read-notes root (transition-dir t) kinds)
+         fp (one-fingerprint notes)
+         changes (check-transition! m fp)]
+     (when-not (> t (long (:t m)))
+       (throw (ex-info "bnm.world: a transition steps at least one month on" {:world (:t m) :t t})))
+     (doseq [n notes]
+       (when-not (and (= t (:t n)) (= base (:transitions n)))
+         (throw (ex-info (str "bnm.world: " (:kind n) " was stepped for another world; not committed") {:kind (:kind n)}))))
+     (commit-notes! root (transition-dir t) {:t t :fingerprint fp :transitioned-from base
+                                             :input-changes changes :reason reason}
                     notes))))
 
 (defn outcome-log

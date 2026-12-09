@@ -8,6 +8,8 @@
     world-step forecast-from-state ROOT OUT the same rows derived again from each state, to OUT/<kind>/latest.tsv
     world-step migrate ROOT KIND            KIND replayed from 1870 to the current month, this build
     world-step commit-migration ROOT REASON the replayed world, current
+    world-step transition ROOT T KIND       KIND stepped to T on a new edition of the inputs alone, from its state
+    world-step commit-transition ROOT T REASON  the transitioned world, current, with its input changes
     world-step finish ROOT OUT              the current world's full outputs, as bnm.world-run writes them
     world-step pending ROOT                 each kind's deferred-label backlog: rows, unresolved, oldest age, bytes
 
@@ -65,6 +67,8 @@
     "forecast-from-state" (let [[root out] args] (forecast! root out w/forecast-from-state))
     "migrate" (let [[root kind] args] (w/migrate-kind! root kind))
     "commit-migration" (let [[root reason] args] (w/commit-migration! root reason))
+    "transition" (let [[root t kind] args] (w/transition-kind! root (parse-long t) kind))
+    "commit-transition" (let [[root t reason] args] (w/commit-transition! root (parse-long t) reason))
     "finish" (let [[root out] args] (finish! root out))
     "pending" (let [[root] args]
                 (doseq [[k {:keys [rows unresolved oldest-age bytes]}] (w/pending root)]

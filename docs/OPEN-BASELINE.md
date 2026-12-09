@@ -485,3 +485,24 @@ Fail-closed additions:
 - bnm.open-smoke steps every open kind through its whole first leg (24 months did not reach 1918), and fails a kind whose stepping throws.
 
 r10-open is refit on the fixed series (onsets reads data/slow/series.tsv), and the resource run starts over on the new HEAD.
+
+## Open resource evidence, growth held, and `transition!` (11 December 2026)
+
+**Resource run on dc09a34** (release binary, overlay of record; openworld-dc09a34.txt):
+- The 8 kinds stepped to 24047, then 24312, then 24323. Every step exits 0, and sidecar = state for every kind.
+- Peak RSS for the seven kinds: 0.9–2.2 GB to 24047, 4.5–6.1 GB after. The live 11-month step takes 1–2.7 min per kind, mostly the 23–30 s spec build.
+- growth_collapse is reported apart from them: 46,668 of 48,141 deferred rows unresolved, the oldest 1,881 months, windows over permanent interior gaps (82 units, mostly Maddison benchmark years). Its state is 233 MB, its step peaked at 9.66 GB and forecast-from-state at 10.86 GB.
+
+**growth_collapse is held** (review, 9 December). `base/open-held` removes it from the stepped open world (`w/all-kinds`), and a step of it is refused, giving the reason. Its catalogue is still built, since it feeds the other kinds' aftermath gauges, so the command and its fingerprint are unchanged. It returns only with a publisher- or edition-backed permanent-gap rule, validated and registered for its source. Never through an age cutoff or for memory. This is not a licence failure.
+
+**`transition!`** (ROUND3 item 8):
+- `w/transition-kind! root t kind` and `w/commit-transition! root t reason` move a live world onto a new edition of its inputs without a replay. Each kind's saved state is stepped on, on its spec rebuilt from the new inputs, to a month past the world's.
+- The world changes only at the barrier, whole. The manifest records `:transitioned-from`, `:input-changes` (path, from, to) and the reason.
+- It refuses when:
+  - anything but the inputs differs (code, toolchain, command or base: a migration);
+  - no input differs (a step);
+  - no month has closed;
+  - a kind is missing, or stepped from another world or on another edition.
+- CLI: `world-step transition ROOT T KIND`, `world-step commit-transition ROOT T REASON`.
+
+Its acceptance test is Gate 1, the add-only fork against uninterrupted continuation. It runs with the agreed proofs once the cut month T is chosen and its rows are checked to resolve on time.

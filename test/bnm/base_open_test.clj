@@ -37,7 +37,7 @@
   (is (= (base/command "world" 24311) (#'w/command-of :t192)))
   (is (= (sort (keys bnm.kinds/tiers)) (w/all-kinds)))
   (binding [w/*base* :open]
-    (is (= (sort eight) (w/all-kinds)))
+    (is (= (sort (disj eight "growth_collapse")) (w/all-kinds)) "growth_collapse held from the stepped slice")
     (is (= "r10-open" (:known (w/base-opts))))))
 
 (deftest the-open-inputs-are-the-overlay's
@@ -54,3 +54,17 @@
          ((requiring-resolve 'bnm.open-smoke/unapproved)
           ["data/slow/series.tsv" "./data/derived/fiscal-series.tsv" "data/runs/r10-open/preds.tsv" "resources/x.edn"]
           #{"data/slow/series.tsv"}))))
+
+(deftest growth-collapse-is-catalogued-but-held
+  ;; review, 9 December 2026: its 46.7k unresolved gap rows (9.66 GB step,
+  ;; 10.86 GB forecast) do not fit the worker profile; held until a
+  ;; publisher-backed permanent-gap rule is validated, never by expiry. Its
+  ;; catalogue still feeds the other kinds' aftermath gauges, so the
+  ;; command's catalogued kinds are unchanged
+  (is (= #{"growth_collapse"} (set (keys base/open-held))))
+  (is (re-find #"gap" (base/open-held "growth_collapse")))
+  (is (contains? base/open-kinds "growth_collapse") "still catalogued")
+  (binding [w/*base* :open]
+    (is (not (some #{"growth_collapse"} (w/all-kinds))))
+    (is (thrown-with-msg? clojure.lang.ExceptionInfo #"held"
+                          (w/step-kind! "/nonexistent-root" 24047 "growth_collapse")))))
