@@ -138,19 +138,31 @@
 
 ;; --- a run's rows ----------------------------------------------------------------
 
+(defn- read-labels
+  "{[scale place origin] label} of a deferred run's outcomes.tsv (bnm.world-step
+  finish), or nil when the run has none."
+  [dir]
+  (let [f (io/file dir "outcomes.tsv")]
+    (when (.exists f)
+      (with-open [r (io/reader f)]
+        (into {} (for [line (line-seq r) :let [[s place o y] (str/split line #"\t")]]
+                   [[(keyword s) place (parse-long o)] (= "true" y)]))))))
+
 (defn read-rows
   "{[scale place] [{:t :p :y}]} of a lattice run's forecasts at the
   scale's own origins (quarter ends, year ends), every place; :y nil when
-  unresolved or not at risk."
+  unresolved or not at risk. A deferred run's labels come from its
+  outcomes.tsv."
   [dir]
-  (with-open [r (io/reader (str dir "/forecasts.tsv"))]
-    (reduce (fn [acc line]
-              (let [[s place o p y] (str/split line #"\t")
-                    scale (keyword s)
-                    o (parse-long o)]
-                (update acc [scale place] (fnil conj []) {:place place :t o :p (parse-double p)
-                                                          :y (case y "true" true "false" false nil)})))
-            {} (line-seq r))))
+  (let [labels (read-labels dir)]
+    (with-open [r (io/reader (str dir "/forecasts.tsv"))]
+      (reduce (fn [acc line]
+                (let [[s place o p y] (str/split line #"\t")
+                      scale (keyword s)
+                      o (parse-long o)
+                      y (case y "true" true "false" false (get labels [scale place o]))]
+                  (update acc [scale place] (fnil conj []) {:place place :t o :p (parse-double p) :y y})))
+              {} (line-seq r)))))
 
 (defn country-parents
   "{country subregion} and {subregion [countries]} for `countries`."

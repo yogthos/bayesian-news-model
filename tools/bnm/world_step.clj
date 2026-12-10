@@ -34,6 +34,15 @@
       (with-open [wr (io/writer f)] (doseq [r rows] (.write wr (w/forecast-line r))))
       (println (format "%s: %d rows, %.1f s" k (count rows) (/ (- (System/nanoTime) t0) 1e9))))))
 
+(defn write-outcomes!
+  "A deferred run's outcome `log` under `dir`/outcomes.tsv: scale, place,
+  origin, label and when it was known, per resolved entry (forecasts.tsv
+  keeps the rows as issued, unlabelled)."
+  [dir log]
+  (with-open [wr (io/writer (str dir "/outcomes.tsv"))]
+    (doseq [{:keys [scale place origin y known-at] :as e} log :when (contains? e :y)]
+      (.write wr (str (name scale) "\t" place "\t" origin "\t" y "\t" known-at "\n")))))
+
 (defn finish!
   "The current world's outputs under data/runs/OUT, as bnm.world-run writes
   them: each kind finished, its post-steps applied, written, one at a time.
@@ -46,6 +55,7 @@
       (let [d (ws/read-kind root m k)
             r (update (lt/finish d) :forecasts #(#'w/post-steps (w/base-opts) k % (w/outcome-log d)))]
         (#'wr/write-kind (str dir "/" k) k r)
+        (when-let [log (not-empty (w/outcome-log d))] (write-outcomes! (str dir "/" k) log))
         (doseq [[[s p] byo] (:book r) :when (and (= s :year) (= 3 (count p)))
                 [o e] byo :when (:principal e)
                 :let [[g c] (:principal e)]]
