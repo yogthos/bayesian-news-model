@@ -54,3 +54,16 @@
 (deftest records-round-trip-as-tsv
   (let [r (rec "20261130" :last-modified "Tue, 01 Dec 2026 07:00:08 GMT" :url "https://data.gdeltproject.org/events/20261130.export.CSV.zip")]
     (is (= r (gs/read-record (gs/record-line r))))))
+
+(deftest a-copy-fetched-before-close-is-fetched-again-after-close
+  (let [early (rec "20261201" :retrieved "2026-12-01T20:00:00Z")
+        late (rec "20261201" :retrieved "2026-12-02T06:00:00Z")]
+    (is (= ["20261201"] (gs/to-fetch "2026-12" [early] "2026-12-02T05:00:00Z"))
+        "verified but fetched before close: retried")
+    (is (= [] (gs/to-fetch "2026-12" [early late] "2026-12-02T07:00:00Z")))
+    (testing "the retry completes the day"
+      (is (nil? (some #(= "20261201" (first %))
+                      (:problems (gs/month-status "2026-12" [early late]))))))
+    (testing "a retry that differs from the early copy still refuses completion"
+      (is (some #{["20261201" :conflicting-copies]}
+                (:problems (gs/month-status "2026-12" [early (assoc late :sha256 "other")])))))))

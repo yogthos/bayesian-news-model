@@ -51,11 +51,13 @@
 
 (defn- verified? [r] (and (:md5 r) (= (:md5 r) (:index-md5 r))))
 
+(defn- good? [day r] (and (verified? r) (not (neg? (compare (:retrieved r) (closes-at day))))))
+
 (defn- day-problem [day copies]
   (cond (empty? copies) :missing
         (< 1 (count (set (map :sha256 copies)))) :conflicting-copies
         (not-any? verified? copies) :md5-mismatch
-        (not-any? #(and (verified? %) (not (neg? (compare (:retrieved %) (closes-at day))))) copies) :fetched-before-close))
+        (not-any? #(good? day %) copies) :fetched-before-close))
 
 (defn month-status
   "{:month :complete :days :held :problems [[day problem]]} for MONTH over the
@@ -68,10 +70,10 @@
      :held (count (filter by-day days)) :problems problems}))
 
 (defn to-fetch
-  "The days of MONTH closed by `now` (ISO 8601 UTC) with no verified copy
-  among `held`."
+  "The days of MONTH closed by `now` (ISO 8601 UTC) with no copy among
+  `held` that is MD5-verified and was fetched after the day closed."
   [month held now]
-  (let [ok (set (map :day (filter verified? held)))]
+  (let [ok (set (map :day (filter #(good? (:day %) %) held)))]
     (vec (for [d (month-days month)
                :when (and (not (neg? (compare now (closes-at d)))) (not (ok d)))]
            d))))
