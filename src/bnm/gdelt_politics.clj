@@ -117,6 +117,16 @@
   (let [d (case (long m) 2 (if (leap? y) 29 28) (4 6 9 11) 30 31)]
     (format "%04d-%02d-%02d" y m d)))
 
+(defn available
+  "When MONTH's (yyyy-mm) value is known: the day after the last bin it
+  counts ends. Its bins are those whose midpoint falls in it, so the last can
+  end up to three days into the next month."
+  ^String [month]
+  (let [last-day (t/day (str/replace (month-end (parse-long (subs month 0 4)) (parse-long (subs month 5 7))) "-" ""))
+        b (first (filter #(= month (month-of-bin %)) (range (inc (quot last-day bin-days)) -1 -1)))
+        [y m d] (t/civil-from-days (* (inc (long b)) bin-days))]
+    (format "%04d-%02d-%02d" y m d)))
+
 ;; --- bins -> monthly -------------------------------------------------------------------
 
 (defn- fields
@@ -187,7 +197,7 @@
     (sort (for [[[u m] chans] seen
                 :let [pend (month-end (parse-long (subs m 0 4)) (parse-long (subs m 5 7)))]
                 [i name] (map-indexed vector channels)]
-            [u (str "politics/" name) "m" pend pend
+            [u (str "politics/" name) "m" pend (available m)
              (/ (* 1000.0 (double (get chans i 0.0))) (double (get totals m)))]))))
 
 (defn series-line ^String [[u name freq pend avail v]]
@@ -250,7 +260,7 @@
                   (mapcat (fn [[[u name] xs]] (series-surges u name xs)))
                   distinct
                   sort
-                  (mapv (fn [[_ _ d _ :as e]] (conj e d d))))
+                  (mapv (fn [[_ _ d _ :as e]] (conj e d (available (subs d 0 7))))))
      :coverage (reduce (fn [cov [[_ name] xs]]
                          (let [k (surge-kinds name)
                                last-m (subs (reduce #(if (pos? (compare %2 %1)) %2 %1) (map first xs)) 0 7)]

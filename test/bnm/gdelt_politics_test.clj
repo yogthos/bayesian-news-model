@@ -1,5 +1,6 @@
 (ns bnm.gdelt-politics-test
   (:require [bnm.gdelt-politics :as gp]
+            [bnm.time :as t]
             [clojure.test :refer [deftest is testing]]))
 
 (defn- are-g [p cases]
@@ -60,14 +61,14 @@
                  "IRN\t1979-02\t3\t1\t3"]
         rows (gp/series #{"AFG" "IRN"} monthly)]
     (is (= 12 (count rows)) "every channel of a covered month, zero when absent")
-    (is (= ["AFG" "politics/coercion" "m" "1978-12-31" "1978-12-31" 0.0] (first rows)))
-    (is (= ["AFG" "politics/protest" "m" "1978-12-31" "1978-12-31" 0.0]
+    (is (= ["AFG" "politics/coercion" "m" "1978-12-31" "1979-01-04" 0.0] (first rows)))
+    (is (= ["AFG" "politics/protest" "m" "1978-12-31" "1979-01-04" 0.0]
            (first (filter #(= "politics/protest" (second %)) rows))))
     (is (= (/ (* 1000.0 2.5) 8.5)
            (last (first (filter #(= "politics/verbal_coop" (second %)) rows)))))
-    (is (= "AFG\tpolitics/verbal_coop\tm\t1978-12-31\t1978-12-31\t294.1176471"
+    (is (= "AFG\tpolitics/verbal_coop\tm\t1978-12-31\t1979-01-04\t294.1176471"
            (gp/series-line (first (filter #(= "politics/verbal_coop" (second %)) rows)))))
-    (is (= "IRN\tpolitics/protest\tm\t1979-02-28\t1979-02-28\t333.3333333"
+    (is (= "IRN\tpolitics/protest\tm\t1979-02-28\t1979-03-01\t333.3333333"
            (gp/series-line (first (filter #(and (= "IRN" (first %)) (= "politics/protest" (second %))) rows)))))
     (is (= rows (sort rows)))
     (is (= ["politics/coercion\tpolitics\tlog1p\tm\tGDELT via bnm bins\tcoercion events per 1000 reported"
@@ -95,9 +96,9 @@
 
 (deftest a-surge-triples-the-mean-of-the-months-before
   (let [rows (months "AAA" "politics/protest" [2000 1] (concat (repeat 30 0.5) [2.0]))]
-    (is (= [["protest_surge" "AAA" "2002-07-01" "politics/protest at 2" "2002-07-01" "2002-07-01"]]
+    (is (= [["protest_surge" "AAA" "2002-07-01" "politics/protest at 2" "2002-07-01" "2002-08-01"]]
            (events rows)))
-    (is (= "protest_surge\tAAA\t2002-07-01\tpolitics/protest at 2\t2002-07-01\t2002-07-01"
+    (is (= "protest_surge\tAAA\t2002-07-01\tpolitics/protest at 2\t2002-07-01\t2002-08-01"
            (gp/event-line (first (events rows)))))))
 
 (deftest at-least-one-per-thousand
@@ -106,7 +107,7 @@
 
 (deftest three-times-the-mean
   (is (empty? (events (months "AAA" "politics/violence" [2000 1] (concat (repeat 30 0.5) [1.49])))))
-  (is (= [["violence_surge" "AAA" "2002-07-01" "politics/violence at 1.5" "2002-07-01" "2002-07-01"]]
+  (is (= [["violence_surge" "AAA" "2002-07-01" "politics/violence at 1.5" "2002-07-01" "2002-08-01"]]
          (events (months "AAA" "politics/violence" [2000 1] (concat (repeat 30 0.5) [1.5]))))))
 
 (deftest twenty-four-months-before
@@ -165,3 +166,13 @@
     (is (= ["2973\tAFG\t\tPAK\t\t\t4\t2.0"] (gp/complete-bins "20261231" lines)))
     (is (= lines (gp/complete-bins "20270106" lines)))
     (is (= ["2026-12"] (distinct (map second (gp/monthly (gp/complete-bins "20261231" lines))))))))
+
+(deftest a-month-is-available-the-day-after-its-last-bin-ends
+  (is (= "2026-12-03" (gp/available "2026-11")) "its last bin, 26 Nov to 2 Dec, ends in December")
+  (is (= "2026-10-29" (gp/available "2026-10")) "its last bin, 22 to 28 Oct, ends within October")
+  (is (= "1979-03-01" (gp/available "1979-02")) "a last bin ending on the month's last day")
+  (doseq [y [1979 2000 2013 2024 2026] m (range 1 13)
+          :let [mo (format "%04d-%02d" y m)
+                ends (for [b (range 0 3500) :when (= mo (gp/month-of-bin b))] (+ (* 7 b) 6))
+                [yy mm dd] (t/civil-from-days (inc (apply max ends)))]]
+    (is (= (format "%04d-%02d-%02d" yy mm dd) (gp/available mo)) mo)))
