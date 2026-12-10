@@ -2,8 +2,9 @@
   "Writes the slow layer's GDELT politics files (bnm.gdelt-politics) into an
   output directory; nothing is written under data/ unless it is named.
 
-    jolt -A:tools -M -m bnm.gdelt-politics-tool monthly <bins.tsv> <out-dir>
-      -> <out-dir>/gdelt.tsv              unit month channel count total
+    jolt -A:tools -M -m bnm.gdelt-politics-tool monthly <bins.tsv> <out-dir> [through]
+      -> <out-dir>/gdelt.tsv              unit month channel count total,
+         from the bins ending by THROUGH (yyyymmdd), the last complete day, if given
     jolt -A:tools -M -m bnm.gdelt-politics-tool slow <gdelt.tsv> <countryInfo.txt> <out-dir>
       -> <out-dir>/series.tsv, variables.tsv, events.tsv, coverage.tsv
          (the politics/* rows, their variables, the protest and violence
@@ -21,8 +22,9 @@
 (defn- read-lines [path]
   (with-open [r (io/reader path)] (vec (line-seq r))))
 
-(defn monthly! [bins-path out-dir]
-  (let [rows (with-open [r (io/reader bins-path)] (gp/monthly (line-seq r)))
+(defn monthly! [bins-path out-dir & [through]]
+  (let [rows (with-open [r (io/reader bins-path)]
+               (gp/monthly (cond->> (line-seq r) through (gp/complete-bins through))))
         out (str (io/file out-dir "gdelt.tsv"))]
     (write-lines! out (map gp/monthly-line rows))
     (binding [*out* *err*] (println (count rows) "rows ->" out))))

@@ -101,6 +101,14 @@
   (let [[y m] (t/civil-from-days (+ (* (long b) bin-days) (quot bin-days 2)))]
     (format "%04d-%02d" y m)))
 
+(defn complete-bins
+  "The bin lines whose bin ends on or before THROUGH (yyyymmdd), the last day
+  held complete: a later bin holds only part of its week, and would be read
+  as a whole one, or as a month of its own."
+  [through lines]
+  (let [last-bin (dec (quot (inc (t/day through)) bin-days))]
+    (filter (fn [^String l] (<= (parse-long (subs l 0 (.indexOf l "\t"))) last-bin)) lines)))
+
 (defn- leap? [y] (and (zero? (mod y 4)) (or (pos? (mod y 100)) (zero? (mod y 400)))))
 
 (defn month-end

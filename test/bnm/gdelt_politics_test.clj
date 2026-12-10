@@ -156,3 +156,12 @@
 (deftest description-uses-three-significant-digits
   (is (= "politics/protest at 12.3"
          (nth (first (events (months "AAA" "politics/protest" [2000 1] (concat (repeat 30 0.5) [12.345])))) 3))))
+
+(deftest only-bins-ended-by-the-last-complete-day-count
+  ;; bin 2973 is 24-30 December 2026, bin 2974 is 31 December to 6 January:
+  ;; held through 31 December, 2974 is one day of seven and would make a
+  ;; January month of its own
+  (let [lines ["2973\tAFG\t\tPAK\t\t\t4\t2.0" "2974\tAFG\t\tPAK\t\t\t4\t1.0"]]
+    (is (= ["2973\tAFG\t\tPAK\t\t\t4\t2.0"] (gp/complete-bins "20261231" lines)))
+    (is (= lines (gp/complete-bins "20270106" lines)))
+    (is (= ["2026-12"] (distinct (map second (gp/monthly (gp/complete-bins "20261231" lines))))))))
