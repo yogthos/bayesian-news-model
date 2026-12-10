@@ -5,6 +5,7 @@
             [bnm.time-test]
             [bnm.calibrate-test]
             [bnm.core-test]
+            [bnm.coverage-test]
             [bnm.model-test]
             [bnm.store-test]
             [bnm.slow-test]
@@ -185,6 +186,7 @@
     bnm.time-test
     bnm.model-test
     bnm.core-test
+    bnm.coverage-test
     bnm.calibrate-test
     bnm.store-test
     bnm.slow-test
