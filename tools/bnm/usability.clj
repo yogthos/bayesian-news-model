@@ -112,9 +112,10 @@
 
 (defn boot-p
   "The one-sided bootstrap p of a claim above `null`: draws at or below it,
-  (k + 1) / (n + 1)."
+  (k + 1) / (n + 1). An undefined draw (nil: no onset drawn) cannot show
+  the claim and counts against it (review, 9 December 2026)."
   [xs null]
-  (/ (inc (count (filter #(<= % null) xs))) (double (inc (count xs)))))
+  (/ (inc (count (filter #(or (nil? %) (<= % null)) xs))) (double (inc (count xs)))))
 
 (defn holm
   "Holm's step-down over `ps`, a family of `m` claims (m at least the ps
@@ -167,18 +168,20 @@
         pm (origin-pairs rows :p) ph (origin-pairs rows :hist) pl (origin-loss rows) pb (origin-brier rows)
         ds (draws years reps 1)
         diff (fn [ys] (let [a (pooled-auc pm ys) b (pooled-auc ph ys)] (when (and a b) (- a b))))
-        aucs (keep #(pooled-auc pm %) ds) skills (keep #(log-skill pl %) ds) briers (keep #(brier-skill pb %) ds) diffs (keep diff ds)
+        aucs (mapv #(pooled-auc pm %) ds) skills (mapv #(log-skill pl %) ds) briers (mapv #(brier-skill pb %) ds) diffs (mapv diff ds)
+        defined (fn [xs] (vec (remove nil? xs)))
+        aucs* (defined aucs) skills* (defined skills) briers* (defined briers) diffs* (defined diffs)
         n (count rows) pos (count (filter :y rows)) rate (/ pos (double n))
         r {:n n :pos pos :rate rate
-           :auc (pooled-auc pm years) :auc-lo (q aucs 0.05) :auc-hi (q aucs 0.95)
+           :auc (pooled-auc pm years) :auc-lo (q aucs* 0.05) :auc-hi (q aucs* 0.95) :auc-defined (count aucs*)
            :auc-pooled (sc/auc (map :p rows) (map :y rows))
            :history (pooled-auc ph years)
-           :over-history (diff years) :over-history-lo (q diffs 0.05) :over-history-hi (q diffs 0.95)
-           :skill (log-skill pl years) :skill-lo (q skills 0.05) :skill-hi (q skills 0.95)
-           :brier (brier-skill pb years) :brier-lo (q briers 0.05) :brier-hi (q briers 0.95)
+           :over-history (diff years) :over-history-lo (q diffs* 0.05) :over-history-hi (q diffs* 0.95) :diff-defined (count diffs*)
+           :skill (log-skill pl years) :skill-lo (q skills* 0.05) :skill-hi (q skills* 0.95)
+           :brier (brier-skill pb years) :brier-lo (q briers* 0.05) :brier-hi (q briers* 0.95)
            :ratio (/ (/ (reduce + (map :p rows)) n) rate)
            :lift (lift rows)}]
-    (assoc r :grade (grade r) :draws {:aucs (vec aucs) :skills (vec skills) :briers (vec briers) :diffs (vec diffs)})))
+    (assoc r :grade (grade r) :draws {:aucs aucs :skills skills :briers briers :diffs diffs})))
 
 (defn year-rows
   "One kind's year country rows with bnm.benchmarks' :rate, at December
@@ -205,8 +208,8 @@
     (for [[k r] (sort-by key reports)
           :let [h (hf k) {:keys [grade eligible]} (eligibility (merge r h))
                 pf (fn [ok] (format "%.4f%s" (get-in h [:p ok]) (if (h ok) "*" " ")))]]
-      (format "%-20s %+.4f [%+.4f, %+.4f]  %s %s %s %s  %6.2f %5.1f  %-36s %s"
-              k (:brier r) (:brier-lo r) (:brier-hi r)
+      (format "%-20s %4d %5d/%-5d %+.4f [%+.4f, %+.4f]  %s %s %s %s  %6.2f %5.1f  %-36s %s"
+              k (:pos r) (:auc-defined r) (count (get-in r [:draws :aucs])) (:brier r) (:brier-lo r) (:brier-hi r)
               (pf :auc-ok) (pf :skill-ok) (pf :brier-ok) (pf :over-history-ok)
               (:ratio r) (:lift r) grade (if eligible "development-eligible" "research")))))
 
@@ -234,8 +237,8 @@
                    over-history over-history-lo over-history-hi ratio lift grade)))
     (when (= :open base)
       (say "")
-      (say (format "Amended gate: one-sided bootstrap p per lower bound, Holm across a family of %d at 0.05 (* shown)" m))
-      (say (format "%-20s %-28s  %-7s %-7s %-7s %-7s  %6s %5s  %-36s %s"
-                   "kind" "Brier skill vs clim [90%]" "p AUC" "p log" "p Brier" "p hist" "p/rate" "lift" "grade (Holm)" "status"))
+      (say (format "Amended gate: one-sided bootstrap p per lower bound, Holm across a family of %d at 0.05 (* shown); an undefined draw (no onset drawn) counts as not shown; AUC draws = defined/all" m))
+      (say (format "%-20s %4s %-11s %-28s  %-7s %-7s %-7s %-7s  %6s %5s  %-36s %s"
+                   "kind" "pos" "AUC draws" "Brier skill vs clim [90%]" "p AUC" "p log" "p Brier" "p hist" "p/rate" "lift" "grade (Holm)" "status"))
       (doseq [l (gate-lines reports m)] (say l)))
     (spit (str "data/runs/" run "/usability" (when (= :open base) "-open") ".txt") (str out))))

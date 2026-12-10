@@ -110,8 +110,24 @@
     (is (= #{:aucs :skills :briers :diffs} (set (keys (:draws r)))))))
 
 (deftest the-gate-lines-say-who-is-eligible
-  (let [rep (fn [x] {:brier 0.01 :brier-lo 0.005 :brier-hi 0.02 :ratio 1.0 :lift 3.0
+  (let [rep (fn [x] {:pos 30 :auc-defined 100 :brier 0.01 :brier-lo 0.005 :brier-hi 0.02 :ratio 1.0 :lift 3.0
                      :draws {:aucs (vec (repeat 100 (+ 0.5 x))) :skills (vec (repeat 100 x)) :briers (vec (repeat 100 x)) :diffs (vec (repeat 100 x))}})
         ls (vec (us/gate-lines {"a" (rep 0.1) "b" (rep -0.1)} 2))]
     (is (re-find #"^a .*probabilities +development-eligible$" (ls 0)))
     (is (re-find #"^b .*not usable +research$" (ls 1)))))
+
+(deftest an-undefined-draw-does-not-show-the-claim
+  (is (close? (/ 2.0 5) (us/boot-p [nil 0.1 0.2 0.3] 0.0)) "the nil draw counts as at or below the null"))
+
+(deftest a-draw-without-an-onset-is-kept-and-fails
+  (let [rows (vec (for [yr (range 2000 2010) i (range 4)]
+                    {:place (str "C" i) :t (+ 11 (* 12 yr)) :p (if (zero? i) 0.6 0.1) :y (and (zero? i) (= yr 2003)) :rate 0.05}))
+        r (us/kind-report rows {:onsets {} :known-lag 18} 200)]
+    (testing "every draw is kept for the gate"
+      (is (= 200 (count (get-in r [:draws :aucs]))))
+      (is (= 200 (count (get-in r [:draws :diffs])))))
+    (testing "draws missing the onset year have no AUC and are counted"
+      (is (< 0 (:auc-defined r) 200))
+      (is (= (:auc-defined r) (count (remove nil? (get-in r [:draws :aucs]))))))
+    (testing "they fail the claim: p above the share of undefined draws"
+      (is (>= (us/boot-p (get-in r [:draws :aucs]) 0.5) (/ (- 200 (:auc-defined r)) 201.0))))))
