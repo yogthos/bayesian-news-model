@@ -573,3 +573,22 @@ Found while preparing the first live release test. The open slow layer dates eac
 - **Suspended until rerun on E1′**: Gate 1 (the unchanged E0/E1 comparison; E0′ is E0's 24317 catalogues over E1′), the usability gate (same rule, m = 13, undefined draws failing) and the growth/resource evidence. r10-open (onsets reads data/slow/series.tsv) and its manifest are rebuilt first; any byte-identical output is recorded as such.
 - **Rule-review item, separate: the cap discontinuity.** A unit more than 13 months behind is taken to have stopped reporting, and keeps lag 1 for the years it reported. Dated at December, ETH's FX crosses that line: its rows become available 12 months *earlier* than under October's dating. Its slower reporting earns it the shortest lag. The registered behaviour is kept for this correction; whether the cap should hold the last lag instead is a separate rule change, not made here.
 - **The BIS publication of 7 December** (retrieved 10 December, Last-Modified 7 December) adds no value to the open base: on the corrected dating its rebuild is byte-identical to E1′. It is not a live release test, and no forecast surprise is reported for it.
+
+## E1′ accepted as the open base edition (10 December 2026)
+
+The reruns on E1′ are done, and the reviewer has accepted E1′ in place of E1. The suspension is lifted.
+
+- **r10-open on E1′** (bnm 6a92b49): onsets-open/rows.tsv a56915d3…, r10-open/preds.tsv d9a91884…, OVERLAY.tsv 6b3042da…. Rows and preds both differ from E1's, as the correction reaches training. Every key and label is unchanged. The probabilities move only slightly:
+
+  | kind | rows | mean abs Δp | max abs Δp |
+  |---|---|---|---|
+  | conflict onset | 885,284 | 8.6e-06 | 0.040 |
+  | war onset | 899,342 | 1.4e-06 | 0.010 |
+  | protest surge | 933,018 | 7.8e-06 | 0.032 |
+  | violence surge | 908,178 | 4.6e-05 | 0.043 |
+  | coup | 922,835 | 4.2e-06 | 0.063 |
+
+- **Gate 1, rerun unchanged** with E0′ b0d5c7ea… and E1′ a2e510d8…: pass. Base and fork are the same for all seven kinds, and late in F is 0. 1,413 outcomes resolved in [T, end), as before.
+- **Usability, open-u24323, m = 13, Holm:** grades and statuses as in the table above. Conflict onset, coup, violence surge and war onset are development-eligible; protest surge and inflation crisis are research; currency crisis is not usable. Every Holm p is unchanged. Only fourth decimals move: coup p/rate 1.03 → 1.02, violence surge Brier skill +0.0157 → +0.0156, war onset log skill +0.0357 → +0.0358.
+- **Resources:** the monthly growth profile was not rerun on E1′, so its figures carry over provisionally. The reason they can is that Gate 1's state sizes and RSS are materially unchanged: 5.3–6.2 GB per transition kind and a 709 MB committed world. They are re-measured in the next live months.
+- **Evaluation memory:** finish-u peaked at 9.25 GB RSS. Evaluation is a separate sequential workload with a 12 GB per-process cap, never run alongside live stepping on the same host. Its RSS is recorded like any other job. The 8 GB cap for live steps stands.
