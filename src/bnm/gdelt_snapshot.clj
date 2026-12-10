@@ -92,7 +92,15 @@
   (vec (for [d (sort (or (seq (.listFiles (io/file root))) []))
              :let [f (io/file d "RECORD.tsv")] :when (.exists f)
              l (str/split-lines (slurp f)) :when (seq l)]
-         (read-record l))))
+         (assoc (read-record l) :dir (str d)))))
+
+(defn good-copies
+  "{day path} of MONTH's days that have a copy MD5-verified and fetched
+  after the day closed: the latest such copy."
+  [root month]
+  (into {} (for [r (sort-by :retrieved (records root))
+                 :when (and (= (subs (:day r) 0 6) (str/replace month "-" "")) (good? (:day r) r))]
+             [(:day r) (str (:dir r) "/" (:file r))])))
 
 (defn- now-iso []
   (str/trim (:out (sh/sh "date" "-u" "+%Y-%m-%dT%H:%M:%SZ"))))
@@ -135,7 +143,13 @@
 (defn -main [& [cmd root month]]
   (let [s (case cmd
             "fetch" (fetch! root month)
-            "status" (month-status month (records root)))]
+            "status" (month-status month (records root))
+            "files" (let [s (month-status month (records root))]
+                      (when (:complete s)
+                        (doseq [[d p] (sort (good-copies root month))] (println (str d "\t" p))))
+                      (binding [*out* *err*] (prn s))
+                      (shutdown-agents)
+                      (System/exit (if (:complete s) 0 2))))]
     (prn s)
     (shutdown-agents)
     (System/exit (if (:complete s) 0 2))))

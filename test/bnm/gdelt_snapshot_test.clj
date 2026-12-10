@@ -67,3 +67,17 @@
     (testing "a retry that differs from the early copy still refuses completion"
       (is (some #{["20261201" :conflicting-copies]}
                 (:problems (gs/month-status "2026-12" [early (assoc late :sha256 "other")])))))))
+
+(deftest a-complete-month-s-files-are-its-good-copies
+  (let [root (doto (java.io.File/createTempFile "snap" "") .delete .mkdirs)
+        snap (fn [ts recs] (let [d (doto (java.io.File. root ts) .mkdirs)]
+                             (spit (java.io.File. d "RECORD.tsv") (apply str (map gs/record-line recs)))
+                             (str d)))
+        early (snap "2026-12-01T200000Z" [(rec "20261201" :retrieved "2026-12-01T20:00:00Z")])
+        late (snap "2026-12-03T060000Z" (map #(rec % :retrieved "2026-12-03T06:00:00Z") ["20261201" "20261202"]))]
+    (is (= {"20261201" (str late "/20261201.export.CSV.zip")
+            "20261202" (str late "/20261202.export.CSV.zip")}
+           (select-keys (gs/good-copies (str root) "2026-12") ["20261201" "20261202"]))
+        "the after-close copy, not the early one")
+    (is (not (contains? (gs/good-copies (str root) "2026-12") "20261203")))
+    (is (string? early))))
