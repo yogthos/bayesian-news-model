@@ -94,10 +94,28 @@
         [y x] (sort ys)]
     [iso var "a" (str y "-12-31") (oe/annual-known y lag) (str x)])))
 
-(defn- bis-download
-  "The BIS download's month index (resources/bnm/ragged.edn) and cap."
+(defn bis-record
+  "The BIS download the open base reads: {:download month :cap :files {zip
+  sha256}} (resources/bnm/open/bis-download.edn). t192 keeps ragged.edn's
+  \"BIS\" entry."
   []
-  (let [{:keys [download cap]} (get ((requiring-resolve 'bnm.named/read-ragged)) "BIS")]
+  (read-string (slurp (io/resource "bnm/open/bis-download.edn"))))
+
+(defn check-bis-files!
+  "Refuses when a zip under `dir` is not the one `rec` names, so a later
+  download is never dated by an earlier one's month."
+  [dir rec]
+  (doseq [[f h] (:files rec)
+          :let [p (str dir "/" f)]]
+    (when-not (and (.exists (io/file p)) (= h ((requiring-resolve 'bnm.world-store/sha256) p)))
+      (throw (ex-info (str "bnm.open-slow: " p " is not the BIS download of " (:download rec) "; update resources/bnm/open/bis-download.edn with it")
+                      {:file p :expected h})))))
+
+(defn- bis-download
+  "The open BIS download's month index and cap, its files checked."
+  []
+  (let [{:keys [download cap] :as rec} (bis-record)
+        _ (check-bis-files! "data/raw/slow/bis" rec)]
     [(+ (* 12 (parse-long (subs download 0 4))) (dec (parse-long (subs download 5 7)))) cap]))
 
 (defn bis-annual

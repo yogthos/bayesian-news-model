@@ -1,0 +1,8 @@
+;; The BIS download the open base reads (OPEN-BASELINE, "BIS dating
+;; corrected", 10 December 2026): its month, which dates each unit's ragged
+;; edge, and the zips' SHA-256, so a later download can't be read under this
+;; month. t192 keeps ragged.edn's "BIS" entry, frozen.
+{:download "2026-12"   ; downloaded 3 December 2026 (raw/slow/bis file times)
+ :cap 12
+ :files {"WS_XRU.zip" "e9da4ee0bbdca2e28b752336e167571ed49c280bfe0ac3c710cda5c2fae56937"
+         "WS_LONG_CPI.zip" "45fb477060b9a2a6225bf19772f7fde425c6a593e423991e81ce57c811415426"}}

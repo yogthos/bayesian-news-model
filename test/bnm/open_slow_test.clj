@@ -1,5 +1,6 @@
 (ns bnm.open-slow-test
   (:require [bnm.open-slow :as os]
+            [bnm.world-store]
             [clojure.test :refer [deftest is testing]]))
 
 (deftest status-by-source
@@ -40,3 +41,20 @@
         (is (some #(and (= "ARG" (first %)) (= "finance/fx_per_usd" (second %))) series)))
       (testing "nothing blocked or pending gets through"
         (is (not-any? #(#{"finance/vix" "markets/sp500" "people/population" "economy/cpi_general"} (second %)) series))))))
+
+(deftest the-bis-download-month-is-the-open-record's-and-bound-to-its-files
+  (let [rec (os/bis-record)]
+    (testing "the open base's own record, not t192's ragged.edn entry"
+      (is (= "2026-12" (:download rec)))
+      (is (= 12 (:cap rec)))
+      (is (= #{"WS_XRU.zip" "WS_LONG_CPI.zip"} (set (keys (:files rec))))))
+    (testing "files that are not the record's are refused, naming the file"
+      (let [d (doto (java.io.File/createTempFile "bis" "") .delete .mkdirs)]
+        (spit (java.io.File. d "WS_XRU.zip") "not the download")
+        (spit (java.io.File. d "WS_LONG_CPI.zip") "nor this")
+        (is (thrown-with-msg? Exception #"WS_XRU.zip" (os/check-bis-files! (str d) rec)))))
+    (testing "the record's files pass"
+      (let [d (doto (java.io.File/createTempFile "bis" "") .delete .mkdirs)
+            rec {:download "2026-12" :cap 12 :files {"a.zip" (bnm.world-store/sha256-text "x")}}]
+        (spit (java.io.File. d "a.zip") "x")
+        (is (nil? (os/check-bis-files! (str d) rec)))))))
