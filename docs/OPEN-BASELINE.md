@@ -556,3 +556,20 @@ Scored on Gate 1's U (24323, code 0085520) with bnm.usability `--base open` at 5
 | currency crisis | 105 | 2000 | -0.0012 [-0.0026, -0.0000] | 0.0005* / 0.5492 / 0.9500 / 0.0025* | 1.85 | 1.3 | not usable |
 
 Development-eligible means eligible for a registered forward issue at the country-year node only. It is not forward-validated.
+
+## BIS dating corrected: E1′ (10 December 2026, review)
+
+Found while preparing the first live release test. The open slow layer dates each BIS unit's annual rows by the BIS download month less the unit's last monthly observation (the ragged edge, above). It took that month from ragged.edn, `"BIS" {:download "2026-10"}`, per raw/slow/bis/SOURCE.txt (16 October). The zips it read, though, were a later download, of 3 December: WS_XRU e9da4ee0…, WS_LONG_CPI 45fb4770… SOURCE.txt still lists the October hashes. So every lag came out short by up to two months.
+
+- **Effect on E1**, the overlay of record: against the same files dated at December, availability moves for 11,215 of 16,596 FX and CPI rows and for all 3,383 rer_usd rows. No value changes.
+  - +1 month: 108 unit-variables, 7,589 rows, back to 1662;
+  - +2 months: 58 unit-variables, 3,558 rows, back to 1901;
+  - rer_usd: +1 for 42 units, +2 for 19;
+  - ETH's FX: −12 months, 68 rows (see the rule-review item below).
+
+  E1 read those rows one or two months before the registered rule allows: a point-in-time leak against the rule.
+- **Fix** (6a92b49): the open base keeps its own record of the download it reads, resources/bnm/open/bis-download.edn: month 2026-12 and the zips' SHA-256. bnm.open-slow checks the zips against the record before reading, so a later download can't be dated by an earlier month. t192's ragged.edn entry stays as it was; t192 is frozen.
+- **E1′**: every open builder rerun on the same raw files with the fix, in a workspace whose derived/open is a real directory. Only slow/series.tsv and derived/rer-annual.tsv change; the other twelve built files are byte-identical to E1's. The overlay's BIS-SOURCE.txt records the files actually read. The user's raw/slow/bis/SOURCE.txt is left as it is and flagged.
+- **Suspended until rerun on E1′**: Gate 1 (the unchanged E0/E1 comparison; E0′ is E0's 24317 catalogues over E1′), the usability gate (same rule, m = 13, undefined draws failing) and the growth/resource evidence. r10-open (onsets reads data/slow/series.tsv) and its manifest are rebuilt first; any byte-identical output is recorded as such.
+- **Rule-review item, separate: the cap discontinuity.** A unit more than 13 months behind is taken to have stopped reporting, and keeps lag 1 for the years it reported. Dated at December, ETH's FX crosses that line: its rows become available 12 months *earlier* than under October's dating. Its slower reporting earns it the shortest lag. The registered behaviour is kept for this correction; whether the cap should hold the last lag instead is a separate rule change, not made here.
+- **The BIS publication of 7 December** (retrieved 10 December, Last-Modified 7 December) adds no value to the open base: on the corrected dating its rebuild is byte-identical to E1′. It is not a live release test, and no forecast surprise is reported for it.
