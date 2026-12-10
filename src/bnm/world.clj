@@ -93,6 +93,12 @@
 
 (defn allow-dirty? [] (= "true" (System/getenv "BNM_WORLD_ALLOW_DIRTY")))
 
+(def ^:dynamic *reserve-bytes*
+  "The free disk a step, migration or transition needs under its root before
+  it starts: BNM_WORLD_RESERVE_GB, 3 GB unless set (the current world, the
+  one before it and the one being staged, with room to spare)."
+  (long (* (or (some-> (System/getenv "BNM_WORLD_RESERVE_GB") parse-double) 3.0) 1024 1024 1024)))
+
 (defn check-base!
   "Refuses a step from world `m` (a manifest, or nil for the first) built
   from another fingerprint than `fp`: moving a world to new code, inputs
@@ -145,6 +151,7 @@
   checkout or build that differs from its commit (unless
   BNM_WORLD_ALLOW_DIRTY=true) and a current world built otherwise."
   [root t kind]
+  (ws/check-reserve! root *reserve-bytes*)
   (when-let [why (and (= :open *base*) (base/open-held kind))]
     (throw (ex-info (str "bnm.world: " kind " is held from the open world: " why) {:kind kind})))
   (when-not (some #{kind} (all-kinds))
@@ -208,6 +215,7 @@
   build's fingerprint, and leaves its note for commit-migration!. The
   current world stays current meanwhile."
   [root kind]
+  (ws/check-reserve! root *reserve-bytes*)
   (let [fp (fingerprint)
         _ (bi/check! fp (allow-dirty?))
         base (or (ws/current-path root) (throw (ex-info "bnm.world: no current world to migrate" {})))
@@ -265,6 +273,7 @@
   state, and leaves its note for commit-transition!. The current world
   stays current meanwhile."
   [root t kind]
+  (ws/check-reserve! root *reserve-bytes*)
   (when-not (some #{kind} (all-kinds))
     (throw (ex-info (str "bnm.world: " kind " is not a kind of the " (name *base*) " base") {:kind kind :base *base*})))
   (let [t (long t)

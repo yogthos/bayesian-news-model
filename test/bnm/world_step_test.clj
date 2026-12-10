@@ -1,5 +1,7 @@
 (ns bnm.world-step-test
   (:require [bnm.benchmarks :as bm]
+            [bnm.world :as w]
+            [bnm.world-store]
             [bnm.world-step :as wst]
             [clojure.java.io :as io]
             [clojure.test :refer [deftest is testing]]))
@@ -29,3 +31,19 @@
     (let [rows (bm/read-rows dir)]
       (is (= true (:y (first (rows [:year "AAA"])))))
       (is (nil? (:y (first (rows [:year "BBB"]))))))))
+
+(deftest a-step-refuses-below-its-disk-reserve-and-writes-nothing
+  (let [root (tmp-dir)]
+    (binding [w/*reserve-bytes* (* 1024 1024 1024 1024 1024)]
+      (doseq [[what f] [["step" #(w/step-kind! root 24000 "coup")]
+                        ["migrate" #(w/migrate-kind! root "coup")]
+                        ["transition" #(w/transition-kind! root 24000 "coup")]]]
+        (is (thrown-with-msg? Exception #"reserve" (f)) what)))
+    (is (empty? (.listFiles (io/file root))))))
+
+(deftest prune-from-the-command-line
+  (let [root (tmp-dir)
+        e #(bnm.world-store/put-kind! root "coup" {:t % :st {}})]
+    (doseq [t [100 101 102]] (bnm.world-store/commit! root {:t t} {"coup" (e t)}))
+    (is (re-find #"kept .*102.* and .*101.*; removed 1 manifests, 0 notes, 1 kind files"
+                 (with-out-str (wst/prune! root nil))))))

@@ -42,6 +42,8 @@
             [bnm.lattice-golden-test]
             [bnm.snapshot-test]
             [bnm.world-store-test]
+            [bnm.world-prune-test]
+            [bnm.world-step-test]
             [bnm.world-test]
             [bnm.build-info-test]
             [bnm.lattice-regional-test]
@@ -204,6 +206,8 @@
     bnm.lattice-golden-test
     bnm.snapshot-test
     bnm.world-store-test
+    bnm.world-prune-test
+    bnm.world-step-test
     bnm.world-test
     bnm.build-info-test
     bnm.lattice-regional-test

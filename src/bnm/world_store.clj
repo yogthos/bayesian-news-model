@@ -100,14 +100,21 @@
   (check-file! root kind "state" e)
   (when-let [fe (:forecast e)] (check-file! root kind "forecast" fe)))
 
+(defn current-path
+  "The current manifest's path under `root`, or nil."
+  [root]
+  (let [f (io/file root "CURRENT")]
+    (when (.exists f) (str/trim (slurp f)))))
+
 (defn commit!
   "Makes the world of `meta` ({:t ...} and what the world was built on) and
   `entries` ({kind entry}, from put-kind!) current, once every kind file
-  checks out against its hash: the manifest is written, then CURRENT
-  replaced. Returns the manifest."
+  checks out against its hash: the manifest is written, naming the world
+  it replaces as :parent, then CURRENT replaced. Returns the manifest."
   [root meta entries]
   (doseq [[k e] entries] (check-entry! root k e))
-  (let [m (assoc meta :format 1 :kinds (into (sorted-map) entries))
+  (let [parent (current-path root)
+        m (cond-> (assoc meta :format 1 :kinds (into (sorted-map) entries)) parent (assoc :parent parent))
         {:keys [file]} (write-addressed! root "manifests" (str (:t meta) "-")
                                          (fn [f x] (spit f (pr-str x))) m)
         tmp (io/file root (str "CURRENT.tmp-" (java.util.UUID/randomUUID)))]
@@ -115,12 +122,6 @@
     (sync! tmp)
     (move! tmp (io/file root "CURRENT"))
     m))
-
-(defn current-path
-  "The current manifest's path under `root`, or nil."
-  [root]
-  (let [f (io/file root "CURRENT")]
-    (when (.exists f) (str/trim (slurp f)))))
 
 (defn manifest
   "The manifest at `path` under `root`, every kind file it names checked
@@ -184,3 +185,104 @@
       (.delete f))
     (doseq [dir ["kinds" "forecasts"] :when (.exists (io/file root dir))] (sync! (io/file root dir)))
     nil))
+
+(def ^:dynamic *before-delete*
+  "Called with each file prune! is about to delete; the tests kill it here."
+  (fn [_]))
+
+(defn- delete! [^java.io.File f] (*before-delete* f) (.delete f))
+
+(defn- listed [root dir] (or (seq (.listFiles (io/file root dir))) []))
+
+(defn- read-edn [f] (try (read-string (slurp f)) (catch Throwable _ nil)))
+
+(defn- notes
+  "Each staged step's note under root/staging, as [file note], the note nil
+  when it cannot be read."
+  [root]
+  (for [d (listed root "staging") :when (.isDirectory d)
+        f (.listFiles d) :when (str/ends-with? (.getName f) ".edn")]
+    [f (read-edn f)]))
+
+(defn- note-base [n] (or (:base n) (:migrates n) (:transitions n)))
+
+(def ^:private history-file "history.edn")
+
+(defn forecast-history
+  "Every forecast file any world of this store has named, one entry each:
+  {:manifest :t :kind :file :sha256}. prune! records a world here before it
+  removes the world's manifest, and never removes a forecast file."
+  [root]
+  (let [f (io/file root history-file)]
+    (if (.exists f)
+      (->> (str/split-lines (slurp f))
+           (keep #(try (read-string %) (catch Throwable _ nil)))   ; a line a kill cut short
+           (filter map?)
+           distinct vec)
+      [])))
+
+(defn- record-history!
+  "Appends each manifest's forecast entries not in the history yet."
+  [root]
+  (let [have (set (forecast-history root))
+        new (for [p (manifests root)
+                  :let [m (read-edn (io/file root p))] :when (map? m)
+                  [k e] (:kinds m) :let [fe (:forecast e)] :when fe
+                  :let [h {:manifest p :t (:t m) :kind k :file (:file fe) :sha256 (:sha256 fe)}]
+                  :when (not (contains? have h))]
+              h)]
+    (when (seq new)
+      (let [f (io/file root history-file)]
+        (spit f (apply str (map #(str (pr-str %) "\n") new)) :append true)
+        (sync! f)))))
+
+(defn prune!
+  "Keeps the current world, the world before it (the current manifest's
+  :parent, or `previous` for a manifest older than parents) and every
+  forecast file, recorded in forecast-history first; removes the other
+  manifests, then staged notes no step from the current world left, then
+  the kind files neither kept world nor a live note names, temporary files
+  included. Refuses, removing nothing, unless both worlds check out. A kill
+  anywhere leaves both loadable, and a rerun finishes the job. Not to run
+  beside a step or commit. Counts what it removed."
+  ([root] (prune! root {}))
+  ([root {:keys [previous]}]
+   (let [cur (or (current-path root) (throw (ex-info "bnm.world-store: no CURRENT; nothing pruned" {:root (str root)})))
+         m (manifest root cur)
+         parent (:parent m)
+         _ (when (and parent previous (not= parent previous))
+             (throw (ex-info (str "bnm.world-store: the current world's parent is " parent ", not " previous "; nothing pruned") {})))
+         prev (or parent previous
+                  (when-not (= [cur] (manifests root))
+                    (throw (ex-info "bnm.world-store: the current world names no parent; give the previous world. Nothing pruned" {:current cur}))))
+         _ (when prev (manifest root prev))
+         kept (set (remove nil? [cur prev]))
+         _ (record-history! root)
+         staged (notes root)
+         live (filter (fn [[_ n]] (and n (= cur (note-base n)))) staged)
+         dead (remove (set live) staged)
+         old (remove kept (manifests root))]
+     (doseq [p old] (delete! (io/file root p)))
+     (sync! (io/file root "manifests"))
+     (doseq [[f _] dead] (delete! f))
+     (doseq [d (listed root "staging") :when (and (.isDirectory d) (empty? (.listFiles d)))] (.delete d))
+     (let [named (set (concat (for [p kept [_ e] (:kinds (manifest root p))] (:file e))
+                              (for [[_ n] live :let [f (get-in n [:entry :file])] :when f] f)))
+           gone (for [f (listed root "kinds") :when (not (contains? named (str "kinds/" (.getName f))))] f)
+           tmps (for [f (listed root "forecasts") :when (str/starts-with? (.getName f) ".tmp-")] f)
+           n (count (doall (for [f (concat gone tmps)] (delete! f))))]
+       (doseq [dir ["kinds" "forecasts"] :when (.exists (io/file root dir))] (sync! (io/file root dir)))
+       {:current cur :previous prev :manifests (count old) :notes (count dead) :kinds n}))))
+
+(defn check-reserve!
+  "Refuses when the disk under `root` (or its nearest existing parent) has
+  fewer than `bytes` free, by df."
+  [root bytes]
+  (let [dir (loop [f (.getAbsoluteFile (io/file root))] (if (or (.exists f) (nil? (.getParentFile f))) f (recur (.getParentFile f))))
+        r (sh/sh "df" "-Pk" (str dir))
+        free (when (zero? (:exit r))
+               (some-> (second (str/split-lines (:out r))) (str/split #"\s+") (nth 3 nil) parse-long (* 1024)))]
+    (when-not free (throw (ex-info (str "bnm.world-store: cannot read the free space under " root) r)))
+    (when (< (long free) (long bytes))
+      (throw (ex-info (str "bnm.world-store: " free " bytes free under " root ", below the reserve of " bytes)
+                      {:free free :reserve bytes})))))

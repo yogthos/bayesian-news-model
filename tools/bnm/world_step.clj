@@ -12,6 +12,7 @@
     world-step commit-transition ROOT T REASON  the transitioned world, current, with its input changes
     world-step finish ROOT OUT              the current world's full outputs, as bnm.world-run writes them
     world-step pending ROOT                 each kind's deferred-label backlog: rows, unresolved, oldest age, bytes
+    world-step prune ROOT [PREVIOUS]       keeps the current world, the one before it and every forecast; removes the rest
 
   world-step is `jolt -A:tools -M -m bnm.world-step`, or the binary
   `jolt -A:tools -M -m bnm.build-binary bnm.world-step OUT` builds."
@@ -64,6 +65,14 @@
     (spit (str dir "/principal.tsv") (str principal))
     (println "wrote" dir)))
 
+(defn prune!
+  "bnm.world-store/prune! on `root`, `previous` naming the world before the
+  current one when its manifest names no parent; says what it kept and removed."
+  [root previous]
+  (let [{:keys [current manifests notes kinds] :as r} (ws/prune! root (if previous {:previous previous} {}))]
+    (println (str "kept " current " and " (or (:previous r) "no previous world") "; removed "
+                  manifests " manifests, " notes " notes, " kinds " kind files"))))
+
 (defn -main [& argv]
   ;; --base open first selects the open base (bnm.base), never a default
   (let [[b argv] (if (= "--base" (first argv)) [(keyword (second argv)) (drop 2 argv)] [:t192 argv])
@@ -80,6 +89,7 @@
     "transition" (let [[root t kind] args] (w/transition-kind! root (parse-long t) kind))
     "commit-transition" (let [[root t reason] args] (w/commit-transition! root (parse-long t) reason))
     "finish" (let [[root out] args] (finish! root out))
+    "prune" (let [[root previous] args] (prune! root previous))
     "pending" (let [[root] args]
                 (doseq [[k {:keys [rows unresolved oldest-age bytes]}] (w/pending root)]
                   (println (str k "\t" rows "\t" unresolved "\t" (or oldest-age "") "\t" bytes))))))
