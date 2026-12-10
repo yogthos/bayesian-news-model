@@ -27,6 +27,8 @@
             [bnm.xlsx-test]
             [bnm.open-slow-test]
             [bnm.gdelt-politics-test]
+            [bnm.gdelt-snapshot-test]
+            [bnm.input-diff-test]
             [bnm.onset-history-test]
             [bnm.open-political-test]
             [bnm.open-global-test]
