@@ -21,6 +21,8 @@
             [bnm.kinds :as kinds]
             [bnm.lattice-banking :as lb]
             [bnm.ledger :as lg]
+            [bnm.shock-trial :as st]
+            [bnm.world :as w]
             [bnm.world-run :as wr]
             [clojure.java.io :as io]))
 
@@ -57,11 +59,16 @@
   "The log loss of `p` for outcome `y`, p clipped to [1e-9, 1 - 1e-9]."
   [p y] (let [p (min (max (double p) 1e-9) (- 1.0 1e-9))] (- (Math/log (if y p (- 1.0 p))))))
 
+(defn- origin-gain
+  "{year [summed gain of :p over :rate under `loss`, rows]}."
+  [rows loss]
+  (update-vals (group-by :year rows)
+               (fn [g] [(reduce + (map #(- (loss (:rate %) (:y %)) (loss (:p %) (:y %))) g)) (count g)])))
+
 (defn origin-loss
   "{year [summed log-loss gain of :p over :rate, rows]}."
   [rows]
-  (update-vals (group-by :year rows)
-               (fn [g] [(reduce + (map #(- (ll (:rate %) (:y %)) (ll (:p %) (:y %))) g)) (count g)])))
+  (origin-gain rows ll))
 
 (defn log-skill
   "The mean per-row log-loss gain over climatology of origin years `years`."
@@ -87,6 +94,63 @@
                 :else "ranking")]
     (if (and ranking (<= over-history-lo 0.0)) (str g "; history does as well") g)))
 
+
+(defn bs
+  "The Brier score of `p` for outcome `y`."
+  [p y] (let [d (- (double p) (if y 1.0 0.0))] (* d d)))
+
+(defn origin-brier
+  "{year [summed Brier gain of :p over :rate, rows]}."
+  [rows]
+  (origin-gain rows bs))
+
+(defn brier-skill
+  "The mean per-row Brier gain over climatology of origin years `years`; above
+  0 exactly when the pooled Brier skill score, 1 - BS / BS(clim), is."
+  [per years]
+  (pooled per years))
+
+(defn boot-p
+  "The one-sided bootstrap p of a claim above `null`: draws at or below it,
+  (k + 1) / (n + 1)."
+  [xs null]
+  (/ (inc (count (filter #(<= % null) xs))) (double (inc (count xs)))))
+
+(defn holm
+  "Holm's step-down over `ps`, a family of `m` claims (m at least the ps
+  given; claims not tested count as not shown) at family-wise `alpha`:
+  per p, in order given, whether it is shown."
+  [ps m alpha]
+  (subvec (st/holm (into (vec ps) (repeat (- m (count ps)) 1.0)) alpha) 0 (count ps)))
+
+(def holm-criteria
+  "Each gated lower bound: the draws it is read from, its null, and the key
+  its Holm decision is reported under."
+  [[:aucs 0.5 :auc-ok] [:skills 0.0 :skill-ok] [:briers 0.0 :brier-ok] [:diffs 0.0 :over-history-ok]])
+
+(defn holm-family
+  "{kind {:auc-ok :skill-ok :brier-ok :over-history-ok :p {...}}}: each
+  criterion's bootstrap p per kind, Holm-adjusted across the kinds of
+  `reps` ({kind {:aucs :skills :briers :diffs}}) as a family of `m` at
+  family-wise `alpha`, one-sided (OPEN-BASELINE.md, the amended gate)."
+  [reps m alpha]
+  (let [ks (vec (keys reps))]
+    (reduce (fn [acc [draws null ok]]
+              (let [ps (mapv #(boot-p (get-in reps [% draws]) null) ks)]
+                (reduce (fn [a [k p s]] (-> a (assoc-in [k ok] s) (assoc-in [k :p ok] p)))
+                        acc (map vector ks ps (holm ps m alpha)))))
+            {} holm-criteria)))
+
+(defn eligibility
+  "The amended gate on Holm decisions: the registered grade, and eligible
+  when usable as probabilities with Brier skill shown and history beaten."
+  [{:keys [auc-ok lift skill-ok ratio brier-ok over-history-ok]}]
+  (let [ranking (and auc-ok (>= lift 2.0))
+        probs (and ranking skill-ok (<= 0.67 ratio 1.5))
+        g (cond (not ranking) "not usable" probs "probabilities" :else "ranking")]
+    {:grade (if (and ranking (not over-history-ok)) (str g "; history does as well") g)
+     :eligible (boolean (and probs brier-ok over-history-ok))}))
+
 (defn draws
   "`reps` draws of `years` with replacement, seeded."
   [years reps seed]
@@ -100,10 +164,10 @@
   [rows cat reps]
   (let [rows (mapv #(assoc % :year (quot (:t %) 12) :hist (history cat (:place %) (:t %))) rows)
         years (sort (distinct (map :year rows)))
-        pm (origin-pairs rows :p) ph (origin-pairs rows :hist) pl (origin-loss rows)
+        pm (origin-pairs rows :p) ph (origin-pairs rows :hist) pl (origin-loss rows) pb (origin-brier rows)
         ds (draws years reps 1)
         diff (fn [ys] (let [a (pooled-auc pm ys) b (pooled-auc ph ys)] (when (and a b) (- a b))))
-        aucs (keep #(pooled-auc pm %) ds) skills (keep #(log-skill pl %) ds) diffs (keep diff ds)
+        aucs (keep #(pooled-auc pm %) ds) skills (keep #(log-skill pl %) ds) briers (keep #(brier-skill pb %) ds) diffs (keep diff ds)
         n (count rows) pos (count (filter :y rows)) rate (/ pos (double n))
         r {:n n :pos pos :rate rate
            :auc (pooled-auc pm years) :auc-lo (q aucs 0.05) :auc-hi (q aucs 0.95)
@@ -111,9 +175,10 @@
            :history (pooled-auc ph years)
            :over-history (diff years) :over-history-lo (q diffs 0.05) :over-history-hi (q diffs 0.95)
            :skill (log-skill pl years) :skill-lo (q skills 0.05) :skill-hi (q skills 0.95)
+           :brier (brier-skill pb years) :brier-lo (q briers 0.05) :brier-hi (q briers 0.95)
            :ratio (/ (/ (reduce + (map :p rows)) n) rate)
            :lift (lift rows)}]
-    (assoc r :grade (grade r))))
+    (assoc r :grade (grade r) :draws {:aucs (vec aucs) :skills (vec skills) :briers (vec briers) :diffs (vec diffs)})))
 
 (defn year-rows
   "One kind's year country rows with bnm.benchmarks' :rate, at December
@@ -122,21 +187,55 @@
   (filterv #(and (boolean? (:y %)) (some? (:rate %)) (= 11 (mod (:t %) 12)) (<= from (quot (:t %) 12) to))
            (:year (bm/kind-benchmarks dir cat))))
 
+(defn- catalogues
+  "The catalogues the base is scored on: t192-rerank's, or under :open the
+  open base's (bnm.world/base-opts), read in its overlay."
+  [base]
+  (if (= :open base)
+    (binding [w/*base* :open] (wr/run-catalogues (w/base-opts)))
+    (wr/run-catalogues (wr/options (lg/command "x" 24311)))))
+
+(defn gate-lines
+  "The amended gate (OPEN-BASELINE.md, the usability gate): per kind of
+  `reports` ({kind report}), each lower bound's bootstrap p Holm-adjusted
+  across the kinds as a family of `m` (one-sided, family-wise 0.05), the
+  grade on those decisions, and whether the kind is development-eligible."
+  [reports m]
+  (let [hf (holm-family (update-vals reports :draws) m 0.05)]
+    (for [[k r] (sort-by key reports)
+          :let [h (hf k) {:keys [grade eligible]} (eligibility (merge r h))
+                pf (fn [ok] (format "%.4f%s" (get-in h [:p ok]) (if (h ok) "*" " ")))]]
+      (format "%-20s %+.4f [%+.4f, %+.4f]  %s %s %s %s  %6.2f %5.1f  %-36s %s"
+              k (:brier r) (:brier-lo r) (:brier-hi r)
+              (pf :auc-ok) (pf :skill-ok) (pf :brier-ok) (pf :over-history-ok)
+              (:ratio r) (:lift r) grade (if eligible "development-eligible" "research")))))
+
 (defn -main [& args]
-  (let [{:keys [run from to reps]} (cli/opts args)
+  (let [{:keys [run from to reps base family]} (cli/opts args)
         from (or (some-> from parse-long) 2003) to (or (some-> to parse-long) 2022)
         reps (or (some-> reps parse-long) 2000)
-        cats (wr/run-catalogues (wr/options (lg/command "x" 24311)))
+        base (keyword (or base "t192"))
+        _ (when-not (#{:t192 :open} base) (throw (ex-info (str "usability: no base " (name base)) {:base base})))
+        m (or (some-> family parse-long) 13)
+        cats (catalogues base)
         ks (sort (filter #(.exists (io/file (str "data/runs/" run "/" % "/forecasts.tsv"))) (keys kinds/tiers)))
         out (StringBuilder.)
-        say (cli/say-fn out {:flush false})]
+        say (cli/say-fn out {:flush false})
+        reports (into (sorted-map)
+                      (for [k ks :let [rows (year-rows (str "data/runs/" run "/" k) (cats k) from to)] :when (seq rows)]
+                        [k (kind-report rows (cats k) reps)]))]
     (say (format "%s: year node, countries, December origins %d-%d; AUC within origin, 90%% over origin years (%d draws, seed 1)" run from to reps))
     (say (format "%-20s %5s %4s %6s  %-22s %6s  %-24s %7s  %-26s %6s %5s  %s"
                  "kind" "rows" "pos" "rate" "AUC" "pooled" "log skill vs clim" "history" "over history" "p/rate" "lift" "grade"))
-    (doseq [k ks :let [rows (year-rows (str "data/runs/" run "/" k) (cats k) from to)] :when (seq rows)
-            :let [{:keys [n pos rate auc auc-lo auc-hi auc-pooled history over-history over-history-lo over-history-hi
-                          skill skill-lo skill-hi ratio lift grade]} (kind-report rows (cats k) reps)]]
+    (doseq [[k {:keys [n pos rate auc auc-lo auc-hi auc-pooled history over-history over-history-lo over-history-hi
+                       skill skill-lo skill-hi ratio lift grade]}] reports]
       (say (format "%-20s %5d %4d %6.3f  %.3f [%.3f, %.3f] %6.3f  %+.4f [%+.4f, %+.4f] %7.3f  %+.3f [%+.3f, %+.3f] %6.2f %5.1f  %s"
                    k n pos rate auc auc-lo auc-hi auc-pooled skill skill-lo skill-hi history
                    over-history over-history-lo over-history-hi ratio lift grade)))
-    (spit (str "data/runs/" run "/usability.txt") (str out))))
+    (when (= :open base)
+      (say "")
+      (say (format "Amended gate: one-sided bootstrap p per lower bound, Holm across a family of %d at 0.05 (* shown)" m))
+      (say (format "%-20s %-28s  %-7s %-7s %-7s %-7s  %6s %5s  %-36s %s"
+                   "kind" "Brier skill vs clim [90%]" "p AUC" "p log" "p Brier" "p hist" "p/rate" "lift" "grade (Holm)" "status"))
+      (doseq [l (gate-lines reports m)] (say l)))
+    (spit (str "data/runs/" run "/usability" (when (= :open base) "-open") ".txt") (str out))))
