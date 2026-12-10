@@ -592,3 +592,44 @@ The reruns on E1′ are done, and the reviewer has accepted E1′ in place of E1
 - **Usability, open-u24323, m = 13, Holm:** grades and statuses as in the table above. Conflict onset, coup, violence surge and war onset are development-eligible; protest surge and inflation crisis are research; currency crisis is not usable. Every Holm p is unchanged. Only fourth decimals move: coup p/rate 1.03 → 1.02, violence surge Brier skill +0.0157 → +0.0156, war onset log skill +0.0357 → +0.0358.
 - **Resources:** the monthly growth profile was not rerun on E1′, so its figures carry over provisionally. The reason they can is that Gate 1's state sizes and RSS are materially unchanged: 5.3–6.2 GB per transition kind and a 709 MB committed world. They are re-measured in the next live months.
 - **Evaluation memory:** finish-u peaked at 9.25 GB RSS. Evaluation is a separate sequential workload with a 12 GB per-process cap, never run alongside live stepping on the same host. Its RSS is recorded like any other job. The 8 GB cap for live steps stands.
+
+## E1″: GDELT availability corrected (10 December 2026)
+
+**The leak.** bnm.slow-train/read-observations feeds each row in by the month of its `available`. The GDELT port dated a month's series rows, and its surges' `known`, at the month itself. But a month's 7-day bins only close when the last bin whose midpoint falls in the month ends, which can be days into the next month. In 145 of 338 months that put GDELT rows in a month early: a point-in-time leak against the registered rule.
+
+**The correction** (gdelt-avail c23a3e1, bnm.gdelt-politics/available): every series row's `available` and every surge's `known` is the day after the month's last bin ends. Values are unchanged. 437,124 of 764,112 rows (57%) move to the next month and 655,710 rows change. All 787 surges change `known`, and 462 move a month. E1″ is E1′ with this port; E0″ is E0's five catalogues with only the GDELT surge rows' `known` re-dated (783 rows, 461 to another month, no other field changed), so Gate 1 compares like with like.
+
+**Acceptance, all at candidate HEAD d866d79** (gdelt-avail with open-baseline and gdelt-ingest merged; binary world-d866d79):
+
+- **E1″ build:** the port regenerated at HEAD equals c23a3e1's output in all four files. derived/open differs from E1′ only in events.tsv and series.tsv.
+- **r10-open on E1″:** onsets-open/rows.tsv eb939505…, r10-open/preds.tsv 7e4a304a…, OVERLAY.tsv 2eb9085f…. The moves are far larger than E1′'s, as expected when 57% of GDELT rows enter a month later:
+
+  | kind | rows | mean abs Δp | max abs Δp |
+  |---|---|---|---|
+  | conflict onset | 885,263 | 2.1e-03 | 0.298 |
+  | war onset | 899,321 | 1.2e-03 | 0.318 |
+  | protest surge | 932,987 | 1.8e-03 | 0.345 |
+  | violence surge | 903,597 | 5.7e-03 | 0.342 |
+  | coup | 922,804 | 1.4e-03 | 0.309 |
+
+  Rows fall by 21–31 per kind at the last origin, and by a further 4,555 for violence surge w1: its pool, mlpool, stack, hedge and median start in 2002, not 2001. The cause is the surge reporting lag (bnm.onset :lags). Under E1′ no surge's `known` crossed a quarter; under E1″, 133 violence and 37 protest surges do, so the lag rises from 0 to 1 quarter and every "resolved by the year's start" check for the surge kinds (`lagged`) moves one quarter later. E0″ shows the same, so it is the correction working, not a regression.
+- **Gate 1** with E0″ 10ac5073… and E1″ 4d9a1ea1…: pass. Base and fork are the same for all seven kinds, late in F is 0, and 1,422 outcomes resolved in [T, end).
+- **Usability, open-u24323, m = 13, Holm:** every grade and status is as on E1′. Positives rise slightly (violence surge 279 → 282, protest surge 104 → 105). The largest score moves: violence surge AUC 0.852 → 0.840 and log skill +0.0799 → +0.0781; coup AUC 0.869 → 0.866 and log skill +0.0608 → +0.0579.
+- **Memory:** world steps and transitions peaked at 6.20 GB, under the 8 GB cap; finish-u at 9.40 GB, under the 12 GB evaluation cap.
+
+**Monthly GDELT runner** (tools/gdelt-month.sh): builds the next edition from a complete month of verified snapshot copies in a fresh workspace. It only reads the previous edition, extends the bins from the last week before the month (byte-identical to a full rebuild, 4.7 min against 39), cuts partial weeks at the last complete day, then runs the port, the slow merge, every open builder and the overlay. Two November controls reproduce their editions byte for byte, every derived/open and slow file and OVERLAY.tsv included: the old rule against E1′, and the corrected rule at d866d79 against E1″.
+
+**Build envelope.** The monthly open builders are a third workload with their own cap: 16 GB per process, one builder at a time, never alongside world stepping or evaluation. On the corrected control the builders peaked at:
+
+| builder | RSS |
+|---|---|
+| open-slow | 11.68 GB |
+| open-fast | 9.53 GB |
+| open-econ | 8.83 GB |
+| open-global | 8.37 GB |
+
+The chain took 20.7 minutes, 10.5 of them in the monthly bins step. Its wall time is reported separately from the 12-minute monthly step budget. Cutting builder memory can follow, but it is not a January prerequisite while this envelope holds.
+
+**Full data-dependent suite at d866d79:** 1,889 tests, 513,122 assertions, 0 failures, run on a copy-on-write clone of data so nothing is written to the main data (17 minutes, 18.3 GB RSS; a test run, not a production workload).
+
+**Status.** E1″ replaces E1′ as the open base edition and the eligibility suspension is lifted. Conflict onset, coup, violence surge and war onset are development-eligible again; the other statuses stand. Production is pinned to the world-d866d79 binary. A later HEAD, including this documentation, is not stepped under the accepted world: any further merge or release candidate needs its own acceptance.
