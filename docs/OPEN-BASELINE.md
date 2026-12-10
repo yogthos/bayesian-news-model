@@ -536,3 +536,23 @@ The open command now sets both of these, and t192's is unchanged:
 - `:label-when-known true`: a row decided before it is known waits undecided and is decided again at each step until known.
 
 Tests cover each: a learning set read at resolution, `:learn false` at resolution, no label before known, each label once, an add-only fork equal every month, and a cold resume. Gate 1 is rerun with the same comparison.
+
+## The usability gate on the open world (9 December 2026)
+
+Scored on Gate 1's U (24323, code 0085520) with bnm.usability `--base open` at 5cbd60b: the year node, countries, December origins 2003-2022, the open base's catalogues. finish now writes a deferred run's outcome log as outcomes.tsv, which benchmarks' read-rows labels rows from; before aaf60c2 a deferred run had no labels on disk and could not be scored.
+
+**Post-score clarification (review, 9 December 2026).** Two readings were open when the first numbers came in and were settled without choosing by result:
+- The family is 13 kinds, as registered, though the open world grades 7.
+- A bootstrap draw with no onset year has no AUC or history difference. It counts as not showing the claim, since it cannot establish the lower bound; it is not imputed. Intervals remain over defined draws, and the count of defined draws is reported. No minimum-episodes rule is added.
+
+| kind | onsets | AUC draws defined | Brier skill [90%] | p AUC / log / Brier / history (Holm, * shown) | p/rate | lift | status |
+|---|---|---|---|---|---|---|---|
+| conflict onset | 330 | 2000 | +0.0199 [+0.0162, +0.0241] | 0.0005* / 0.0005* / 0.0005* / 0.0005* | 0.90 | 5.5 | development-eligible |
+| coup | 163 | 2000 | +0.0091 [+0.0079, +0.0102] | 0.0005* / 0.0005* / 0.0005* / 0.0005* | 1.03 | 5.5 | development-eligible |
+| violence surge | 279 | 2000 | +0.0157 [+0.0139, +0.0175] | 0.0005* / 0.0005* / 0.0005* / 0.0005* | 1.28 | 4.5 | development-eligible |
+| war onset | 92 | 2000 | +0.0030 [+0.0015, +0.0047] | 0.0005* / 0.0005* / 0.0010* / 0.0005* | 1.27 | 7.0 | development-eligible |
+| protest surge | 104 | 2000 | +0.0021 [+0.0006, +0.0038] | 0.0005* / 0.0005* / 0.0115 / 0.0005* | 1.39 | 5.3 | research (Brier skill not shown) |
+| inflation crisis | 4 (2 episodes: ARG 2017-18, TUR 2020-21) | 1982 | +0.0001 [+0.0001, +0.0002] | 0.0095 / 0.0005* / 0.0005* / 0.0095 | 0.87 | 7.5 | research (AUC not shown) |
+| currency crisis | 105 | 2000 | -0.0012 [-0.0026, -0.0000] | 0.0005* / 0.5492 / 0.9500 / 0.0025* | 1.85 | 1.3 | not usable |
+
+Development-eligible means eligible for a registered forward issue at the country-year node only. It is not forward-validated.
