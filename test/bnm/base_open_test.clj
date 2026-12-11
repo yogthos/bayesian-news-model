@@ -43,7 +43,8 @@
 
 (deftest the-open-inputs-are-the-overlay's
   (let [manifest "path\thow\tsha256\twhy\na.tsv\tlink\tab\tx\nb.tsv\tabsent\t-\ty\nc.tsv\tfilter\tcd\tz\n"]
-    (is (= ["a.tsv" "c.tsv"] (base/open-inputs-of manifest)))))
+    (is (= ["a.tsv" "c.tsv" "data/runs/r10-open/preds.tsv"] (base/open-inputs-of manifest))
+        "and the known run's predictions, which every open world reads: a refit known run is another world")))
 
 (deftest the-open-base-steps-only-its-kinds
   (binding [w/*base* :open]

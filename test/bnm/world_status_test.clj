@@ -38,8 +38,14 @@
             {:source "catalogue" :kind "coup" :through "2026-01"}]
            (wst/freshness (month 2026 11) vintages coverage)))))
 
+(def ^:private fp
+  {:base :open :code "adf23fa" :jolt "jolt v0.8.34" :command ["--out" "world"]
+   :inputs {"data/raw/vintages/MANIFEST.tsv" "aa" "data/slow/coverage.tsv" "bb"
+            "data/runs/r10-open/preds.tsv" "ee" "data/derived/econ-events.csv" "ff"}})
+
 (def ^:private gate
-  {:base :open :run "r10-open" :from 2003 :to 2022 :family 13
+  {:base :open :run "open-u24323" :from 2003 :to 2022 :family 13
+   :world {:manifest "manifests/24323-u.edn" :sha256 "dd" :fingerprint fp}
    :kinds {"coup" {:grade "probabilities" :status :development-eligible}
            "currency_crisis" {:grade "ranking" :status :research}
            "war_onset" {:grade "probabilities" :status :development-eligible}}})
@@ -50,10 +56,6 @@
          (wst/eligibility gate #{"coup" "currency_crisis" "violence_surge"}))
       "only kinds the world holds, each at the year scale for countries; a kind the gate didn't review gets nothing"))
 
-(def ^:private fp
-  {:base :open
-   :inputs {"data/raw/vintages/MANIFEST.tsv" "aa" "data/slow/coverage.tsv" "bb"}})
-
 (deftest a-status-reads-only-the-inputs-its-world-was-built-from
   (let [args {:t (month 2026 11) :manifest "manifests/x.edn" :fingerprint fp :kinds #{"coup"}
               :gate gate :gate-ref {:file "g.edn" :sha256 "cc"}
@@ -62,16 +64,27 @@
         s (wst/status args)]
     (is (= {:t (month 2026 11) :manifest "manifests/x.edn" :format 1
             :eligible [{:kind "coup" :scale :year :level :country :status :development-eligible :grade "probabilities"}]
-            :gate {:file "g.edn" :sha256 "cc" :run "r10-open" :from 2003 :to 2022 :family 13}
+            :gate {:file "g.edn" :sha256 "cc" :run "open-u24323" :from 2003 :to 2022 :family 13
+                   :world {:manifest "manifests/24323-u.edn" :sha256 "dd"}}
             :forward {}}
-           (dissoc s :freshness)))
+           (dissoc s :freshness))
+        "the gate's evaluated world is recorded; clearance rests on its fingerprint being this world's")
     (is (= 4 (count (:freshness s))))
     (testing "an input whose hash isn't the fingerprint's is refused"
       (is (thrown-with-msg? Exception #"MANIFEST.tsv"
                             (wst/status (assoc-in args [:files "data/raw/vintages/MANIFEST.tsv" :sha256] "zz")))))
-    (testing "a gate on another base is refused"
-      (is (thrown-with-msg? Exception #"base"
-                            (wst/status (assoc-in args [:gate :base] :t192)))))
+    (testing "a gate decided on a world built otherwise clears nothing"
+      (doseq [[what f] {"other code" #(assoc % :code "d866d79")
+                        "another command" #(assoc % :command ["--out" "world" "--kinds" "coup"])
+                        "a refit known run" #(assoc-in % [:inputs "data/runs/r10-open/preds.tsv"] "e2")
+                        "another input edition" #(assoc-in % [:inputs "data/derived/econ-events.csv"] "f2")
+                        "the t192 base" #(dissoc % :base)}]
+        (is (thrown-with-msg? Exception #"fingerprint"
+                              (wst/status (assoc args :fingerprint (f fp))))
+            what)))
+    (testing "a gate that names no evaluated world clears nothing"
+      (is (thrown-with-msg? Exception #"fingerprint"
+                            (wst/status (update args :gate dissoc :world)))))
     (testing "forward scoring can't be asserted"
       (is (= {} (:forward (wst/status (assoc args :forward {:scored-origins 9}))))))))
 

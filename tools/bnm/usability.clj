@@ -227,9 +227,13 @@
 
 (defn gate-edn
   "What usability-open.edn holds: the run and window the open base's gate
-  was decided on, and each kind's decision."
-  [{:keys [run from to family]} reports]
-  {:base :open :run run :from from :to to :family family :kinds (gate-decisions reports family)})
+  was decided on, the world the run was finished from (its world.edn:
+  manifest, SHA-256 and fingerprint), and each kind's decision. Refuses a
+  run that names no world."
+  [{:keys [run from to family world]} reports]
+  (when-not (:fingerprint world)
+    (throw (ex-info (str "usability: data/runs/" run "/world.edn names no world; the run was not finished from one, so the gate clears nothing") {:run run})))
+  {:base :open :run run :from from :to to :family family :world world :kinds (gate-decisions reports family)})
 
 (defn -main [& args]
   (let [{:keys [run from to reps base family]} (cli/opts args)
@@ -259,5 +263,12 @@
       (say (format "%-20s %4s %-11s %-28s  %-7s %-7s %-7s %-7s  %6s %5s  %-36s %s"
                    "kind" "pos" "AUC draws" "Brier skill vs clim [90%]" "p AUC" "p log" "p Brier" "p hist" "p/rate" "lift" "grade (Holm)" "status"))
       (doseq [l (gate-lines reports m)] (say l))
-      (spit (str "data/runs/" run "/usability-open.edn") (pr-str (gate-edn {:run run :from from :to to :family m} reports))))
-    (spit (str "data/runs/" run "/usability" (when (= :open base) "-open") ".txt") (str out))))
+      (let [f (io/file "data/runs" run "world.edn")]
+        (say (if (.exists f)
+               "Gate decisions written to usability-open.edn, with the world the run was finished from"
+               "No world.edn: the run wasn't finished from a world, so no gate decisions are written"))))
+    (spit (str "data/runs/" run "/usability" (when (= :open base) "-open") ".txt") (str out))
+    (let [f (io/file "data/runs" run "world.edn")]
+      (when (and (= :open base) (.exists f))
+        (spit (str "data/runs/" run "/usability-open.edn")
+              (pr-str (gate-edn {:run run :from from :to to :family m :world (read-string (slurp f))} reports)))))))

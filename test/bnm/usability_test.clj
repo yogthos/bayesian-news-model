@@ -139,5 +139,9 @@
     (is (= {"a" {:grade "probabilities" :status :development-eligible}
             "b" {:grade "not usable" :status :research}}
            (us/gate-decisions reports 2)))
-    (is (= {:base :open :run "r" :from 2003 :to 2022 :family 2 :kinds (us/gate-decisions reports 2)}
-           (us/gate-edn {:run "r" :from 2003 :to 2022 :family 2} reports)))))
+    (is (= {:base :open :run "r" :from 2003 :to 2022 :family 2 :world {:manifest "m" :sha256 "s" :fingerprint {:code "c"}}
+            :kinds (us/gate-decisions reports 2)}
+           (us/gate-edn {:run "r" :from 2003 :to 2022 :family 2 :world {:manifest "m" :sha256 "s" :fingerprint {:code "c"}}} reports))
+        "the world the run was finished from, so a status can require its fingerprint")
+    (is (thrown-with-msg? Exception #"world\.edn" (us/gate-edn {:run "r" :from 2003 :to 2022 :family 2} reports))
+        "a run that doesn't say which world it came from decides nothing")))

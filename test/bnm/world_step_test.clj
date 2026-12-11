@@ -53,10 +53,11 @@
     (doseq [[p text] {"data/raw/vintages/MANIFEST.tsv" "source\tversion\tpublished\tpath\tcountries\tyears\nvdem\tv11.1\t2021-04\tvdem/v11.1\t202\t1789-2020\n"
                       "data/slow/coverage.tsv" "coup\t2026-01\n"}]
       (io/make-parents (io/file dir p)) (spit (io/file dir p) text))
-    (spit gate (pr-str {:base :open :run "r10-open" :from 2003 :to 2022 :family 13
-                        :kinds {"coup" {:grade "probabilities" :status :development-eligible}}}))
     (let [fp {:base :open :inputs (into {} (for [p ["data/raw/vintages/MANIFEST.tsv" "data/slow/coverage.tsv"]]
                                              [p (bnm.world-store/sha256 (io/file dir p))]))}]
+      (spit gate (pr-str {:base :open :run "open-u24323" :from 2003 :to 2022 :family 13
+                          :world {:manifest "manifests/24323-u.edn" :sha256 "dd" :fingerprint fp}
+                          :kinds {"coup" {:grade "probabilities" :status :development-eligible}}}))
       (bnm.world-store/commit! root {:t 24320 :fingerprint fp} {"coup" (bnm.world-store/put-kind! root "coup" {:t 24320 :st {}})}))
     (is (re-find #"wrote status/24320-[0-9a-f]{64}\.edn for manifests/24320-.*: 1 kind development-eligible"
                  (with-out-str (wst/status! root gate dir))))
@@ -64,3 +65,10 @@
       (is (= [{:source "vdem" :edition "v11.1" :published "2021-04" :through "2020"}
               {:source "catalogue" :kind "coup" :through "2026-01"}]
              (:freshness s))))))
+
+(deftest a-finished-run-says-which-world-it-came-from
+  (let [root (tmp-dir) fp {:code "abc" :inputs {"a.tsv" "11"}}]
+    (bnm.world-store/commit! root {:t 7 :fingerprint fp} {"coup" (bnm.world-store/put-kind! root "coup" {:t 7 :st {}})})
+    (let [cur (bnm.world-store/current-path root)]
+      (is (= {:manifest cur :sha256 (bnm.world-store/sha256 (io/file root cur)) :fingerprint fp}
+             (wst/provenance root))))))

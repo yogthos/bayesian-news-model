@@ -257,3 +257,10 @@
         (setup root old)
         (is (thrown? Exception (w/commit-transition! root t reason kinds)) what)
         (is (= old (ws/current-path root)) (str what ": the world stays as it was"))))))
+
+(deftest a-commit-passes-its-status-to-the-store
+  (let [root (fresh-root)]
+    (doseq [k kinds] (stage! root 5 k fp))
+    (w/commit! root 5 kinds {:status (fn [path m] {:t (:t m) :manifest path :fingerprint (:fingerprint m)})})
+    (let [s (read-string (slurp (io/file root (ws/status-path root (ws/current-path root)))))]
+      (is (= {:t 5 :manifest (ws/current-path root) :fingerprint fp} s)))))

@@ -47,6 +47,14 @@
     (doseq [{:keys [scale place origin y known-at] :as e} log :when (contains? e :y)]
       (.write wr (str (name scale) "\t" place "\t" origin "\t" y "\t" known-at "\n")))))
 
+(defn provenance
+  "The current world a finished run comes from: {:manifest :sha256
+  :fingerprint}, which finish! writes as the run's world.edn and the
+  usability gate copies, so a status clears only worlds built alike."
+  [root]
+  (let [cur (ws/current-path root) m (ws/current root)]
+    {:manifest cur :sha256 (ws/sha256 (io/file root cur)) :fingerprint (:fingerprint m)}))
+
 (defn finish!
   "The current world's outputs under data/runs/OUT, as bnm.world-run writes
   them: each kind finished, its post-steps applied, written, one at a time.
@@ -66,6 +74,7 @@
           (.write principal (str k "\t" p "\t" (quot o 12) "\t" (if (namespace g) (str (namespace g) "/" (name g)) (name g)) "\t" c "\n")))
         (println "finished" k)))
     (spit (str dir "/principal.tsv") (str principal))
+    (spit (str dir "/world.edn") (pr-str (provenance root)))
     (println "wrote" dir)))
 
 (defn status!

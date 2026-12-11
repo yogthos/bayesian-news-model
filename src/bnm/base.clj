@@ -220,9 +220,13 @@
    "--at-risk-published" "true" "--at-risk-train-published" "inflation_crisis"])
 
 (defn open-inputs-of
-  "The inputs an overlay's OVERLAY.tsv text holds: every path not absent."
+  "The inputs an overlay's OVERLAY.tsv text holds, every path not absent,
+  and the open known run's predictions, built in the overlay rather than
+  linked into it: every open world reads them, so a refit known run is a
+  world built otherwise."
   [text]
-  (vec (for [l (rest (str/split-lines text)) :let [[p how] (str/split l #"\t")] :when (not= "absent" how)] p)))
+  (conj (vec (for [l (rest (str/split-lines text)) :let [[p how] (str/split l #"\t")] :when (not= "absent" how)] p))
+        (str "data/runs/" open-known "/preds.tsv")))
 
 (defn open-inputs
   "The open base's inputs: those of the overlay the run is in (./OVERLAY.tsv);

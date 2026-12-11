@@ -5,14 +5,18 @@
 
     {:t :manifest :format 1
      :eligible  [{:kind :scale :year :level :country :status :grade}]
-     :gate      {:file :sha256 :run :from :to :family}
+     :gate      {:file :sha256 :run :from :to :family :world {:manifest :sha256}}
      :freshness [{:source :edition :published :through} ...
                  {:source \"catalogue\" :kind :through} ...]
      :forward   {}}
 
   :eligible is the usability gate's decision (bnm.usability, usability-open.edn)
   for the kinds the world holds, and covers the year scale for countries
-  only: no other scale or place is cleared by it. :freshness is read from
+  only: no other scale or place is cleared by it. The gate names the world
+  its run was finished from (bnm.world-step finish's world.edn), and clears
+  only a world of the same fingerprint: the same code, toolchain, command
+  and inputs, the known run's predictions among them. Monthly steps on one
+  edition reuse a gate; a transition needs a new one. :freshness is read from
   the vintage manifest and catalogue coverage the world was built from, each
   checked against its fingerprint's hash. :forward is empty until scoring on
   outcomes after a forecast was made exists; it is never set by hand."
@@ -53,13 +57,15 @@
   "The status of the world at manifest path `manifest`, month `t`, built
   from `fingerprint`, holding `kinds`, from the usability `gate` (read from
   `gate-ref` {:file :sha256}) and `files` {path {:text :sha256}}, the vintage
-  manifest and coverage as read. Refuses a gate on another base, or a file
-  whose hash isn't the one the fingerprint records."
+  manifest and coverage as read. Refuses a gate decided on a world of another
+  fingerprint, or none named, and a file whose hash isn't the fingerprint's."
   [{:keys [t manifest fingerprint kinds gate gate-ref files]}]
-  (let [base (or (:base fingerprint) :t192)]
-    (when-not (= base (:base gate))
-      (throw (ex-info (str "bnm.world-status: the gate is on base " (:base gate) ", the world on " base)
-                      {:gate (:base gate) :world base})))
+  (let [evaluated (:world gate)]
+    (when-not (and evaluated (= (:fingerprint evaluated) fingerprint))
+      (throw (ex-info (str "bnm.world-status: the gate was decided on "
+                           (if evaluated (str "the world " (:manifest evaluated)) "no named world")
+                           ", whose fingerprint isn't this world's: its code, toolchain, command or inputs differ")
+                      {:evaluated (:manifest evaluated)})))
     (doseq [p [vintages-file coverage-file]
             :let [want (get-in fingerprint [:inputs p]) have (get-in files [p :sha256])]]
       (when-not (and want (= want have))
@@ -67,7 +73,8 @@
                         {:file p :fingerprint want :read have}))))
     {:t t :manifest manifest :format 1
      :eligible (eligibility gate kinds)
-     :gate (merge (select-keys gate-ref [:file :sha256]) (select-keys gate [:run :from :to :family]))
+     :gate (merge (select-keys gate-ref [:file :sha256]) (select-keys gate [:run :from :to :family])
+                  {:world (select-keys (:world gate) [:manifest :sha256])})
      :freshness (freshness t (get-in files [vintages-file :text]) (get-in files [coverage-file :text]))
      :forward {}}))
 
