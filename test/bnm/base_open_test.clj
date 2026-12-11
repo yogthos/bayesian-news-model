@@ -3,6 +3,7 @@
             [bnm.world :as w]
             [bnm.world-run :as wr]
             [clojure.edn :as edn]
+            [clojure.java.io :as io]
             [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]))
 
@@ -82,3 +83,22 @@
     (is (true? (:label-when-known (set-of (base/open-command "world" 24311)))))
     (is (not (contains? (set-of (base/command "world" 24311)) :learn-at-resolution)))
     (is (not (contains? (set-of (base/command "world" 24311)) :label-when-known)))))
+
+(deftest a-refit-known-run-is-another-world
+  (let [dir (let [f (java.io.File/createTempFile "overlay" "")] (.delete f) (.mkdirs f) f)
+        put! (fn [p text] (let [f (io/file dir p)] (io/make-parents f) (spit f text)))]
+    (put! "OVERLAY.tsv" "path\thow\tsha256\twhy\ndata/slow/coverage.tsv\tbuild\tx\ty\n")
+    (put! "data/slow/coverage.tsv" "coup\t2026-01\n")
+    (put! "data/runs/r10-open/preds.tsv" "coup\tw\tm\t24000\tKEN\t0.1\tfalse\n")
+    (binding [w/*base* :open base/*dir* (str dir)]
+      (let [before (w/fingerprint)
+            m {:t 24320 :fingerprint before}]
+        (is (contains? (:inputs before) "data/runs/r10-open/preds.tsv"))
+        (is (nil? (w/check-base! m (w/fingerprint))) "the same overlay and known run: a step goes ahead")
+        (put! "data/runs/r10-open/preds.tsv" "coup\tw\tm\t24000\tKEN\t0.2\tfalse\n")
+        (let [after (w/fingerprint)]
+          (is (= ["data/runs/r10-open/preds.tsv"]
+                 (vec (for [[p h] (:inputs after) :when (not= h (get-in before [:inputs p]))] p)))
+              "only the known run's predictions changed")
+          (is (thrown-with-msg? Exception #"migrate it, don't step it" (w/check-base! m after))
+              "a step from the world built on the old known run is refused"))))))

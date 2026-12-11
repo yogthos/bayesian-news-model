@@ -72,7 +72,7 @@
 (defn input-hashes
   "{path SHA-256} of the base's inputs."
   []
-  (into (sorted-map) (for [f (case *base* :t192 base/inputs :open (base/open-inputs))] [f (ws/sha256 f)])))
+  (into (sorted-map) (for [f (case *base* :t192 base/inputs :open (base/open-inputs))] [f (ws/sha256 (io/file base/*dir* f))])))
 
 (defn edition
   "The data edition a world is stepped on: the SHA-256 of its inputs'

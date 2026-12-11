@@ -633,3 +633,23 @@ The chain took 20.7 minutes, 10.5 of them in the monthly bins step. Its wall tim
 **Full data-dependent suite at d866d79:** 1,889 tests, 513,122 assertions, 0 failures, run on a copy-on-write clone of data so nothing is written to the main data (17 minutes, 18.3 GB RSS; a test run, not a production workload).
 
 **Status.** E1″ replaces E1′ as the open base edition and the eligibility suspension is lifted. Conflict onset, coup, violence surge and war onset are development-eligible again; the other statuses stand. Production is pinned to the world-d866d79 binary. A later HEAD, including this documentation, is not stepped under the accepted world: any further merge or release candidate needs its own acceptance.
+
+## The open fingerprint missed the known run; status sidecar (10 December 2026, review)
+
+**Defect.** Every open world reads the known run's predictions, data/runs/r10-open/preds.tsv, which the overlay builds in place rather than links, so OVERLAY.tsv doesn't list it. base/open-inputs read OVERLAY.tsv alone, so the open fingerprint never covered the file. A refit r10-open would have passed as the same world: a step on it was not refused, and a migration wasn't required. This holds for every open world built before the fix, world-U-24323 and the v0.2.0 binary included. t192's input list names its known run's predictions and is unaffected.
+
+**Fix.** open-inputs-of appends data/runs/<open-known>/preds.tsv. The integration test changes only that file in an overlay and shows two things: the built fingerprint differs in that input alone, and a step from the world built on the old file is refused.
+
+**Consequences.**
+- v0.2.1 (adf23fa) is diagnostic and compatibility evidence only. Its chain found every compared file the same as d866d79's and Gate 1 passed, but it carries the incomplete fingerprint and is not tagged for production.
+- v0.2.0 stays the historical artifact. A live step or transition under it needs an external check of the pinned r10-open hash first, because its fingerprint can't detect a refit.
+- Earlier scores are not falsified: E0″/E1″'s known-run equality was checked separately. They can't supply status clearance under the old fingerprint, though.
+- The next candidate rebuilds U under the corrected fingerprint and repeats full acceptance: Gate 1, usability, the data-dependent suite and newsroom's suite.
+
+**Status sidecar** (bnm.world-status). A committed world can carry root/status/<t>-<sha256>.edn, written after its manifest and before CURRENT moves. A status that can't be made commits nothing. It holds four things:
+- **Eligibility:** the usability gate's decisions, for the year scale and countries only.
+- **Gate:** the gate's file, run and evaluated world.
+- **Freshness:** each source's latest edition by the world's month, from the vintage manifest, and each kind's catalogue coverage. Both files must hash to the fingerprint's inputs.
+- **Forward scoring:** an empty :forward, which nothing can set until it is computed from outcomes after the forecast.
+
+world-step finish records the world a run comes from (world.edn), and usability --base open copies it into usability-open.edn. A status clears a world only when the gate's evaluated fingerprint equals that world's: the same code, toolchain, command and inputs, the known run included. Monthly steps on one edition reuse a gate; a transition needs a new one. prune! keeps the status of every world it keeps or forecast-history remembers.

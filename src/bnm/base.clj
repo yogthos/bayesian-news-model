@@ -228,10 +228,15 @@
   (conj (vec (for [l (rest (str/split-lines text)) :let [[p how] (str/split l #"\t")] :when (not= "absent" how)] p))
         (str "data/runs/" open-known "/preds.tsv")))
 
+(def ^:dynamic *dir*
+  "The directory a world's inputs are read under, for its fingerprint: the
+  one the world is stepped in. Bound otherwise only by tests."
+  ".")
+
 (defn open-inputs
-  "The open base's inputs: those of the overlay the run is in (./OVERLAY.tsv);
-  refuses outside one."
+  "The open base's inputs: those of the overlay the run is in (OVERLAY.tsv
+  under *dir*); refuses outside one."
   []
-  (let [f (java.io.File. "OVERLAY.tsv")]
+  (let [f (java.io.File. (str *dir*) "OVERLAY.tsv")]
     (when-not (.exists f) (throw (ex-info "bnm.base: the open base runs only in an overlay (no OVERLAY.tsv here)" {})))
     (open-inputs-of (slurp f))))
