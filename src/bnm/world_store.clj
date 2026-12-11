@@ -106,22 +106,51 @@
   (let [f (io/file root "CURRENT")]
     (when (.exists f) (str/trim (slurp f)))))
 
+(defn put-status!
+  "Writes a world's status sidecar to status/<t>-<sha256>.edn, named by its
+  content. Its path under `root`."
+  [root t data]
+  (:file (write-addressed! root "status" (str t "-") (fn [f x] (spit f (pr-str x))) data)))
+
 (defn commit!
   "Makes the world of `meta` ({:t ...} and what the world was built on) and
   `entries` ({kind entry}, from put-kind!) current, once every kind file
   checks out against its hash: the manifest is written, naming the world
-  it replaces as :parent, then CURRENT replaced. Returns the manifest."
-  [root meta entries]
+  it replaces as :parent, then CURRENT replaced. Returns the manifest.
+
+  With `:status`, a function of the new manifest's path and the manifest,
+  its result is written as the world's status sidecar (bnm.world-status)
+  after the manifest and before CURRENT moves: a status that cannot be made
+  commits nothing, and the last world and its status stay current."
+  ([root meta entries] (commit! root meta entries nil))
+  ([root meta entries {:keys [status]}]
   (doseq [[k e] entries] (check-entry! root k e))
   (let [parent (current-path root)
         m (cond-> (assoc meta :format 1 :kinds (into (sorted-map) entries)) parent (assoc :parent parent))
         {:keys [file]} (write-addressed! root "manifests" (str (:t meta) "-")
                                          (fn [f x] (spit f (pr-str x))) m)
+        _ (when status (put-status! root (:t meta) (status file m)))
         tmp (io/file root (str "CURRENT.tmp-" (java.util.UUID/randomUUID)))]
     (spit tmp file)
     (sync! tmp)
     (move! tmp (io/file root "CURRENT"))
-    m))
+    m)))
+
+(defn- statuses
+  "Each status file under root/status as [file data], data nil unless the
+  file is named <t>-<sha256>.edn by its content and reads as a map."
+  [root]
+  (for [f (or (seq (.listFiles (io/file root "status"))) [])
+        :let [[_ h] (re-matches #"\d+-([0-9a-f]{64})\.edn" (.getName f))]]
+    [f (when (and h (= h (sha256 f)))
+         (let [x (try (read-string (slurp f)) (catch Throwable _ nil))] (when (map? x) x)))]))
+
+(defn status-path
+  "The path under `root` of the status sidecar of the world at manifest
+  `path`: a file named by its content whose :manifest is `path`; nil when
+  none is."
+  [root path]
+  (some (fn [[f x]] (when (= path (:manifest x)) (str "status/" (.getName f)))) (statuses root)))
 
 (defn manifest
   "The manifest at `path` under `root`, every kind file it names checked
@@ -178,7 +207,7 @@
         named (set (for [p kept [_ e] (:kinds (read-string (slurp (io/file root p))))
                          f [(:file e) (:file (:forecast e))] :when f] f))]
     (doseq [p (manifests root) :when (not (some #{p} kept))] (.delete (io/file root p)))
-    (doseq [dir ["kinds" "forecasts"]
+    (doseq [dir ["kinds" "forecasts" "status"]
             f (.listFiles (io/file root dir))
             :let [p (str dir "/" (.getName f))]
             :when (not (contains? named p))]
@@ -242,7 +271,9 @@
   forecast file, recorded in forecast-history first; removes the other
   manifests, then staged notes no step from the current world left, then
   the kind files neither kept world nor a live note names, temporary files
-  included. Refuses, removing nothing, unless both worlds check out. A kill
+  included, and the status sidecars of worlds neither kept nor in the
+  forecast history (a commit that died after writing one). Refuses,
+  removing nothing, unless both worlds check out. A kill
   anywhere leaves both loadable, and a rerun finishes the job. Not to run
   beside a step or commit. Counts what it removed."
   ([root] (prune! root {}))
@@ -270,6 +301,8 @@
                               (for [[_ n] live :let [f (get-in n [:entry :file])] :when f] f)))
            gone (for [f (listed root "kinds") :when (not (contains? named (str "kinds/" (.getName f))))] f)
            tmps (for [f (listed root "forecasts") :when (str/starts-with? (.getName f) ".tmp-")] f)
+           remembered (into kept (map :manifest (forecast-history root)))
+           _ (doseq [[f x] (statuses root) :when (not (contains? remembered (:manifest x)))] (delete! f))
            n (count (doall (for [f (concat gone tmps)] (delete! f))))]
        (doseq [dir ["kinds" "forecasts"] :when (.exists (io/file root dir))] (sync! (io/file root dir)))
        {:current cur :previous prev :manifests (count old) :notes (count dead) :kinds n}))))

@@ -47,3 +47,20 @@
     (doseq [t [100 101 102]] (bnm.world-store/commit! root {:t t} {"coup" (e t)}))
     (is (re-find #"kept .*102.* and .*101.*; removed 1 manifests, 0 notes, 1 kind files"
                  (with-out-str (wst/prune! root nil))))))
+
+(deftest status-from-the-command-line
+  (let [root (tmp-dir) dir (tmp-dir) gate (str (tmp-dir) "/usability-open.edn")]
+    (doseq [[p text] {"data/raw/vintages/MANIFEST.tsv" "source\tversion\tpublished\tpath\tcountries\tyears\nvdem\tv11.1\t2021-04\tvdem/v11.1\t202\t1789-2020\n"
+                      "data/slow/coverage.tsv" "coup\t2026-01\n"}]
+      (io/make-parents (io/file dir p)) (spit (io/file dir p) text))
+    (spit gate (pr-str {:base :open :run "r10-open" :from 2003 :to 2022 :family 13
+                        :kinds {"coup" {:grade "probabilities" :status :development-eligible}}}))
+    (let [fp {:base :open :inputs (into {} (for [p ["data/raw/vintages/MANIFEST.tsv" "data/slow/coverage.tsv"]]
+                                             [p (bnm.world-store/sha256 (io/file dir p))]))}]
+      (bnm.world-store/commit! root {:t 24320 :fingerprint fp} {"coup" (bnm.world-store/put-kind! root "coup" {:t 24320 :st {}})}))
+    (is (re-find #"wrote status/24320-[0-9a-f]{64}\.edn for manifests/24320-.*: 1 kind development-eligible"
+                 (with-out-str (wst/status! root gate dir))))
+    (let [s (read-string (slurp (io/file root (bnm.world-store/status-path root (bnm.world-store/current-path root)))))]
+      (is (= [{:source "vdem" :edition "v11.1" :published "2021-04" :through "2020"}
+              {:source "catalogue" :kind "coup" :through "2026-01"}]
+             (:freshness s))))))

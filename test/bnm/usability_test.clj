@@ -131,3 +131,13 @@
       (is (= (:auc-defined r) (count (remove nil? (get-in r [:draws :aucs]))))))
     (testing "they fail the claim: p above the share of undefined draws"
       (is (>= (us/boot-p (get-in r [:draws :aucs]) 0.5) (/ (- 200 (:auc-defined r)) 201.0))))))
+
+(deftest the-gate-decisions-are-written-for-the-world-status
+  (let [rep (fn [x] {:pos 30 :auc-defined 100 :brier 0.01 :brier-lo 0.005 :brier-hi 0.02 :ratio 1.0 :lift 3.0
+                     :draws {:aucs (vec (repeat 100 (+ 0.5 x))) :skills (vec (repeat 100 x)) :briers (vec (repeat 100 x)) :diffs (vec (repeat 100 x))}})
+        reports {"a" (rep 0.1) "b" (rep -0.1)}]
+    (is (= {"a" {:grade "probabilities" :status :development-eligible}
+            "b" {:grade "not usable" :status :research}}
+           (us/gate-decisions reports 2)))
+    (is (= {:base :open :run "r" :from 2003 :to 2022 :family 2 :kinds (us/gate-decisions reports 2)}
+           (us/gate-edn {:run "r" :from 2003 :to 2022 :family 2} reports)))))

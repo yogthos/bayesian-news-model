@@ -14,7 +14,9 @@
 
     jolt -A:tools -M -m bnm.usability --run t189-fp [--from 2003 --to 2022] [--reps 2000]
 
-  Prints and writes data/runs/<run>/usability.txt."
+  Prints and writes data/runs/<run>/usability.txt; under --base open
+  usability-open.txt and the gate's decisions, usability-open.edn, which
+  bnm.world-status reads."
   (:require [augur.score :as sc]
             [bnm.benchmarks :as bm]
             [bnm.cli :as cli]
@@ -213,6 +215,22 @@
               (pf :auc-ok) (pf :skill-ok) (pf :brier-ok) (pf :over-history-ok)
               (:ratio r) (:lift r) grade (if eligible "development-eligible" "research")))))
 
+(defn gate-decisions
+  "The amended gate's decision per kind of `reports`, Holm across a family
+  of `m`, as bnm.world-status reads it: {kind {:grade :status}}, the status
+  :development-eligible or :research."
+  [reports m]
+  (let [hf (holm-family (update-vals reports :draws) m 0.05)]
+    (into (sorted-map)
+          (for [[k r] reports :let [{:keys [grade eligible]} (eligibility (merge r (hf k)))]]
+            [k {:grade grade :status (if eligible :development-eligible :research)}]))))
+
+(defn gate-edn
+  "What usability-open.edn holds: the run and window the open base's gate
+  was decided on, and each kind's decision."
+  [{:keys [run from to family]} reports]
+  {:base :open :run run :from from :to to :family family :kinds (gate-decisions reports family)})
+
 (defn -main [& args]
   (let [{:keys [run from to reps base family]} (cli/opts args)
         from (or (some-> from parse-long) 2003) to (or (some-> to parse-long) 2022)
@@ -240,5 +258,6 @@
       (say (format "Amended gate: one-sided bootstrap p per lower bound, Holm across a family of %d at 0.05 (* shown); an undefined draw (no onset drawn) counts as not shown; AUC draws = defined/all" m))
       (say (format "%-20s %4s %-11s %-28s  %-7s %-7s %-7s %-7s  %6s %5s  %-36s %s"
                    "kind" "pos" "AUC draws" "Brier skill vs clim [90%]" "p AUC" "p log" "p Brier" "p hist" "p/rate" "lift" "grade (Holm)" "status"))
-      (doseq [l (gate-lines reports m)] (say l)))
+      (doseq [l (gate-lines reports m)] (say l))
+      (spit (str "data/runs/" run "/usability-open.edn") (pr-str (gate-edn {:run run :from from :to to :family m} reports))))
     (spit (str "data/runs/" run "/usability" (when (= :open base) "-open") ".txt") (str out))))

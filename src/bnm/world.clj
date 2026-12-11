@@ -185,8 +185,8 @@
                       {:fingerprints (count fps)})))
     (first fps)))
 
-(defn- commit-notes! [root dir meta notes]
-  (let [m (ws/commit! root meta (into {} (for [n notes] [(:kind n) (:entry n)])))]
+(defn- commit-notes! [root dir meta notes & [opts]]
+  (let [m (ws/commit! root meta (into {} (for [n notes] [(:kind n) (:entry n)])) opts)]
     (doseq [f (reverse (file-seq (staging root dir)))] (.delete f))
     (println "committed the world before" (:t m) ":" (count (:kinds m)) "kinds,"
              (reduce + (map :bytes (vals (:kinds m)))) "bytes")
@@ -196,9 +196,11 @@
   "Makes the world before month `t` current once each of `kinds` has left
   its note: every note of the kind its file names, at `t`, stepped from the
   current world, and every fingerprint the same, which the manifest keeps.
-  Otherwise refuses, and the current world stays as it was."
+  Otherwise refuses, and the current world stays as it was. `opts` go to
+  bnm.world-store/commit! (:status, its status sidecar)."
   ([root t] (commit! root t (all-kinds)))
-  ([root t kinds]
+  ([root t kinds] (commit! root t kinds nil))
+  ([root t kinds opts]
    (let [t (long t)
          notes (read-notes root t kinds)
          base (ws/current-path root)]
@@ -206,7 +208,7 @@
        (when-not (and (= t (:t n)) (= base (:base n)))
          (throw (ex-info (str "bnm.world: " (:kind n) " stepped from another world; not committed")
                          {:kind (:kind n) :current base}))))
-     (commit-notes! root t {:t t :fingerprint (one-fingerprint notes)} notes))))
+     (commit-notes! root t {:t t :fingerprint (one-fingerprint notes)} notes opts))))
 
 (defn- migration-dir [m] (str "migrate-" (:t m)))
 

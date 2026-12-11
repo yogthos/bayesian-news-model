@@ -3,7 +3,9 @@
   holds more than one kind's spec and state (docs/LIBRARY.md).
 
     world-step step ROOT T KIND             KIND's state before month T, from the current world
-    world-step commit ROOT T                the world before T, once every kind has stepped
+    world-step commit ROOT T [--status GATE]  the world before T, once every kind has stepped,
+                                            with its status sidecar from usability-open.edn GATE
+    world-step status ROOT GATE            the current world's status sidecar, from GATE
     world-step forecast ROOT OUT            each kind's latest forecasts, to OUT/<kind>/latest.tsv
     world-step forecast-from-state ROOT OUT the same rows derived again from each state, to OUT/<kind>/latest.tsv
     world-step migrate ROOT KIND            KIND replayed from 1870 to the current month, this build
@@ -19,6 +21,7 @@
   (:require [bnm.lattice :as lt]
             [bnm.world :as w]
             [bnm.world-run :as wr]
+            [bnm.world-status :as status]
             [bnm.world-store :as ws]
             [clojure.java.io :as io]))
 
@@ -65,6 +68,17 @@
     (spit (str dir "/principal.tsv") (str principal))
     (println "wrote" dir)))
 
+(defn status!
+  "Writes the current world's status sidecar (bnm.world-status) from the
+  usability gate at `gate`, reading the inputs under `dir`, and says so."
+  [root gate dir]
+  (let [cur (ws/current-path root)
+        m (or (ws/current root) (throw (ex-info "world-step: no current world; no status written" {:root root})))
+        s ((status/writer gate dir) cur m)
+        p (ws/put-status! root (:t m) s)]
+    (println (str "wrote " p " for " cur ": "
+                  (count (filter #(= :development-eligible (:status %)) (:eligible s))) " kind development-eligible"))))
+
 (defn prune!
   "bnm.world-store/prune! on `root`, `previous` naming the world before the
   current one when its manifest names no parent; says what it kept and removed."
@@ -81,7 +95,10 @@
     (binding [w/*base* b]
   (case cmd
     "step" (let [[root t kind] args] (w/step-kind! root (parse-long t) kind))
-    "commit" (let [[root t] args] (w/commit! root (parse-long t)))
+    "commit" (let [[root t flag gate] args]
+               (when (and flag (not= "--status" flag)) (throw (ex-info (str "world-step commit: unknown option " flag) {})))
+               (w/commit! root (parse-long t) (w/all-kinds) (when gate {:status (status/writer gate ".")})))
+    "status" (let [[root gate] args] (status! root gate "."))
     "forecast" (let [[root out] args] (forecast! root out w/forecast))
     "forecast-from-state" (let [[root out] args] (forecast! root out w/forecast-from-state))
     "migrate" (let [[root kind] args] (w/migrate-kind! root kind))
